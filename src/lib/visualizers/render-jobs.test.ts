@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkQueueLimits, cleanRenderTitle, toClaimedJob, toRenderJobView, type RenderJobRow } from './render-jobs';
+import { checkQueueLimits, cleanRenderTitle, safeCoverUrl, toClaimedJob, toRenderJobView, type RenderJobRow } from './render-jobs';
 
 const row: RenderJobRow = {
   id: 'j1', track_id: 't1', status: 'queued', aspect: '9:16', length_s: 30, look: 'exe', stage: 'nigredo', title: null,
@@ -40,5 +40,22 @@ describe('views', () => {
     expect(c.cueSheet).toEqual({ version: 1 });
     expect(c.audioPath).toBe('/api/render/jobs/j1/audio');
     expect(toClaimedJob({ ...row, cue_sheet: [1] }, 'x').cueSheet).toBeNull();
+  });
+});
+
+describe('safeCoverUrl', () => {
+  it('allows an https URL or a path on the store, nothing else', () => {
+    expect(safeCoverUrl('https://cdn.example.com/covers/a.jpg')).toBe('https://cdn.example.com/covers/a.jpg');
+    expect(safeCoverUrl('/api/covers/a.jpg')).toBe('/api/covers/a.jpg');
+    for (const bad of ['http://x/a.jpg', 'r2://private/a.jpg', 'local://a.jpg', 'data:image/png;base64,AAAA', 'file:///etc/passwd',
+      '//evil.example/a.jpg', 'https://user:pw@x.example/a.jpg', 'javascript:alert(1)', 'https://x.example/a b.jpg', '', null, undefined]) {
+      expect(safeCoverUrl(bad as string | null)).toBeNull();
+    }
+    expect(safeCoverUrl('https://x.example/' + 'a'.repeat(3000))).toBeNull();
+  });
+  it('rides on the claimed job and is filtered there too', () => {
+    expect(toClaimedJob(row, 't', 'https://cdn.example.com/c.jpg').coverUrl).toBe('https://cdn.example.com/c.jpg');
+    expect(toClaimedJob(row, 't', 'r2://private/c.jpg').coverUrl).toBeNull();
+    expect(toClaimedJob(row, 't').coverUrl).toBeNull();
   });
 });

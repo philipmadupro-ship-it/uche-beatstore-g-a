@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
-import { publicReason, rendererArgs, runOnce, type WorkerJob } from '../../../scripts/render-worker/worker';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { coverSlotPath, installCover, publicReason, rendererArgs, runOnce, type WorkerJob } from '../../../scripts/render-worker/worker';
 
 const TRACK = '0b2a3c4d-1111-4222-8333-444455556666';
 const JOB: WorkerJob = {
@@ -111,5 +113,79 @@ describe('runOnce', () => {
     const { f } = makeFetch({ complete: 409 });
     const res = await runOnce({ ...base, fetchImpl: f, toWav: async () => undefined, render: goodRender({}), probeSeconds: async () => null });
     expect(res).toBe('canceled');
+  });
+});
+
+describe('covers', () => {
+  const coverJob: WorkerJob = { ...JOB, coverUrl: 'https://cdn.example.com/c.jpg' };
+  async function setup() {
+    const rendererDir = await mkdtemp(join(tmpdir(), 'u2c-rd-'));
+    await mkdir(join(rendererDir, 'film', 'v9', 'assets', 'covers'), { recursive: true });
+    await writeFile(coverSlotPath(rendererDir), 'DEFAULT-COVER');
+    const work = await mkdtemp(join(tmpdir(), 'u2c-work-'));
+    return { rendererDir, work };
+  }
+  const coverFetch = (res: () => Response, seen: string[] = []) => (async (url: string, init?: RequestInit) => {
+    seen.push(`${url} auth=${(init?.headers as Record<string, string> | undefined)?.authorization ?? 'none'}`);
+    return res();
+  }) as unknown as typeof fetch;
+  const crop = async (i: string, o: string) => { await writeFile(o, 'CROPPED:' + (await readFile(i, 'utf8'))); };
+
+  it('puts the beat cover in slot 0 for the render and gives the renderer its own back', async () => {
+    const { rendererDir, work } = await setup();
+    const seen: string[] = [];
+    const restore = await installCover(coverJob, { baseUrl: 'https://s.example', token: 'u2c_x', rendererDir, fetchImpl: coverFetch(() => new Response('IMG'), seen), cropCover: crop }, work, new AbortController().signal);
+    expect(await readFile(coverSlotPath(rendererDir), 'utf8')).toBe('CROPPED:IMG');
+    expect(seen).toEqual(['https://cdn.example.com/c.jpg auth=none']); // a third-party host never sees our token
+    await restore();
+    expect(await readFile(coverSlotPath(rendererDir), 'utf8')).toBe('DEFAULT-COVER');
+    await rm(rendererDir, { recursive: true, force: true }); await rm(work, { recursive: true, force: true });
+  });
+
+  it('sends the token only to the store itself', async () => {
+    const { rendererDir, work } = await setup();
+    const seen: string[] = [];
+    await installCover({ ...JOB, coverUrl: '/api/covers/a.jpg' }, { baseUrl: 'https://s.example', token: 'u2c_x', rendererDir, fetchImpl: coverFetch(() => new Response('IMG'), seen), cropCover: crop }, work, new AbortController().signal);
+    expect(seen).toEqual(['https://s.example/api/covers/a.jpg auth=Bearer u2c_x']);
+    await rm(rendererDir, { recursive: true, force: true }); await rm(work, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['no cover on the job', { ...JOB, coverUrl: null }, () => new Response('IMG')],
+    ['a failing download', coverJob, () => new Response('nope', { status: 404 })],
+    ['a non-https cover on another host', { ...JOB, coverUrl: 'http://evil.example/c.jpg' }, () => new Response('IMG')],
+  ])('leaves the renderer\'s own cover alone for %s', async (_n, job, res) => {
+    const { rendererDir, work } = await setup();
+    const restore = await installCover(job as WorkerJob, { baseUrl: 'https://s.example', token: 'u2c_x', rendererDir, fetchImpl: coverFetch(res), cropCover: crop }, work, new AbortController().signal);
+    await restore();
+    expect(await readFile(coverSlotPath(rendererDir), 'utf8')).toBe('DEFAULT-COVER');
+    await rm(rendererDir, { recursive: true, force: true }); await rm(work, { recursive: true, force: true });
+  });
+
+  it('refuses an oversized cover and restores what was there', async () => {
+    const { rendererDir, work } = await setup();
+    const restore = await installCover(coverJob, { baseUrl: 'https://s.example', token: 'u2c_x', rendererDir, maxCoverBytes: 4, fetchImpl: coverFetch(() => new Response('0123456789')), cropCover: crop }, work, new AbortController().signal);
+    await restore();
+    expect(await readFile(coverSlotPath(rendererDir), 'utf8')).toBe('DEFAULT-COVER');
+    await rm(rendererDir, { recursive: true, force: true }); await rm(work, { recursive: true, force: true });
+  });
+
+  it('a cover problem never fails the render job', async () => {
+    const { rendererDir } = await setup();
+    const calls: string[] = [];
+    const f = (async (url: string) => {
+      calls.push(url);
+      if (url.endsWith('/api/render/claim')) return json({ job: coverJob });
+      if (url.includes('c.jpg')) return new Response('x', { status: 500 });
+      if (url.endsWith('/audio')) return new Response('RIFFfake');
+      if (url.endsWith('/heartbeat')) return json({ ok: true });
+      if (url.endsWith('/presign')) return json({ uploadId: 'n'.repeat(24), uploadUrl: 'https://bucket.example/o', method: 'PUT', headers: {} });
+      if (url.startsWith('https://bucket.example')) return new Response(null, { status: 200 });
+      if (url.endsWith('/visualizer')) return json({ visualizer: { id: 'v' } }, 201);
+      return json({ ok: true });
+    }) as unknown as typeof fetch;
+    const res = await runOnce({ baseUrl: 'https://s.example', token: 'u2c_x', rendererDir, fetchImpl: f, toWav: async () => undefined, render: goodRender({}), probeSeconds: async () => 15 });
+    expect(res).toBe('done');
+    await rm(rendererDir, { recursive: true, force: true });
   });
 });

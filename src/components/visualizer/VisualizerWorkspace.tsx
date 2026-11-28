@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { ArrowLeft, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { RenderPanel } from '@/components/visualizer/RenderPanel';
+import { studioHref } from '@/lib/addons/registry';
 import { Button } from '@/components/ui/Button';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
@@ -62,7 +63,7 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
       setTitle(t.title ?? 'Untitled');
       await load();
     })().catch(() => live && setMissing(true));
-    fetch('/u2c-studio/index.html', { method: 'HEAD' }).then((r) => live && setStudio(r.ok)).catch(() => undefined);
+    fetch('/u2c-studio/store-addon.json', { method: 'HEAD' }).then((r) => live && setStudio(r.ok)).catch(() => undefined);
     return () => { live = false; };
   }, [trackId, load]);
 
@@ -135,19 +136,18 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
         title={title ?? '…'}
         description="Beat videos for this track. Make one in Studio or anywhere else, then send it to the cloud so it lives with the beat."
         actions={studio ? (
-          <a
-            href={`/u2c-studio/index.html?track=${trackId}&api=${encodeURIComponent(typeof window === 'undefined' ? '' : window.location.origin)}`}
-            target="_blank" rel="noreferrer"
+          <Link
+            href={studioHref(trackId)}
             className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 text-xs text-white/80 hover:border-white/20 hover:bg-white/[0.10]"
           >
             Open Studio <ExternalLink size={12} />
-          </a>
+          </Link>
         ) : undefined}
       />
 
       {!studio && (
         <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-4 text-[11px] leading-relaxed text-white/50">
-          Studio is not installed on this site yet. Render your video in Studio (or the Python tool) and send the MP4 here.
+          The Studio add-on is not installed on this site yet. Render your video elsewhere (or in the cloud below) and send the MP4 here.
         </p>
       )}
       {!schemaReady && (

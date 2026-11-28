@@ -22,7 +22,7 @@ export default function robots(): MetadataRoute.Robots {
           // Auth-gated producer surfaces — no value to a searcher.
           '/library', '/projects', '/playlists', '/studio', '/contacts',
           '/calendar', '/links', '/campaigns', '/settings', '/sales',
-          '/analytics', '/profile', '/store-editor', '/offline', '/cover-art',
+          '/analytics', '/profile', '/store-editor', '/offline', '/cover-art', '/visualizer', '/addons', '/u2c-studio',
           // Tokenised, per-buyer, and sometimes single-use. Never index.
           '/store/download', '/store/orders', '/store/account',
           '/store/projects/access', '/share', '/projects/share',

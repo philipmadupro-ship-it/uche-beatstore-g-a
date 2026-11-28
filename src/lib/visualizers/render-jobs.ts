@@ -93,10 +93,31 @@ export interface ClaimedJob {
   stage: string;
   cueSheet: Record<string, unknown> | null;
   audioPath: string;
+  /** The beat's cover for the renderer's slot 0: an https URL or a site-relative path, else null (the renderer keeps its default). */
+  coverUrl: string | null;
   heartbeatSeconds: number;
 }
 
-export function toClaimedJob(row: RenderJobRow, trackTitle: string): ClaimedJob {
+/**
+ * What a worker may be told to fetch as the cover. Only an https URL or a path
+ * on the store itself: never `r2://`, `local://`, `data:`, `file:`, `http:` or
+ * a protocol-relative `//host` (the worker is a machine on someone's network,
+ * and a stored value must not be able to point it at an internal address).
+ */
+export function safeCoverUrl(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const v = raw.trim();
+  if (v.length === 0 || v.length > 2048 || /[\u0000-\u001f\u007f\s]/.test(v)) return null;
+  if (v.startsWith('/') && !v.startsWith('//')) return v;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function toClaimedJob(row: RenderJobRow, trackTitle: string, coverUrl: string | null = null): ClaimedJob {
   const cue = row.cue_sheet && typeof row.cue_sheet === 'object' && !Array.isArray(row.cue_sheet)
     ? (row.cue_sheet as Record<string, unknown>)
     : null;
@@ -110,6 +131,7 @@ export function toClaimedJob(row: RenderJobRow, trackTitle: string): ClaimedJob 
     stage: row.stage,
     cueSheet: cue,
     audioPath: `/api/render/jobs/${row.id}/audio`,
+    coverUrl: safeCoverUrl(coverUrl),
     heartbeatSeconds: HEARTBEAT_SECONDS,
   };
 }

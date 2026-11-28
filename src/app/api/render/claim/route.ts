@@ -33,9 +33,9 @@ export async function POST(req: NextRequest) {
     const rows = (Array.isArray(data) ? data : data ? [data] : []) as Array<RenderJobRow & { user_id: string }>;
     const job = rows[0];
     if (!job) return new NextResponse(null, { status: 204 });
-    const track = await auth.admin.from('tracks').select('title').eq('id', job.track_id).maybeSingle();
-    const title = (track.data as { title?: string } | null)?.title ?? '';
-    return NextResponse.json({ job: toClaimedJob(job, title) });
+    const track = await auth.admin.from('tracks').select('title, cover_url').eq('id', job.track_id).maybeSingle();
+    const t = track.data as { title?: string; cover_url?: string | null } | null;
+    return NextResponse.json({ job: toClaimedJob(job, t?.title ?? '', t?.cover_url ?? null) });
   } catch (err) {
     log.error('claim failed', { error: errorMessage(err) });
     return NextResponse.json({ error: 'Could not claim a job' }, { status: 500 });

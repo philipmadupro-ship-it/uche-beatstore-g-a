@@ -19,7 +19,7 @@ import { createWriteStream } from 'node:fs';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import { sendVisualizer } from '../../src/lib/visualizers/client-upload.ts';
@@ -34,6 +34,7 @@ export interface WorkerJob {
   stage: string;
   cueSheet: Record<string, unknown> | null;
   audioPath: string;
+  coverUrl?: string | null;
   heartbeatSeconds: number;
 }
 
@@ -47,6 +48,10 @@ export interface WorkerDeps {
   toWav?: (input: string, output: string, signal: AbortSignal) => Promise<void>;
   /** Run `node <args>` in cwd; reject on a non-zero exit or when the signal aborts. */
   render?: (args: string[], cwd: string, signal: AbortSignal) => Promise<void>;
+  /** Square-crop an image to a 1024 px JPEG (the renderer's cover format). */
+  cropCover?: (input: string, output: string, signal: AbortSignal) => Promise<void>;
+  /** Longest cover the worker will download. */
+  maxCoverBytes?: number;
   /** Length of the finished MP4 in seconds, or null if unknown. */
   probeSeconds?: (file: string) => Promise<number | null>;
   log?: (msg: string) => void;
@@ -71,6 +76,53 @@ export function rendererArgs(job: WorkerJob, paths: { beat: string; out: string;
     '--out', paths.out,
     ...(paths.cues ? ['--cues', paths.cues] : []),
   ];
+}
+
+/** Where the renderer reads its covers; slot 0 is the beat's cover (tools/u2c.py apply_covers). */
+export const coverSlotPath = (rendererDir: string) => join(rendererDir, 'film', 'v9', 'assets', 'covers', 'cover-0.jpg');
+
+/**
+ * Put the beat's cover in the renderer's slot 0 for ONE render and give the
+ * renderer's own cover back afterwards. Best effort by design: a cover that
+ * cannot be fetched is a log line, never a failed job (the renderer has a
+ * default). Only an https URL or a path on the store is fetched (the store
+ * already filters, this is the second line), and the cover is capped in size.
+ * Returns the restore function.
+ */
+export async function installCover(job: WorkerJob, deps: WorkerDeps, dir: string, signal: AbortSignal): Promise<() => Promise<void>> {
+  const none = async () => undefined;
+  if (!job.coverUrl) return none;
+  const log = deps.log ?? (() => undefined);
+  const f = deps.fetchImpl ?? fetch;
+  const base = deps.baseUrl.replace(/\/$/, '');
+  let url: URL;
+  try { url = new URL(job.coverUrl, `${base}/`); } catch { return none; }
+  const sameStore = url.origin === new URL(base).origin;
+  if (url.protocol !== 'https:' && !sameStore) { log('cover skipped: not https'); return none; }
+
+  const slot = coverSlotPath(deps.rendererDir);
+  let backup: Buffer | null = null;
+  try {
+    const res = await f(url.toString(), { signal, headers: sameStore ? { authorization: `Bearer ${deps.token}` } : {} });
+    if (!res.ok || !res.body) { log(`cover skipped: ${res.status}`); return none; }
+    const max = deps.maxCoverBytes ?? 15 * 1024 * 1024;
+    const raw = join(dir, 'cover.src');
+    let got = 0;
+    const limit = new Transform({ transform(chunk, _e, cb) { got += chunk.length; cb(got > max ? new Error('cover too large') : null, chunk); } });
+    await pipeline(Readable.fromWeb(res.body as never), limit, createWriteStream(raw));
+    const cropped = join(dir, 'cover.jpg');
+    await (deps.cropCover ?? ((i, o, s) => runProcess('ffmpeg', ['-y', '-loglevel', 'error', '-i', i, '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=1024:1024:flags=lanczos", '-frames:v', '1', '-q:v', '2', o], undefined, s, 60_000)))(raw, cropped, signal);
+    backup = await readFile(slot).catch(() => null);
+    await writeFile(slot, await readFile(cropped));
+    log('cover installed');
+    return async () => {
+      if (backup) await writeFile(slot, backup).catch(() => undefined);
+    };
+  } catch (err) {
+    log(`cover skipped: ${err instanceof Error ? err.message : String(err)}`);
+    if (backup) await writeFile(slot, backup).catch(() => undefined);
+    return none;
+  }
 }
 
 /** What the producer is told. Never a path, a command line or a token. */
@@ -114,6 +166,7 @@ export async function runOnce(deps: WorkerDeps): Promise<RunResult> {
   const dir = await mkdtemp(join(tmpdir(), 'u2c-render-'));
   const abort = new AbortController();
   let canceled = false;
+  let restoreCover: () => Promise<void> = async () => undefined;
   const beat = setInterval(async () => {
     try {
       const r = await f(`${base}/api/render/jobs/${job.id}/heartbeat`, { method: 'POST', headers: auth });
@@ -141,6 +194,7 @@ export async function runOnce(deps: WorkerDeps): Promise<RunResult> {
     if (job.cueSheet) { cues = join(dir, 'cues.json'); await writeFile(cues, JSON.stringify(job.cueSheet)); }
 
     const args = rendererArgs(job, { beat: wav, out, cues });
+    restoreCover = await installCover(job, deps, dir, abort.signal);
     await (deps.render ?? ((a, cwd, s) => runProcess(process.execPath, a, cwd, s, timeoutMs)))(args, deps.rendererDir, abort.signal);
     if (canceled) return 'canceled';
 
@@ -172,6 +226,7 @@ export async function runOnce(deps: WorkerDeps): Promise<RunResult> {
     return 'failed';
   } finally {
     clearInterval(beat);
+    await restoreCover().catch(() => undefined);
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
 }

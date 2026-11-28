@@ -28,5 +28,5 @@ It cannot run on Vercel (Chromium + ffmpeg for minutes). Run it on any machine w
 ## Limits and notes
 - Lengths are the renderer's 15 / 30 / 60 s. Looks: exe, lab, scope, player.
 - One job at a time per worker; run several workers for more. A token only ever reaches its own producer's jobs.
-- Covers chosen in Studio are not sent yet (the renderer uses its defaults); a re-render can reuse the cue sheet of an existing video through `from_visualizer_id`.
+- **Covers:** the beat's own cover goes into the renderer's slot 0 for that render (centre-cropped to 1024² by ffmpeg) and the renderer's own cover is put back afterwards. The store only hands out an https URL or a store path; the worker sends its token only to the store itself, caps the download at 15 MB, and a cover that cannot be fetched is skipped, never a failed job. Covers 1–4 (the "browse" covers) are not set; a re-render can reuse the cue sheet of an existing video through `from_visualizer_id`.
 - Licensed fonts are not in the public renderer repo: mount them into the renderer's `assets/fonts` for the real typography.
