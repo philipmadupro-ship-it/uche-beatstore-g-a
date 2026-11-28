@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { RenderPanel } from '@/components/visualizer/RenderPanel';
 import { Button } from '@/components/ui/Button';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
@@ -154,6 +155,8 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
           Videos need database migration 206 applied before they can be saved.
         </p>
       )}
+
+      <RenderPanel trackId={trackId} onFinished={load} />
 
       <section className="mb-8 rounded-xl border border-white/10 bg-[#0D0D0A] p-4">
         <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">Send a video to the cloud</h2>

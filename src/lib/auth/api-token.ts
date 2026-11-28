@@ -8,7 +8,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 export const TOKEN_PREFIX = 'u2c_';
-export const TOKEN_SCOPES = ['visualizer:write'] as const;
+/** `visualizer:write` sends / lists / deletes beat videos; `visualizer:render` lets the cloud render worker claim jobs. */
+export const TOKEN_SCOPES = ['visualizer:write', 'visualizer:render'] as const;
 export type TokenScope = (typeof TOKEN_SCOPES)[number];
 export const MAX_ACTIVE_TOKENS = 10;
 

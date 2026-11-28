@@ -2406,3 +2406,21 @@ export const VisualizerPatchBodySchema = z.object({
   is_public: z.boolean(),
 }).strict();
 export type VisualizerPatchBody = z.infer<typeof VisualizerPatchBodySchema>;
+
+// ── Cloud render jobs (mig 208) ───────────────────────────────────────────
+/** POST /api/tracks/[id]/visualizer/render — queue a cloud render of this beat. */
+export const RenderJobCreateBodySchema = z.object({
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  look: z.enum(VISUALIZER_LOOKS).optional().default('exe'),
+  stage: z.enum(VISUALIZER_STAGES).optional().default('nigredo'),
+  title: z.string().trim().min(1).max(80).nullish(),
+  /** Re-render the same edit: copy the cue sheet of one of THIS track's videos. */
+  from_visualizer_id: z.string().uuid().nullish(),
+}).strict();
+export type RenderJobCreateBody = z.infer<typeof RenderJobCreateBodySchema>;
+
+/** POST /api/render/jobs/[id]/complete — the worker's uploaded video. */
+export const RenderJobCompleteBodySchema = z.object({ visualizer_id: z.string().uuid() }).strict();
+/** POST /api/render/jobs/[id]/fail — why a render could not be made. */
+export const RenderJobFailBodySchema = z.object({ error: z.string().trim().min(1).max(500) }).strict();

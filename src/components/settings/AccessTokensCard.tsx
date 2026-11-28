@@ -18,6 +18,7 @@ export function AccessTokensCard() {
   const [ready, setReady] = useState(true);
   const [name, setName] = useState('');
   const [days, setDays] = useState<number | null>(90);
+  const [worker, setWorker] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,12 +36,16 @@ export function AccessTokensCard() {
     try {
       const res = await fetch('/api/settings/tokens', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), expires_in_days: days }),
+        body: JSON.stringify({
+          name: name.trim(), expires_in_days: days,
+          scopes: worker ? ['visualizer:write', 'visualizer:render'] : ['visualizer:write'],
+        }),
       });
       const j = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !j.token) { toast.error(j.error ?? 'Could not create the token'); return; }
       setFresh(j.token);
       setName('');
+      setWorker(false);
       await load();
     } finally {
       setBusy(false);
@@ -95,6 +100,10 @@ export function AccessTokensCard() {
             <option value="">Never</option>
           </select>
           <Button variant="primary" size="sm" loading={busy} disabled={!name.trim()} onClick={create}>Create token</Button>
+          <label className="flex w-full cursor-pointer items-center gap-2 text-[11px] text-white/50">
+            <input type="checkbox" checked={worker} onChange={(e) => setWorker(e.target.checked)} className="h-3.5 w-3.5 accent-white" />
+            Render worker — also lets this token pick up cloud render jobs
+          </label>
         </div>
       )}
 
@@ -104,7 +113,7 @@ export function AccessTokensCard() {
             <div className="min-w-0">
               <p className="truncate text-xs text-white/80">{t.name}</p>
               <p className="text-[10px] font-mono text-white/40">
-                {t.prefix}… · {t.lastUsedAt ? `used ${new Date(t.lastUsedAt).toLocaleDateString()}` : 'never used'}
+                {t.prefix}… · {t.scopes.includes('visualizer:render') ? 'render worker · ' : ''}{t.lastUsedAt ? `used ${new Date(t.lastUsedAt).toLocaleDateString()}` : 'never used'}
                 {t.expiresAt ? ` · expires ${new Date(t.expiresAt).toLocaleDateString()}` : ''}
               </p>
             </div>

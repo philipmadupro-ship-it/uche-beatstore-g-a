@@ -25,8 +25,12 @@ export interface SendVisualizerInput {
 }
 
 export class VisualizerUploadError extends Error {
-  constructor(message: string, public readonly status: number, public readonly step: 'presign' | 'upload' | 'register') {
+  readonly status: number;
+  readonly step: 'presign' | 'upload' | 'register';
+  constructor(message: string, status: number, step: 'presign' | 'upload' | 'register') {
     super(message);
+    this.status = status;
+    this.step = step;
   }
 }
 

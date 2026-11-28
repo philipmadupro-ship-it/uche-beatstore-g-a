@@ -6,8 +6,8 @@
 --
 -- Only the SHA-256 of a token is stored; the token itself is shown once, when
 -- it is made. A token belongs to one producer, carries explicit scopes
--- (today only `visualizer:write`, which the visualizer routes check and
--- nothing else honours), can expire and can be revoked. RLS is on with NO
+-- (`visualizer:write` for the visualizer routes, `visualizer:render` for the
+-- cloud render worker's job routes; nothing else honours either), can expire and can be revoked. RLS is on with NO
 -- policy for the API roles, so a browser's own JWT reads nothing here; every
 -- read and write is a service-role route that filters on the owner.
 -- Idempotent.
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS public.api_tokens (
   token_hash    text NOT NULL UNIQUE CHECK (token_hash ~ '^[0-9a-f]{64}$'),
   token_prefix  text NOT NULL CHECK (char_length(token_prefix) BETWEEN 4 AND 16),
   scopes        text[] NOT NULL DEFAULT ARRAY['visualizer:write']::text[]
-                CHECK (scopes <@ ARRAY['visualizer:write']::text[] AND cardinality(scopes) >= 1),
+                CHECK (scopes <@ ARRAY['visualizer:write', 'visualizer:render']::text[] AND cardinality(scopes) >= 1),
   last_used_at  timestamptz,
   expires_at    timestamptz,
   revoked_at    timestamptz,

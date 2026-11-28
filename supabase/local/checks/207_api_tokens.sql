@@ -38,6 +38,9 @@ SELECT public.check_raises('hash is unique',
 SELECT public.check_raises('hash must be sha256 hex',
   format('INSERT INTO public.api_tokens (user_id, name, token_hash, token_prefix) VALUES (%L, ''x'', ''plaintext-token'', ''u2c_abcd'')', :P1),
   'check constraint');
+INSERT INTO public.api_tokens (user_id, name, token_hash, token_prefix, scopes)
+  VALUES (:P1, 'Worker', repeat('e', 64), 'u2c_wrkr', ARRAY['visualizer:write', 'visualizer:render']);
+SELECT public.check_eq('render scope allowed', (SELECT cardinality(scopes) FROM public.api_tokens WHERE token_prefix = 'u2c_wrkr'), 2);
 SELECT public.check_raises('unknown scope refused',
   format('INSERT INTO public.api_tokens (user_id, name, token_hash, token_prefix, scopes) VALUES (%L, ''x'', repeat(''b'', 64), ''u2c_abcd'', ARRAY[''admin''])', :P1),
   'check constraint');
