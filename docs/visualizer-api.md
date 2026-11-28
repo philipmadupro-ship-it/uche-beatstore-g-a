@@ -1,0 +1,22 @@
+# Visualizer API (U2C Studio × Beatstore)
+
+How any client sends a rendered beat video to a track. Producer only. Migrations 206 (table) and 207 (tokens) must be applied.
+
+## Who may call
+- **Browser**: the dashboard session cookie (the page `/visualizer/<trackId>`).
+- **Plugin, Python, native renderer**: `Authorization: Bearer u2c_…`, a token made in **Settings → Access tokens**. A token works on the routes below only, for the producer's own tracks; it cannot list or make tokens, and nothing else in the app accepts it. Revoke it in Settings and it stops at once. Limit: 120 requests a minute per token.
+
+## The three calls
+1. `POST /api/tracks/{id}/visualizer/presign` `{ "size_bytes": 123 }` → `{ uploadId, uploadUrl, method: "PUT", headers }`.
+2. `PUT uploadUrl` with the MP4 bytes and the returned headers. A presigned bucket URL takes no `Authorization`; a same-origin URL (local development without R2) does.
+3. `POST /api/tracks/{id}/visualizer` `{ upload_id, aspect: "9:16"|"16:9", length_s, stage?, look?, source?, cue_sheet? }` → `201 { visualizer }`.
+
+Register checks the object exists, begins with an MP4 `ftyp` box, is ≤ 300 MB and ≤ 600 s; otherwise it is deleted and refused (404 / 415 / 413 / 400). One upload registers once (409). The client never names a storage key.
+
+Also: `GET /api/tracks/{id}/visualizer`, `GET …/visualizer/{vizId}/video` (Range), `DELETE …/visualizer/{vizId}`.
+
+## Reference clients
+- `scripts/ops/push-visualizer.py` (python3, stdlib only).
+- `src/lib/visualizers/client-upload.ts` (`sendVisualizer`, used by the page; `headers` takes a bearer token).
+
+A plugin needs only these three HTTPS calls and a stored token. Store the token in the OS keychain, not in the project file.

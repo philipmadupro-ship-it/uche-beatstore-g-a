@@ -47,6 +47,8 @@ interface TrackCardProps {
   onOpenLyrics?: (track: Track) => void;
   /** When provided, exposes "Send to studio". Library only, like lyrics. */
   onOpenStudio?: (track: Track) => void;
+  /** Opens the visualizer workspace (U2C Studio) for this track. */
+  onMakeVideo?: (track: Track) => void;
   /** Dashboard rows only. Turns on inline rename — the title cell becomes a
    *  field and the ⋯ menu grows a Rename item that focuses it. The public
    *  storefront row omits it, so a visitor never gets an editor. */
@@ -155,6 +157,7 @@ function TrackCardImpl({
   onShare,
   onOpenLyrics,
   onOpenStudio,
+  onMakeVideo,
   editable = false,
   onChanged,
   selectable = false,
@@ -344,6 +347,11 @@ function TrackCardImpl({
           id: 'studio', label: 'Send to studio', shortcut: 'S', shortcutKey: 's',
           hidden: !onOpenStudio,
           onSelect: () => onOpenStudio?.(track),
+        },
+        {
+          id: 'video', label: 'Make video', shortcut: 'V', shortcutKey: 'v',
+          hidden: !onMakeVideo,
+          onSelect: () => onMakeVideo?.(track),
         },
       ],
     },

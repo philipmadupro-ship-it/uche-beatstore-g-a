@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { nanoid } from 'nanoid';
-import { requireRowOwnership } from '@/lib/auth/ownership';
+import { requireTrackAccess } from '@/lib/visualizers/auth';
 import { isSupabaseConfigured } from '@/lib/db';
 import { readBody } from '@/lib/validate';
 import { VisualizerPresignBodySchema } from '@/lib/contracts';
@@ -27,7 +27,7 @@ const log = createLogger('api.tracks.visualizer.presign');
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isSupabaseConfigured()) return NextResponse.json({ error: 'Visualizers need Supabase.' }, { status: 501 });
-  const auth = await requireRowOwnership('tracks', id);
+  const auth = await requireTrackAccess(req, id);
   if (!auth.ok) return auth.res;
 
   const parsed = await readBody(req, VisualizerPresignBodySchema);

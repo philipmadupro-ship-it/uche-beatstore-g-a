@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireRowOwnership } from '@/lib/auth/ownership';
+import { requireTrackAccess } from '@/lib/visualizers/auth';
 import { isSupabaseConfigured } from '@/lib/db';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
@@ -11,10 +11,10 @@ export const dynamic = 'force-dynamic';
 const log = createLogger('api.tracks.visualizer.item');
 
 /** DELETE /api/tracks/[id]/visualizer/[vizId] — remove the row, then its video. */
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; vizId: string }> }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string; vizId: string }> }) {
   const { id, vizId } = await params;
   if (!isSupabaseConfigured()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const auth = await requireRowOwnership('tracks', id);
+  const auth = await requireTrackAccess(req, id);
   if (!auth.ok) return auth.res;
   try {
     const { data, error } = await auth.admin

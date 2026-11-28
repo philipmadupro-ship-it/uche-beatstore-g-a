@@ -1034,6 +1034,7 @@ export default function LibraryPage() {
   // from the hash once the track has loaded (lib/library/lyrics-link).
   const handleOpenLyrics = useCallback((track: Track) => router.push(lyricsStudioHref(track.id)), [router]);
   const handleOpenStudio = useCallback((track: Track) => router.push(studioHref(track.id)), [router]);
+  const handleMakeVideo = useCallback((track: Track) => router.push(`/visualizer/${track.id}`), [router]);
   const handleDeleteTrackRow = useCallback((track: Track) => { void handleDeleteTrackRef.current(track); }, []);
   const handleSelectChange = useCallback((track: Track, sel: boolean) => {
     setSelectedIds((prev) => {
@@ -1682,6 +1683,7 @@ export default function LibraryPage() {
                   onShare={handleShareTrack}
                   onOpenLyrics={handleOpenLyrics}
                   onOpenStudio={handleOpenStudio}
+                  onMakeVideo={handleMakeVideo}
                   editable
                   onChanged={handleChangedRow}
                   selectable={selectMode && sortMode !== 'store_order'}

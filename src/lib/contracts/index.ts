@@ -16,6 +16,7 @@
  */
 import { sanitizeStoreTheme } from '@/lib/store-editor/theme-schema';
 import { z } from 'zod';
+import { TOKEN_SCOPES } from '@/lib/auth/api-token';
 import { isCurrency as isFinanceCurrency } from '@/lib/labelos/finance/currency';
 import { STORE_EVENT_TYPES } from '@/lib/store/funnel';
 import { DECISIONS } from '@/lib/contacts/decisions';
@@ -2390,3 +2391,12 @@ export const VisualizerRegisterBodySchema = z.object({
     .nullish(),
 }).strict();
 export type VisualizerRegisterBody = z.infer<typeof VisualizerRegisterBodySchema>;
+
+/** POST /api/settings/tokens — make a personal access token (shown once). */
+export const ApiTokenCreateBodySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  scopes: z.array(z.enum(TOKEN_SCOPES)).min(1).max(TOKEN_SCOPES.length).optional(),
+  /** Days until it stops working; omitted = never. */
+  expires_in_days: z.number().int().min(1).max(365).nullish(),
+}).strict();
+export type ApiTokenCreateBody = z.infer<typeof ApiTokenCreateBodySchema>;

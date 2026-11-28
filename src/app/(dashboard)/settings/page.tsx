@@ -13,6 +13,7 @@ import { toast, confirmToast } from '@/hooks/useToast';
 import { ErasureRequestSchema } from '@/lib/contracts';
 import { DefaultArtworkCard } from '@/components/settings/DefaultArtworkCard';
 import { TagColorsCard } from '@/components/settings/TagColorsCard';
+import { AccessTokensCard } from '@/components/settings/AccessTokensCard';
 import { DesktopNotificationsRow } from '@/components/settings/DesktopNotificationsRow';
 import { OrgsSettingsCard } from '@/components/labelos/OrgsSettingsCard';
 
@@ -191,6 +192,9 @@ export default function SettingsPage() {
 
           {/* Tag colours — what the generated artwork is keyed to */}
           <TagColorsCard />
+
+          {/* Access tokens — Studio plugin / Python tool */}
+          <AccessTokensCard />
 
           {/* Preferences */}
           <section>

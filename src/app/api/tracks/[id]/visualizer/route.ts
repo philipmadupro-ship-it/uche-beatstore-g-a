@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireRowOwnership } from '@/lib/auth/ownership';
+import { requireTrackAccess } from '@/lib/visualizers/auth';
 import { isSupabaseConfigured } from '@/lib/db';
 import { readBody } from '@/lib/validate';
 import { VisualizerRegisterBodySchema } from '@/lib/contracts';
@@ -23,10 +23,10 @@ function notReady() {
 }
 
 /** GET /api/tracks/[id]/visualizer — this track's visualizers, newest first (no storage reference). */
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isSupabaseConfigured()) return NextResponse.json({ schemaReady: false, visualizers: [] });
-  const auth = await requireRowOwnership('tracks', id);
+  const auth = await requireTrackAccess(req, id);
   if (!auth.ok) return auth.res;
 
   const { data, error } = await auth.admin
@@ -56,7 +56,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isSupabaseConfigured()) return NextResponse.json({ error: 'Visualizers need Supabase.' }, { status: 501 });
-  const auth = await requireRowOwnership('tracks', id);
+  const auth = await requireTrackAccess(req, id);
   if (!auth.ok) return auth.res;
 
   const parsed = await readBody(req, VisualizerRegisterBodySchema);

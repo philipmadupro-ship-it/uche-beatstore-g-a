@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireRowOwnership } from '@/lib/auth/ownership';
+import { requireTrackAccess } from '@/lib/visualizers/auth';
 import { isSupabaseConfigured } from '@/lib/db';
 import { isR2Configured } from '@/lib/local-store';
 import { errorMessage } from '@/lib/errors';
@@ -22,7 +22,7 @@ const log = createLogger('api.tracks.visualizer.upload');
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string; uploadId: string }> }) {
   const { id, uploadId } = await params;
   if (isR2Configured() || !isSupabaseConfigured()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const auth = await requireRowOwnership('tracks', id);
+  const auth = await requireTrackAccess(req, id);
   if (!auth.ok) return auth.res;
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(uploadId)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
