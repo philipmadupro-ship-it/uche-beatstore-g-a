@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppUrl } from '@/lib/env';
 import { newShareToken } from '@/lib/share/token-access';
+import { withFreshToken } from '@/lib/share/token-mint';
 import bcrypt from 'bcryptjs';
 import { isSupabaseConfigured, insert, query, requireRowOwnership } from '@/lib/db';
 import { readBody } from '@/lib/validate';
@@ -88,17 +89,35 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const owner = await requireRowOwnership('projects', id);
       if (!owner.ok) return owner.res;
 
-      const { data, error } = await writeWithPlayback(fullPlayback, (fields) =>
+      // The producer's own contact is the link's identity. Another producer's
+      // contact is refused before anything is written.
+      let contactId: string | null = null;
+      let shareInvitedEmail = invitedEmail;
+      if (body.contact_id) {
+        const { data: contact, error: contactErr } = await owner.admin
+          .from('contacts')
+          .select('id, email')
+          .eq('id', body.contact_id)
+          .eq('user_id', owner.userId)
+          .maybeSingle();
+        if (contactErr) throw contactErr;
+        if (!contact) return NextResponse.json({ error: 'Contact not found' }, { status: 403 });
+        contactId = contact.id;
+        shareInvitedEmail = invitedEmail ?? (typeof contact.email === 'string' && contact.email.trim() ? contact.email.trim() : null);
+      }
+
+      const { data, error, token: mintedToken } = await withFreshToken((attemptToken) => writeWithPlayback(fullPlayback, (fields) =>
         owner.admin
           .from('project_shares')
           .insert({
             project_id: id,
-            token,
+            token: attemptToken,
             role,
             allow_downloads: allowDownloads,
             password_hash,
             expires_at,
-            invited_email: invitedEmail,
+            invited_email: shareInvitedEmail,
+            ...(contactId ? { contact_id: contactId } : {}),
             label,
             created_by: owner.userId,
             recipient_kind: recipientKind,
@@ -107,12 +126,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           })
           .select('id, project_id, token, role, allow_downloads, expires_at, invited_email, label, plays, created_at, recipient_kind, sales_enabled')
           .single(),
-      );
+      ));
       if (error?.code === 'PLAYBACK_MIGRATION') {
         return NextResponse.json({ error: error.message }, { status: 409 });
       }
       if (error) throw error;
-      return NextResponse.json({ share: { ...data, full_playback: fullPlayback !== false }, url });
+      return NextResponse.json({ share: { ...data, full_playback: fullPlayback !== false }, url: `${APP_URL}/projects/share/${mintedToken}` });
     }
 
     const share = insert('project_shares', {

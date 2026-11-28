@@ -12,9 +12,12 @@ import { toast } from '@/hooks/useToast';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { Modal } from '@/components/ui/Modal';
-import { buildBeatSendEmail, defaultSubject } from '@/lib/email/beat-send-template';
+import { buildBeatSendEmail } from '@/lib/email/beat-send-template';
+import { beatSendEmailInput, previewShareUrl } from '@/lib/email/beat-send-input';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { PlaybackChoice } from '@/components/share/PlaybackChoice';
+import { DuplicateSendNotice, useDuplicateSends } from '@/components/crm/DuplicateSendNotice';
+import { planRecipientSend, recipientKey, recipientRefFor } from '@/lib/crm/duplicate-sends';
 
 // Simple avatar color from name — used in preview recipient chip.
 const PREVIEW_PALETTES = [
@@ -181,6 +184,20 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
   // Preview recipient index — lets the user flip through recipients to see personalised versions
   const [previewIdx, setPreviewIdx] = useState(0);
 
+  // The From and producer name a real send will use (GET /api/email), so the
+  // preview shows them as the inbox will, not a placeholder.
+  const [sendContext, setSendContext] = useState<{ from: string; producerName: string } | null>(null);
+  useEffect(() => {
+    let aborted = false;
+    fetch('/api/email')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!aborted && d && typeof d.from === 'string' && typeof d.producerName === 'string') setSendContext(d);
+      })
+      .catch(() => {});
+    return () => { aborted = true; };
+  }, []);
+
   useEffect(() => {
     let aborted = false;
     (async () => {
@@ -346,12 +363,26 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
     setRecipients((prev) => prev.filter((c) => c.id !== id));
   };
 
+  // ── Duplicate sends (SHARE-08): a heads-up, never a block ─────────────
+  const dupRows = useDuplicateSends({
+    recipients: recipients.map(recipientRefFor),
+    trackIds: mode === 'tracks' ? selectedTrackIds : [],
+    projectId: mode === 'project' ? selectedProjectId : null,
+  });
+  const [dupRemoved, setDupRemoved] = useState<Record<string, string[]>>({});
+  const [dupSkipped, setDupSkipped] = useState<ReadonlySet<string>>(new Set());
+  const dupKeys = useMemo(() => new Set(dupRows.map((d) => d.key)), [dupRows]);
+  const dupChoices = { removed: dupRemoved, skipped: dupSkipped };
+  const planFor = (r: Contact) => planRecipientSend(recipientKey(recipientRefFor(r)), selectedTrackIds, dupChoices, dupKeys, mode === 'tracks');
+  const skippedCount = recipients.filter((r) => r.email && planFor(r).skip).length;
+
   // ── Send dispatch (single OR bulk) ───────────────────────────────────
   const handleSend = async () => {
     if (!summary.valid || recipients.length === 0) return;
     setSending(true);
 
     let succeeded = 0;
+    let skippedDuplicates = 0;
     const failures: { name: string; reason: string }[] = [];
 
     try {
@@ -363,6 +394,10 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
           failures.push({ name: r.name, reason: 'no email' });
           continue;
         }
+        const plan = planFor(r);
+        if (plan.skip) { skippedDuplicates += 1; continue; }
+        const trackIds = plan.trackIds;
+        const picked = plan.trimmed ? selectedTracks.filter((t) => trackIds.includes(t.id)) : selectedTracks;
         try {
           // Ad-hoc recipient — find-or-create a real contact so the send is
           // tracked and the person enters the CRM. Replaces the synthetic id.
@@ -398,7 +433,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
               headers: { 'Content-Type': 'application/json' },
               // Outside a campaign the invite route records the send itself;
               // inside one, the campaign targets call below records it.
-              body: JSON.stringify({ email: r.email, message, ...(campaignId ? {} : { contact_id: contactId }) }),
+              body: JSON.stringify({ email: r.email, message, subject: resolvedSubject, recipient_name: r.name, ...(campaignId ? {} : { contact_id: contactId }) }),
             });
             if (!inviteRes.ok) {
               const e = await inviteRes.json().catch(() => ({}));
@@ -431,7 +466,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                track_ids: selectedTrackIds,
+                track_ids: trackIds,
                 expires_days: expiresDays,
                 allow_downloads: allowDownloads,
                 full_playback: fullPlayback,
@@ -448,17 +483,16 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                 contactId,
                 email: r.email,
                 recipientName: r.name,
-                trackIds: selectedTrackIds,
+                trackIds,
                 shareToken: shareData.token,
                 campaignId: campaignId || null,
                 message,
                 subject: resolvedSubject,
-                packTitle: summary.title,
-                packMeta: summary.countLabel,
-                coverUrl: summary.cover,
+                packTitle: plan.trimmed ? (picked.length === 1 ? picked[0].title : `${picked.length} tracks`) : summary.title,
+                coverUrl: plan.trimmed ? picked[0]?.cover_url ?? null : summary.cover,
                 allowDownloads,
                 expiresDays,
-                tracks: selectedTracks.map((t) => ({ title: t.title, bpm: t.bpm, key: t.key, type: t.type })),
+                tracks: picked.map((t) => ({ title: t.title, bpm: t.bpm, key: t.key, type: t.type })),
               }),
             });
             // Two-stage check: HTTP status first (a 500 with non-JSON
@@ -493,6 +527,8 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
           `Sent ${succeeded}/${recipients.length}`,
           `Failed: ${failures.map((f) => f.name).join(', ')}`,
         );
+      } else if (failures.length === 0 && skippedDuplicates > 0) {
+        toast.info('Nothing sent', `${skippedDuplicates} skipped: already sent`);
       } else {
         toast.error('Send failed', failures[0]?.reason || 'No recipients with email');
       }
@@ -507,21 +543,29 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
   const validPreviewIdx = Math.min(previewIdx, Math.max(0, recipients.length - 1));
   const previewContact = recipients[validPreviewIdx] ?? null;
   const previewRecipient = previewContact?.name ?? 'Recipient';
-  const resolvedSubject = subject.trim() || defaultSubject('U2C Beatstore', summary.title, mode);
-  const previewHtml = useMemo(() => buildBeatSendEmail({
+  // One builder for the preview AND the server's send (lib/email/beat-send-input):
+  // the only difference is the link, which does not exist until send time.
+  const previewInput = useMemo(() => beatSendEmailInput({
+    kind: mode,
+    shareUrl: previewShareUrl(mode, typeof window !== 'undefined' ? window.location.origin : ''),
     recipientName: previewRecipient,
-    shareUrl: '#preview',
     packTitle: summary.title,
-    packMeta: summary.countLabel,
+    trackCount: mode === 'tracks' ? selectedTracks.length : (selectedProject?.track_count ?? null),
     coverUrl: summary.cover,
-    message: message.trim(),
+    message,
     allowDownloads,
     // The share row is created at send time, so its expires_at will be
     // now + N days — the same date the server reads back for the real email.
     expiresAt: expiresDays > 0 ? new Date(Date.now() + expiresDays * 86400000).toISOString() : null,
-    kind: mode,
+    fullPlayback,
+    role: mode === 'project' ? role : null,
     tracks: mode === 'tracks' ? selectedTracks.map((t) => ({ title: t.title, bpm: t.bpm, key: t.key, type: t.type })) : [],
-  }), [previewRecipient, summary, message, mode, allowDownloads, expiresDays, selectedTracks]);
+    producerName: sendContext?.producerName,
+    subject,
+    fromAddress: sendContext?.from,
+  }), [previewRecipient, summary, selectedProject, message, mode, allowDownloads, expiresDays, fullPlayback, role, selectedTracks, sendContext, subject]);
+  const resolvedSubject = previewInput.subject;
+  const previewHtml = useMemo(() => buildBeatSendEmail(previewInput.template), [previewInput]);
 
   const recipientsWithoutEmail = recipients.filter((r) => !r.email);
   const recipientsWithEmail = recipients.length - recipientsWithoutEmail.length;
@@ -585,6 +629,18 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
           </span>
         </div>
 
+        <DuplicateSendNotice
+          rows={dupRows}
+          names={Object.fromEntries(recipients.map((r) => [recipientKey(recipientRefFor(r)) ?? r.id, r.name]))}
+          removed={dupRemoved}
+          skipped={dupSkipped}
+          bulk={recipients.length > 1}
+          canRemoveTracks={mode === 'tracks'}
+          onRemoveTracks={(k, ids) => setDupRemoved((p) => ({ ...p, [k]: ids }))}
+          onSkip={(keys) => setDupSkipped((p) => new Set([...p, ...keys]))}
+          onUndo={(k) => { setDupRemoved((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== k))); setDupSkipped((p) => { const n = new Set(p); n.delete(k); return n; }); }}
+        />
+
         {/* Mode + tab segmented controls */}
         <div className="px-4 sm:px-8 py-3 border-b border-white/10 flex flex-wrap items-center gap-3 sm:gap-4 bg-[#090907]/40">
           <div className="flex items-center gap-1 bg-[#090907] border border-white/10 rounded-md p-0.5">
@@ -612,7 +668,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
             </SegBtn>
           </div>
           <LiquidGlassButton
-            disabled={sending || !summary.valid || recipientsWithEmail === 0}
+            disabled={sending || !summary.valid || recipientsWithEmail - skippedCount <= 0}
             onClick={handleSend}
             active
           >
@@ -621,9 +677,9 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
             ) : (
               <>
                 <Send size={12} />
-                Send to {recipientsWithEmail === 1
-                  ? (recipients.find((r) => r.email)?.name || '').split(' ')[0]
-                  : `${recipientsWithEmail} contact${recipientsWithEmail === 1 ? '' : 's'}`}
+                Send to {recipientsWithEmail - skippedCount === 1
+                  ? (recipients.find((r) => r.email && !planFor(r).skip)?.name || '').split(' ')[0]
+                  : `${recipientsWithEmail - skippedCount} contact${recipientsWithEmail - skippedCount === 1 ? '' : 's'}`}
               </>
             )}
           </LiquidGlassButton>
@@ -635,7 +691,12 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
             content and both sides scrolled as one page. */}
         <div className="flex flex-col md:flex-row h-[min(680px,calc(88dvh-190px))] min-h-0">
           {/* Left — source selection */}
-          <div className="md:w-5/12 h-1/2 md:h-auto border-b md:border-b-0 md:border-r border-white/10 flex flex-col min-h-0">
+          {/* Below md the two panes stack, and a preview under a half-height
+              picker overlapped it — so the preview tab shows only the preview. */}
+          <div
+            data-testid="send-picker-pane"
+            className={`md:w-5/12 h-1/2 md:h-auto border-b md:border-b-0 md:border-r border-white/10 flex-col min-h-0 ${tab === 'preview' ? 'hidden md:flex' : 'flex'}`}
+          >
             <div className="px-6 pt-4 pb-3 border-b border-white/10 space-y-2">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={12} />
@@ -1054,7 +1115,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                     <div className="px-4 py-3 border-b border-white/10 space-y-1.5">
                       <div className="flex items-center gap-2.5">
                         <span className="text-[9px] font-mono text-white/40 w-9 shrink-0 uppercase tracking-wider">From</span>
-                        <span className="text-[11px] text-white/70">U2C Beatstore &lt;beats@uche.co&gt;</span>
+                        <span className="text-[11px] text-white/70">{previewInput.from}</span>
                       </div>
                       <div className="flex items-center gap-2.5">
                         <span className="text-[9px] font-mono text-white/40 w-9 shrink-0 uppercase tracking-wider">To</span>

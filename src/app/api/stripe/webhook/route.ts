@@ -9,7 +9,10 @@ import { getStripe } from '@/lib/stripe/server';
 import { createServiceClient } from '@/lib/auth/ownership';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
-import { DEFAULT_TEMPLATE_MD, fillTemplate } from '@/lib/contracts/license-template';
+import { buildLicenseContract, resolveContractTiers } from '@/lib/contracts/license-contract';
+import { TERMS_SNAPSHOT_VERSION } from '@/lib/contracts/license-terms-snapshot';
+import { alertContractTerms } from '@/lib/store/contract-alert';
+import { createHash } from 'node:crypto';
 import { renderContractPdf } from '@/lib/contracts/pdf';
 import { uploadContractPdf } from '@/lib/storage/upload';
 import { deliverFulfillmentEmail } from '@/lib/fulfillment/email-outbox';
@@ -21,6 +24,7 @@ import {
   emailFailureHint,
 } from '@/lib/stripe/payments-config';
 import { linkBuyerToCrm } from '@/lib/contacts/link-buyer';
+import { formatUsd } from '@/lib/notifications/presentation';
 import {
   legacyLicenseFileTypes,
   normalizeLicenseFileTypes,
@@ -250,6 +254,27 @@ async function recordStorePurchaseEvent(
   } catch (err) {
     // Analytics must never make paid fulfillment fail.
     log.warn('store purchase event tracking threw', { session_id: session.id, error: errorMessage(err) });
+  }
+}
+
+const TIER_COLUMNS = 'id, name, is_exclusive, file_types, stems_included, streaming_limit, distribution_limit, commercial_rights, sync_rights, broadcast_rights, credit_required';
+
+const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
+
+/** The full tier rows for a contract, or null when they cannot be read (older schema, failed query). Never throws. */
+async function loadTierRows(
+  admin: AdminClient,
+  licenseIds: string[],
+  purchaseId: string,
+): Promise<Map<string, Record<string, unknown>> | null> {
+  if (licenseIds.length === 0) return null;
+  try {
+    const { data, error } = await admin.from('licenses').select(TIER_COLUMNS).in('id', licenseIds);
+    if (error) throw error;
+    return new Map(((data ?? []) as unknown as Array<Record<string, unknown>>).map((r) => [String(r.id), r]));
+  } catch (err) {
+    log.warn('contract tier terms unavailable, using recorded terms', { purchaseId, error: errorMessage(err) });
+    return null;
   }
 }
 
@@ -537,22 +562,48 @@ async function runFulfillment(params: {
     );
     const dominantType = hasAnyExclusive ? 'Exclusive' : 'Lease';
     const profAny = prof as Record<string, unknown> | null;
-    const templateMd = ((profAny?.license_template_md as string | null | undefined) ?? '').trim()
-      || DEFAULT_TEMPLATE_MD;
+    const templateMd = ((profAny?.license_template_md as string | null | undefined) ?? '').trim();
 
     const totalCentsForContract = Number(session.amount_total ?? 0);
     const priceLabel = `$${(totalCentsForContract / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const filled = fillTemplate(templateMd, {
-      buyer_name: session.customer_details?.name || meta.buyer_email || 'Customer',
-      buyer_email: meta.buyer_email || '',
-      track_titles: orderedTitles.join(' · '),
-      license_type: dominantType,
-      purchase_date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-      purchase_id: purchaseId.slice(0, 8),
-      producer_name: (profAny?.display_name as string | null | undefined) || 'Producer',
-      producer_email: (profAny?.contact_email as string | null | undefined) || '',
-      price: priceLabel,
+    // The contract is generated ONLY from validated tier terms: the snapshot
+    // stored on the line at purchase, else the live tier row (best-effort), else
+    // the line's recorded terms, flagged. A tier that fails validation never
+    // reaches the text as a guess; it is flagged and the producer is told.
+    const needRows = lineItems.some((li) => !li.terms && UUID_RE.test(li.license_id));
+    const tierRows = needRows
+      ? await loadTierRows(admin, [...new Set(lineItems.map((li) => li.license_id).filter((id) => UUID_RE.test(id)))], purchaseId)
+      : null;
+    const tiers = resolveContractTiers(lineItems, tierRows);
+    const producerName = (profAny?.display_name as string | null | undefined) || 'Producer';
+    const built = buildLicenseContract({
+      template: templateMd,
+      vars: {
+        buyer_name: session.customer_details?.name || meta.buyer_email || 'Customer',
+        buyer_email: meta.buyer_email || '',
+        track_titles: orderedTitles.join(' \u00b7 '),
+        license_type: dominantType,
+        purchase_date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+        purchase_id: purchaseId.slice(0, 8),
+        producer_name: producerName,
+        producer_email: (profAny?.contact_email as string | null | undefined) || '',
+        price: priceLabel,
+      },
+      tiers,
     });
+    const filled = built.text;
+    log.info('contract terms snapshot', {
+      purchaseId,
+      v: built.snapshot.v,
+      templateSource: built.snapshot.template_source,
+      templateSha256: sha256(built.snapshot.template_used),
+      contractSha256: sha256(filled),
+      tierSources: built.snapshot.tiers.map((t) => t.source),
+    });
+    if (built.alerts.length > 0) {
+      log.warn('contract terms need attention', { purchaseId, alerts: built.alerts });
+      await alertContractTerms(admin as unknown as Parameters<typeof alertContractTerms>[0], { sellerUserId: meta.seller_user_id || null, purchaseId, reasons: built.alerts });
+    }
 
     contractPdfBuffer = await renderContractPdf(filled);
     const uploadedUrl = await uploadContractPdf(purchaseId, contractPdfBuffer);
@@ -1113,6 +1164,25 @@ export async function POST(req: NextRequest) {
             };
           });
 
+          // Freeze the tier's validated terms on each line (LICENSE-04), so the
+          // contract can be regenerated or checked later whatever the producer
+          // edits afterwards. Best-effort: a line that cannot be validated simply
+          // carries no `terms` and the contract resolves it (flagged) as before.
+          try {
+            const termRows = await loadTierRows(admin, customLicenseUUIDs, 'pending');
+            const frozen = resolveContractTiers(resolvedLineItems, termRows);
+            resolvedLineItems.forEach((li, idx) => {
+              if (frozen[idx].source === 'licenses-row') {
+                li.terms = frozen[idx].terms;
+                li.terms_v = TERMS_SNAPSHOT_VERSION;
+              }
+            });
+          } catch (err) {
+            // Paid checkout: nothing here may turn into a 500 and a Stripe retry.
+            for (const li of resolvedLineItems) { delete li.terms; delete li.terms_v; }
+            log.warn('could not freeze contract terms on line items', { sessionId: session.id, error: errorMessage(err) });
+          }
+
           const trackIds = resolvedLineItems.map((i) => i.track_id);
 
           // Legacy headline fields (backward compat for readers of top-level columns)
@@ -1179,7 +1249,7 @@ export async function POST(req: NextRequest) {
               await admin.from('notifications').insert({
                 user_id: meta.seller_user_id,
                 kind: 'purchase',
-                title: `New sale — ${beatLabel} ($${amountUsd})`,
+                title: `New sale — ${beatLabel} (${formatUsd(amountUsd)})`,
                 body: `From ${meta.buyer_email || session.customer_email || 'a buyer'}`,
                 data: {
                   session_id: session.id,
@@ -1221,15 +1291,15 @@ export async function POST(req: NextRequest) {
               .maybeSingle();
             const partial = partialPurchase as PurchaseNotificationRow | null;
             if (partial?.seller_user_id) {
-              const refunded = typeof charge.amount_refunded === 'number'
-                ? `$${(charge.amount_refunded / 100).toFixed(2)}`
-                : 'Part';
+              const refundedLabel = typeof charge.amount_refunded === 'number'
+                ? `${formatUsd(charge.amount_refunded / 100)} of ${formatUsd(partial.amount_usd)}`
+                : `of ${formatUsd(partial.amount_usd)}`;
               await admin.from('notifications').insert({
                 user_id: partial.seller_user_id,
                 kind: 'refund',
-                title: `Partial refund — ${refunded} of $${Number(partial.amount_usd ?? 0).toFixed(2)}`,
+                title: `Partial refund — ${refundedLabel}`,
                 body: `${partial.buyer_email ?? 'The buyer'} keeps their downloads. Refund the rest in Stripe to revoke them.`,
-                data: { payment_intent: charge.payment_intent, amount_refunded: charge.amount_refunded ?? null },
+                data: { payment_intent: charge.payment_intent, amount_refunded: charge.amount_refunded ?? null, outcome: 'partial' },
               });
             }
           } catch (ne) {
@@ -1304,7 +1374,7 @@ export async function POST(req: NextRequest) {
           const purchaseNotification = purchaseForNotif as PurchaseNotificationRow | null;
           if (purchaseNotification?.seller_user_id) {
             const kindLabel = event.type === 'charge.refunded' ? 'refund' : 'dispute';
-            const amtLabel = `$${Number(purchaseNotification.amount_usd ?? 0).toFixed(2)}`;
+            const amtLabel = formatUsd(purchaseNotification.amount_usd);
             await admin.from('notifications').insert({
               user_id: purchaseNotification.seller_user_id,
               kind: kindLabel,
@@ -1312,7 +1382,7 @@ export async function POST(req: NextRequest) {
                 ? `Refund issued — ${amtLabel}`
                 : `Dispute opened — ${amtLabel}`,
               body: purchaseNotification.buyer_email ?? undefined,
-              data: { payment_intent: charge.payment_intent, amount_usd: purchaseNotification.amount_usd },
+              data: { payment_intent: charge.payment_intent, amount_usd: purchaseNotification.amount_usd, outcome: event.type === 'charge.refunded' ? 'full' : 'opened' },
             });
           }
         } catch (ne) {
@@ -1446,7 +1516,7 @@ export async function POST(req: NextRequest) {
                 .maybeSingle();
           const sale = (licenseSale ?? bundleSale) as PurchaseNotificationRow | null;
           if (sale?.seller_user_id) {
-            const amount = `$${Number(sale.amount_usd ?? 0).toFixed(2)}`;
+            const amount = formatUsd(sale.amount_usd);
             const won = effect === 'restore';
             await admin.from('notifications').insert({
               user_id: sale.seller_user_id,
@@ -1457,7 +1527,12 @@ export async function POST(req: NextRequest) {
               body: won
                 ? `${sale.buyer_email ?? 'The buyer'}'s downloads ${restored ? 'are restored' : 'could not be restored automatically — check /sales'}.`
                 : `${sale.buyer_email ?? 'The buyer'}'s downloads stay revoked.`,
-              data: { payment_intent: paymentIntent, dispute_status: dispute.status ?? null, restored },
+              data: {
+                payment_intent: paymentIntent,
+                dispute_status: dispute.status ?? null,
+                restored,
+                outcome: dispute.status === 'warning_closed' ? 'inquiry_closed' : won ? 'won' : 'lost',
+              },
             });
           }
         } catch (ne) {

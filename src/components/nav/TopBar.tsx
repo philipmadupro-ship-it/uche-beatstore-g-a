@@ -4,23 +4,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import {
-  Settings,
-  Store,
   ChevronDown,
   Search,
   Bell,
   Menu,
   X,
   User,
-  ShoppingBag,
-  RotateCcw,
-  AlertTriangle,
-  Tag,
-  MessageSquare,
-  Heart,
-  MessageCircle, HandHelping, FileUp,
-  ListChecks,
 } from 'lucide-react';
+import { ICONS, ICON_SIZE, ICON_STROKE } from '@/lib/ui/icons';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { ACCOUNT_GROUP, ALL_GROUPS, activeGroupFor, activeGroupIn, isItemActive, navGroupsFor, type NavGroup } from './model';
 import { OrgSwitcher } from './OrgSwitcher';
@@ -35,7 +26,9 @@ import { cn } from '@/lib/utils';
 import { useBrandArtwork } from '@/hooks/useBrandArtwork';
 import { planMarkAllRead, planMarkRead } from '@/lib/notifications/read-state';
 import { notificationHref } from '@/lib/labelos/notify-links';
-import { isDirectAskKind } from '@/lib/labelos/notify-kinds';
+import { presentNotification } from '@/lib/notifications/presentation';
+import { NotificationPanel, usePanelWidth } from '@/components/notifications/NotificationPanel';
+import { toast } from '@/hooks/useToast';
 import {
   desktopNotificationsActive,
   selectDesktopNotifications,
@@ -50,31 +43,6 @@ interface Notification {
   data?: unknown;
   read: boolean;
   created_at: string;
-}
-
-function notifIcon(kind: string) {
-  if (kind === 'purchase') return <ShoppingBag size={13} className="text-[#6DC6A4]" />;
-  if (kind === 'refund') return <RotateCcw size={13} className="text-white" />;
-  if (kind === 'dispute') return <AlertTriangle size={13} className="text-red-400" />;
-  if (kind === 'buyer_offer') return <Tag size={13} className="text-white" />;
-  if (kind === 'share_comment' || kind === 'portal_comment') return <MessageSquare size={13} className="text-white" />;
-  if (kind === 'artist_reaction') return <Heart size={13} className="text-[#6DC6A4]" />;
-  if (kind === 'artist_message') return <MessageCircle size={13} className="text-white" />;
-  if (kind === 'artist_request') return <HandHelping size={13} className="text-white" />;
-  if (kind === 'portal_upload') return <FileUp size={13} className="text-[#6DC6A4]" />;
-  // Label OS direct asks (LABEL-23): somebody needs something from you.
-  if (isDirectAskKind(kind)) return <ListChecks size={13} className="text-white" />;
-  return <Bell size={13} className="text-white/60" />;
-}
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
 }
 
 export function TopBar() {
@@ -123,6 +91,7 @@ export function TopBar() {
   /** The panel renders a page of rows; the badge counts every unread row. */
   const [hasMore, setHasMore] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const panelWidth = usePanelWidth();
 
   /**
    * Ids already handed to the OS, and whether we have completed a first fetch.
@@ -217,6 +186,7 @@ export function TopBar() {
   useRealtimeTable({
     table: 'notifications',
     enabled: bellEnabled,
+    debounceMs: 400,
     onChange: fetchNotifs,
   });
 
@@ -230,36 +200,51 @@ export function TopBar() {
    * been scrolled to. Now nothing changes on open; a row is marked when it is
    * clicked, and clearing the lot is a button you press on purpose.
    */
+  /**
+   * Optimistic, but honest: if the server did not take the change, put the
+   * panel and badge back and say so, instead of showing "read" for a row the
+   * next poll will bring back unread.
+   */
+  const sendRead = (url: string, init: RequestInit, restore: () => void) => {
+    const fail = () => {
+      restore();
+      toast.error('Couldn\'t mark as read', 'Nothing was changed. Try again.');
+    };
+    fetch(url, init).then((res) => { if (!res.ok) fail(); }).catch(fail);
+  };
+
   const markRead = (ids: string[]) => {
     const plan = planMarkRead(notifs, unread, ids);
     if (!plan.changed) return;
+    const prev = { notifs, unread };
     setNotifs(plan.next);
     setUnread(plan.unread);
-    fetch(`${notifBase}?action=read`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids: plan.ids }),
-    }).catch(() => undefined);
+    sendRead(
+      `${notifBase}?action=read`,
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: plan.ids }) },
+      () => { setNotifs(prev.notifs); setUnread(prev.unread); },
+    );
   };
 
   const markAllRead = () => {
     const plan = planMarkAllRead(notifs, unread);
     if (!plan.changed) return;
+    const prev = { notifs, unread };
     setNotifs(plan.next);
     setUnread(plan.unread);
-    fetch(`${notifBase}?action=read_all`, { method: 'PATCH' }).catch(() => undefined);
+    sendRead(`${notifBase}?action=read_all`, { method: 'PATCH' }, () => { setNotifs(prev.notifs); setUnread(prev.unread); });
   };
 
   return (
     <>
       <header className="fixed top-0 left-0 right-0 bg-[var(--background-primary)]/95 backdrop-blur-md border-b border-white/10 z-30">
         {/* ── Row 1: brand · hubs · utilities ─────────────────────── */}
-        <div className="h-14 flex items-center px-4 md:px-6 gap-3 md:gap-5">
+        <div className="h-14 flex items-center px-4 md:px-6 gap-3 md:gap-2.5 xl:gap-5">
           {/* Brand — the producer's logo when they have set one. Contained
               rather than covered: a wide wordmark cropped to fill loses its
               ends, and this is the one place the mark has to stay legible at
               24px. */}
-          <Link href={homeHref} aria-label={shell ? `${shell.org.name} home` : 'Home'} className="flex items-center gap-2.5 group shrink-0">
+          <Link href={homeHref} aria-label={shell ? `${shell.org.name} home` : 'U2C Beatstore home'} className="flex items-center gap-2.5 group shrink-0 -m-2.5 p-2.5">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -272,9 +257,14 @@ export function TopBar() {
                 <span className="text-[10px] font-black text-black tracking-tighter">U2C</span>
               </div>
             )}
-            <span className="max-w-[16rem] truncate text-[11px] font-semibold tracking-[0.22em] uppercase text-white/90 group-hover:text-white hidden lg:inline">
-              {shell ? shell.org.name : 'u2c beatstore'}
-            </span>
+            {/* The logo mark already says U2C, so the producer bar carries no
+                text label. Inside an org shell the name stays: it tells a
+                member which organisation they are in. */}
+            {shell && (
+              <span className="max-w-[16rem] truncate text-[11px] font-semibold tracking-[0.22em] uppercase text-white/90 group-hover:text-white hidden xl:inline">
+                {shell.org.name}
+              </span>
+            )}
           </Link>
 
           {/* Organization switcher (Label OS). Renders nothing with the flag
@@ -296,12 +286,13 @@ export function TopBar() {
           {/* Search (⌘K) — desktop. /api/search is producer-only. */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="hidden md:flex items-center gap-2 w-48 lg:w-56 bg-white/[0.04] border border-white/10 rounded-md py-1.5 px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
+            className="hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
             title="Search (⌘K)"
+            aria-label="Search"
           >
-            <Search size={14} />
-            <span className="flex-1 text-left">Search</span>
-            <kbd className="text-[9px] font-mono border border-white/10 rounded px-1 py-0.5">⌘K</kbd>
+            <Search size={ICON_SIZE.sm} aria-hidden />
+            <span className="hidden xl:inline flex-1 text-left">Search</span>
+            <kbd className="hidden xl:inline text-[9px] font-mono border border-white/10 rounded px-1 py-0.5">⌘K</kbd>
           </button>)}
 
           {/* Session tempo + key. The only always-visible chrome that can host
@@ -314,10 +305,10 @@ export function TopBar() {
           {/* Search icon — mobile (opens ⌘K palette) */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="tap md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
+            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
             aria-label="Search"
           >
-            <Search size={19} />
+            <Search size={ICON_SIZE.lg} aria-hidden />
           </button>)}
 
           {/* Notifications — the panel was `absolute`, alone among the app's
@@ -326,7 +317,7 @@ export function TopBar() {
               positions with viewport rect coords, clamps to the screen, and
               already closes on Escape and outside click. */}
           {bellEnabled && (<Popover
-            width={320}
+            width={panelWidth}
             align="right"
             open={notifOpen}
             onOpenChange={setNotifOpen}
@@ -336,121 +327,31 @@ export function TopBar() {
                 onClick={toggle}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="tap w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors relative shrink-0"
+                className="ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors relative shrink-0"
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 title="Notifications"
               >
-                <Bell size={18} />
+                <Bell size={ICON_SIZE.lg} aria-hidden />
                 {unread > 0 && (
-                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#6DC6A4] text-black text-[9px] font-black flex items-center justify-center leading-none">
+                  <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-white text-black text-[9px] font-black flex items-center justify-center leading-none">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
               </button>
             )}
           >
-              <div className="overflow-hidden rounded-xl">
-                <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-white">Notifications</span>
-                  <div className="flex items-center gap-3">
-                    {unread > 0 && (
-                      <button
-                        onClick={markAllRead}
-                        className="text-[9px] font-mono uppercase tracking-wider text-white/50 hover:text-white transition-colors"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                    {!orgBell && (
-                      <button
-                        onClick={() => setActivityOpen(true)}
-                        className="text-[9px] font-mono uppercase tracking-wider text-white/50 hover:text-white transition-colors"
-                      >
-                        Activity log →
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="max-h-80 overflow-y-auto">
-                  {!orgBell && attention > 0 && (
-                    <Link
-                      href="/store-editor"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-start gap-3 border-b border-white/20 px-4 py-3 transition-colors hover:bg-white/[0.03]"
-                    >
-                      <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/[0.05]">
-                        <AlertTriangle size={13} className="text-white" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-medium leading-tight text-white">
-                          {attention} beat{attention === 1 ? '' : 's'} need attention
-                        </p>
-                        <p className="mt-0.5 text-[10px] leading-snug text-white/60">
-                          Listed without a cover, price, or BPM and key
-                        </p>
-                      </div>
-                    </Link>
-                  )}
-                  {notifs.length === 0 && (orgBell || attention === 0) ? (
-                    <div className="px-4 py-8 text-center text-[11px] text-white/50">
-                      No notifications yet
-                    </div>
-                  ) : (
-                    notifs.map((n) => {
-                      // An unread row is the button that reads it; a read one
-                      // has nothing left to do, so it stays inert rather than
-                      // offering a click that changes nothing.
-                      // A direct ask under an org also opens the page it is about.
-                      const href = shell ? notificationHref(shell.org.slug, n) : null;
-                      const Row = n.read && !href ? 'div' : 'button';
-                      return (
-                        <Row
-                          key={n.id}
-                          {...(n.read && !href
-                            ? {}
-                            : {
-                                type: 'button' as const,
-                                onClick: () => {
-                                  if (!n.read) markRead([n.id]);
-                                  if (href) {
-                                    setNotifOpen(false);
-                                    router.push(href);
-                                  }
-                                },
-                                'aria-label': href ? `Open "${n.title}"` : `Mark "${n.title}" read`,
-                              })}
-                          className={`flex w-full items-start gap-3 px-4 py-3 text-left border-b border-white/20 last:border-0 transition-colors ${
-                            n.read ? 'opacity-60' : 'bg-white/[0.04] hover:bg-white/[0.07]'
-                          }`}
-                        >
-                          <div className="w-6 h-6 rounded-lg bg-white/[0.05] border border-white/20 flex items-center justify-center shrink-0 mt-0.5">
-                            {notifIcon(n.kind)}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[11px] font-medium text-white leading-tight">{n.title}</p>
-                            {n.body && <p className="text-[10px] text-white/60 mt-0.5 leading-snug">{n.body}</p>}
-                            <p className="text-[9px] font-mono text-white/40 mt-1">{timeAgo(n.created_at)}</p>
-                          </div>
-                          {!n.read && <div className="w-1.5 h-1.5 rounded-full bg-[#6DC6A4] shrink-0 mt-1.5" />}
-                        </Row>
-                      );
-                    })
-                  )}
-                </div>
-                {hasMore && orgBell && (
-                  <p className="border-t border-white/10 px-4 py-2.5 text-center text-[9px] font-mono uppercase tracking-wider text-white/40">
-                    Showing the latest 20
-                  </p>
-                )}
-                {hasMore && !orgBell && (
-                  <button
-                    onClick={() => { setNotifOpen(false); setActivityOpen(true); }}
-                    className="block w-full border-t border-white/10 px-4 py-2.5 text-center text-[9px] font-mono uppercase tracking-wider text-white/50 transition-colors hover:bg-white/[0.04] hover:text-white"
-                  >
-                    Showing the latest 20 — open activity log →
-                  </button>
-                )}
-              </div>
+              <NotificationPanel
+                notifications={notifs}
+                unread={unread}
+                hasMore={hasMore}
+                orgBell={orgBell}
+                attention={attention}
+                hrefFor={(n) => (shell ? notificationHref(shell.org.slug, n) : presentNotification(n).href)}
+                onMarkRead={markRead}
+                onMarkAllRead={markAllRead}
+                onOpenActivity={() => { setNotifOpen(false); setActivityOpen(true); }}
+                onNavigate={(href) => { setNotifOpen(false); router.push(href); }}
+              />
           </Popover>)}
 
           {/* View public storefront */}
@@ -460,9 +361,9 @@ export function TopBar() {
             rel="noopener noreferrer"
             title="View public storefront"
             aria-label="View public storefront"
-            className="tap hidden md:flex w-9 h-9 rounded-full items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors shrink-0"
+            className="hidden md:flex ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors shrink-0"
           >
-            <Store size={17} />
+            <ICONS.store size={ICON_SIZE.lg} aria-hidden />
           </Link>)}
 
           {/* Settings */}
@@ -472,13 +373,13 @@ export function TopBar() {
             title="Settings"
             aria-current={isItemActive('/settings', pathname) ? 'page' : undefined}
             className={cn(
-              'tap hidden md:flex w-9 h-9 rounded-full items-center justify-center transition-colors shrink-0',
+              'hidden md:flex ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full items-center justify-center transition-colors shrink-0',
               isItemActive('/settings', pathname)
                 ? 'bg-[var(--surface-primary)] text-white'
                 : 'text-white/60 hover:text-white hover:bg-white/[0.04]',
             )}
           >
-            <Settings size={17} />
+            <ICONS.settings size={ICON_SIZE.lg} aria-hidden />
           </Link>)}
 
           {/* Mobile menu — on the right, because that is the edge the drawer
@@ -486,10 +387,10 @@ export function TopBar() {
               reads as a mistake every time. */}
           <button
             onClick={() => setMobileOpen(true)}
-            className="tap md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors order-last"
+            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors order-last"
             aria-label="Open navigation menu"
           >
-            <Menu size={22} />
+            <Menu size={ICON_SIZE.lg} aria-hidden />
           </button>
 
           {/* Profile — account menu: profile + settings + sign out, so every
@@ -508,13 +409,13 @@ export function TopBar() {
                 aria-label="Open account menu"
                 title="Account"
                 className={cn(
-                  'tap flex items-center justify-center shrink-0 w-9 h-9 rounded-full border transition-colors',
+                  'flex items-center justify-center shrink-0 ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full border transition-colors',
                   open || isItemActive('/profile', pathname) || isItemActive('/settings', pathname)
                     ? 'bg-white/20 border-white/40'
                     : 'bg-white/[0.05] border-white/20 hover:border-white/30',
                 )}
               >
-                <User size={16} className={open || isItemActive('/profile', pathname) ? 'text-white' : 'text-white/60'} />
+                <User size={ICON_SIZE.md} aria-hidden className={open || isItemActive('/profile', pathname) ? 'text-white' : 'text-white/60'} />
               </button>
             )}
           >
@@ -530,7 +431,7 @@ export function TopBar() {
                     isItemActive('/profile', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
-                  <User size={17} strokeWidth={1.75} className="shrink-0" />
+                  <User size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
                   <span className="truncate">Profile</span>
                 </Link>
                 <Link
@@ -542,7 +443,7 @@ export function TopBar() {
                     isItemActive('/settings', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
-                  <Settings size={17} strokeWidth={1.75} className="shrink-0" />
+                  <ICONS.settings size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
                   <span className="truncate">Settings</span>
                 </Link>
                 </>)}
@@ -581,10 +482,10 @@ export function TopBar() {
               </span>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="tap w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
+                className="ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
                 aria-label="Close menu"
               >
-                <X size={19} />
+                <X size={ICON_SIZE.lg} aria-hidden />
               </button>
             </div>
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
@@ -611,7 +512,7 @@ export function TopBar() {
                               : 'text-white/60 hover:text-white hover:bg-white/[0.04]',
                           )}
                         >
-                          <Icon size={19} strokeWidth={1.75} />
+                          <Icon size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden />
                           <span className="font-medium tracking-tight">{it.label}</span>
                         </Link>
                       );
@@ -660,16 +561,16 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
           aria-haspopup="dialog"
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-medium tracking-tight transition-colors',
+            'flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-medium tracking-tight transition-colors',
             active || open
               ? 'bg-[var(--surface-primary)] text-white'
               : 'text-white/60 hover:bg-[#101010] hover:text-white',
           )}
         >
-          <Icon size={18} strokeWidth={1.75} />
+          <Icon size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden />
           <span>{group.label}</span>
           <ChevronDown
-            size={13}
+            size={ICON_SIZE.xs}
             aria-hidden
             className={cn('transition-transform duration-[var(--dur-fast)]', open ? 'rotate-180' : '')}
           />
@@ -697,7 +598,7 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
                   itemActive ? 'bg-[var(--surface-primary)] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                 )}
               >
-                <ItemIcon size={17} strokeWidth={1.75} className="shrink-0" />
+                <ItemIcon size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
                 <span className="truncate">{it.label}</span>
               </Link>
             );

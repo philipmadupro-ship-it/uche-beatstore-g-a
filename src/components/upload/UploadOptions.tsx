@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Settings2, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { Popover } from '@/components/ui/Popover';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { useUploadPreset } from '@/lib/upload/preset-store';
@@ -64,14 +64,14 @@ export function UploadOptions({ className }: { className?: string }) {
           aria-expanded={open}
           aria-haspopup="true"
           className={cn(
-            'tap inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-colors',
+            'ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium backdrop-blur-md transition-colors',
             open || count > 0
               ? 'border-white/25 bg-white/[0.13] text-white'
               : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80',
             className,
           )}
         >
-          <Settings2 size={12} aria-hidden />
+          <SlidersHorizontal size={12} aria-hidden />
           Upload options
           {count > 0 && (
             <span className="grid size-4 place-items-center rounded-full bg-white/20 text-[9px] font-bold tabular-nums text-white">{count}</span>

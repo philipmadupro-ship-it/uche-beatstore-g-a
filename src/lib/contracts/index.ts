@@ -14,6 +14,7 @@
  * Convention: every export pair is `XSchema` (Zod) + `X` (the inferred TS
  * type). e.g. `RateBodySchema` and `RateBody = z.infer<typeof RateBodySchema>`.
  */
+import { sanitizeStoreTheme } from '@/lib/store-editor/theme-schema';
 import { z } from 'zod';
 import { isCurrency as isFinanceCurrency } from '@/lib/labelos/finance/currency';
 import { STORE_EVENT_TYPES } from '@/lib/store/funnel';
@@ -273,6 +274,8 @@ export const ProjectShareCreateBodySchema = z.object({
   expires_days: z.number().int().min(0).max(365).optional(),
   password: z.string().min(1).max(200).optional().nullable(),
   invited_email: z.string().email().optional().nullable(),
+  /** SHARE-07: the producer's own contact this link is for. Checked against the owner; the identity of comments left through the link. */
+  contact_id: z.string().uuid().optional().nullable(),
   label: z.string().max(200).optional().nullable(),
   recipient_kind: z.enum(['client', 'producer', 'rapper', 'friend']).optional(),
   // When true the share page renders Buy buttons on the license
@@ -291,8 +294,28 @@ export const ProjectSharePatchBodySchema = z.object({
   label: z.string().optional(),
   invited_email: z.string().optional(),
   revoke: z.boolean().optional(),
+  /** Day count from now; 0 = never expires. */
+  expires_days: z.number().int().min(0).max(365).optional(),
+  /** A string sets a new password (bcrypt), null clears it. */
+  password: z.string().min(1).max(200).nullable().optional(),
+  recipient_kind: z.enum(['client', 'producer', 'rapper', 'friend']).optional(),
+  sales_enabled: z.boolean().optional(),
 });
 export type ProjectSharePatchBody = z.infer<typeof ProjectSharePatchBodySchema>;
+
+/** PATCH /api/share/[token] — a token share (`share_links`). */
+export const ShareLinkPatchBodySchema = z.object({
+  title: z.string().max(1000).optional(),
+  allow_downloads: z.boolean().optional(),
+  full_playback: z.boolean().optional(),
+  expires_days: z.number().int().min(0).max(365).optional(),
+  password: z.string().min(1).max(200).nullable().optional(),
+  recipient_kind: z.enum(['client', 'producer', 'rapper', 'friend']).optional(),
+  sales_enabled: z.boolean().optional(),
+  /** The link's whole new track list, in order. Never empty. */
+  track_ids: z.array(z.string().uuid()).min(1).max(500).optional(),
+});
+export type ShareLinkPatchBody = z.infer<typeof ShareLinkPatchBodySchema>;
 
 // ── Playlists ───────────────────────────────────────────────────────────
 
@@ -359,6 +382,30 @@ export const CampaignTargetsDeleteBodySchema = z.object({
   contact_id: z.string().uuid(),
 });
 export type CampaignTargetsDeleteBody = z.infer<typeof CampaignTargetsDeleteBodySchema>;
+
+// ── Duplicate-send check (SHARE-08) ─────────────────────────────────────
+// One entry per recipient: a saved contact (`contact_id`) or a typed address
+// (`email`, matched to a contact by normalised email). `track_ids` and
+// `project_id` describe what is about to be sent; a project counts as its
+// current tracks.
+export const BeatSendsDuplicatesBodySchema = z
+  .object({
+    recipients: z
+      .array(
+        z
+          .object({
+            contact_id: z.string().uuid().optional(),
+            email: z.string().trim().min(3).max(320).optional(),
+          })
+          .refine((r) => !!r.contact_id || !!r.email, { message: 'contact_id or email required' }),
+      )
+      .min(1)
+      .max(200),
+    track_ids: z.array(z.string().uuid()).max(500).optional(),
+    project_id: z.string().uuid().optional(),
+  })
+  .refine((b) => (b.track_ids?.length ?? 0) > 0 || !!b.project_id, { message: 'track_ids or project_id required' });
+export type BeatSendsDuplicatesBody = z.infer<typeof BeatSendsDuplicatesBodySchema>;
 
 // ── Project share invites ───────────────────────────────────────────────
 
@@ -499,6 +546,12 @@ export type ContactsBulkTagsBody = z.infer<typeof ContactsBulkTagsBodySchema>;
 // consumers (/api/sales, /api/analytics, future delivery checks) validate
 // rows on read instead of trusting whatever the webhook last wrote.
 
+// POST /api/licenses/[id]/contract-draft — wording to draft with when it is not saved yet.
+export const LicenseContractDraftBodySchema = z.object({
+  template: z.string().max(50000).nullish(),
+}).strict();
+export type LicenseContractDraftBody = z.infer<typeof LicenseContractDraftBodySchema>;
+
 export const PurchaseLineItemSchema = z.object({
   track_id: z.string().min(1),
   license_id: z.string().min(1),
@@ -524,10 +577,11 @@ export function parsePurchaseLineItems(raw: unknown): PurchaseLineItem[] {
 // POST /api/stems — kick off a Demucs/Moises split. Gated on track
 // ownership; validated so a bad body 400s instead of throwing on a
 // missing field deep in the dispatcher.
+// The audio always comes from the owned track row, and the model is the
+// backend default: no UI chooses either, so neither is a field (zod drops
+// unknown keys, so an older client still sending them validates).
 export const StemStartBodySchema = z.object({
   trackId: z.string().min(1),
-  audioUrl: z.string().min(1).max(2000),
-  model: z.string().max(40).optional(),
 });
 export type StemStartBody = z.infer<typeof StemStartBodySchema>;
 
@@ -579,7 +633,10 @@ const StoreLayoutSchema = z.object({
         .passthrough(),
     )
     .max(60),
-  theme: z.record(z.string(), z.unknown()),
+  // Lenient (PROFILE-04): an object is required, but every theme value is
+  // coerced to its stock value when invalid — never a 400 — and unknown keys
+  // are kept. See lib/store-editor/theme-schema.ts.
+  theme: z.record(z.string(), z.unknown()).transform(sanitizeStoreTheme),
   updatedAt: z.string().max(40).optional(),
 });
 

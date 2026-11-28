@@ -34,8 +34,10 @@ import {
 import { toast } from '@/hooks/useToast';
 import { errorMessage } from '@/lib/errors';
 import Link from 'next/link';
-import { DEFAULT_TEMPLATE_MD, VARIABLE_LIST } from '@/lib/contracts/license-template';
+import { LicenseTemplateEditor } from '@/components/store-editor/LicenseTemplateEditor';
+import { SCHEDULE_HEADING_ERROR, hasScheduleSection } from '@/lib/contracts/license-contract';
 import { CARD_STYLE_META, VIDEO_STYLE_META } from '@/lib/share/styles';
+import { ShareTemplateStudio } from '@/components/share-templates/ShareTemplateStudio';
 import { normalizeThemeColor } from '@/lib/theme/colors';
 import { LicenseBuilder } from '@/components/store/LicenseBuilder';
 import { ArtistBioBlock } from '@/components/store/ArtistBioBlock';
@@ -232,100 +234,6 @@ function Label({ children }: { children: React.ReactNode }) {
     <label className="text-[10px] font-mono uppercase tracking-wider text-white/60 block mb-1.5">
       {children}
     </label>
-  );
-}
-
-/**
- * Markdown editor for the producer's license-contract template.
- * Click any variable chip to insert {{key}} at the cursor. Hit
- * "Use default" to populate with the system template — useful as
- * a starting point or to recover if the producer wiped their copy.
- * Preview toggles between the raw template and a sample-filled
- * version using a fake buyer so producers can sanity-check the
- * substitution.
- */
-function LicenseTemplateEditor({
-  value,
-  onChange,
-}: { value: string; onChange: (v: string) => void }) {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const [preview, setPreview] = useState(false);
-
-  const insertVar = (key: string) => {
-    const el = textareaRef.current;
-    if (!el) {
-      onChange((value ?? '') + ` {{${key}}}`);
-      return;
-    }
-    const start = el.selectionStart ?? value.length;
-    const end = el.selectionEnd ?? value.length;
-    const next = `${value.slice(0, start)}{{${key}}}${value.slice(end)}`;
-    onChange(next);
-    requestAnimationFrame(() => {
-      el.focus();
-      const cursor = start + `{{${key}}}`.length;
-      el.setSelectionRange(cursor, cursor);
-    });
-  };
-
-  const filledPreview = (() => {
-    const sample = Object.fromEntries(VARIABLE_LIST.map((v) => [v.key, v.sample])) as Record<string, string>;
-    const tpl = (value && value.trim()) || DEFAULT_TEMPLATE_MD;
-    return tpl.replace(/\{\{([a-z_]+)\}\}/g, (m, k) => sample[k] ?? m);
-  })();
-
-  return (
-    <div className="space-y-3">
-      <p className="text-[11px] text-white/40">
-        Filled in at every purchase and attached as a PDF to the delivery email. Markdown supported (# heading, ** bold **, - bullet). Leave empty to use the default template.
-      </p>
-
-      <div className="flex flex-wrap gap-1.5">
-        {VARIABLE_LIST.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            onClick={() => insertVar(v.key)}
-            title={`Insert {{${v.key}}} — sample: ${v.sample}`}
-            className="px-2 py-1 rounded-lg text-[10px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/10 text-white/80 hover:text-white hover:border-white/20 transition-colors"
-          >
-            +{v.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => onChange(DEFAULT_TEMPLATE_MD)}
-          className="ml-auto px-3 py-1 rounded-lg text-[10px] font-mono uppercase tracking-wider bg-white/[0.04] border border-white/20 text-white/80 hover:text-white transition-colors"
-        >
-          Use default
-        </button>
-        <button
-          type="button"
-          onClick={() => setPreview((p) => !p)}
-          className="px-3 py-1 rounded-lg text-[10px] font-mono uppercase tracking-wider border transition-colors"
-          style={preview
-            ? { backgroundColor: '#FFFFFF', color: '#000', borderColor: 'rgba(255,255,255,0.3)' }
-            : { backgroundColor: 'transparent', color: 'rgba(255,255,255,0.8)', borderColor: 'rgba(255,255,255,0.2)' }}
-        >
-          {preview ? 'Edit' : 'Preview'}
-        </button>
-      </div>
-
-      {preview ? (
-        <pre className="bg-[#090907] border border-white/10 rounded-lg p-4 text-[11px] text-white leading-relaxed whitespace-pre-wrap font-sans max-h-[480px] overflow-auto">
-          {filledPreview}
-        </pre>
-      ) : (
-        <textarea
-          ref={textareaRef}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={20}
-          placeholder="Leave empty to use the default template."
-          className={`${textareaCls} font-mono text-[11px] leading-relaxed`}
-        />
-      )}
-    </div>
   );
 }
 
@@ -1756,6 +1664,7 @@ export default function StoreEditorPage() {
     setSaving(true);
     try {
       // 1. Profile fields
+      const templateHasSchedule = hasScheduleSection(form.license_template_md);
       const profilePayload = {
         display_name: form.display_name || null,
         bio: form.bio || null,
@@ -1778,7 +1687,9 @@ export default function StoreEditorPage() {
         seo_title: form.seo_title || null,
         seo_description: form.seo_description || null,
         og_image_url: form.og_image_url || null,
-        license_template_md: form.license_template_md || null,
+        // Wording that carries the generated Schedule of Terms is not sent (the editor says why);
+        // everything else on this page still saves.
+        ...(templateHasSchedule ? {} : { license_template_md: form.license_template_md || null }),
         share_card_style: form.share_card_style || null,
         share_video_style: form.share_video_style || null,
         voice_tag_url: form.voice_tag_url || null,
@@ -1798,6 +1709,7 @@ export default function StoreEditorPage() {
       // storefront will not show rather than letting a visitor find out.
       const badLinks = unusableLinksWarning(form);
       if (badLinks) toast.warning(badLinks.title, badLinks.description);
+      if (templateHasSchedule) toast.warning('License contract not saved', SCHEDULE_HEADING_ERROR.replace('License contract not saved: ', ''));
 
       // 2. Persist each featured playlist's order + featured flag
       const featuredIds = new Set(featured.map((f) => f.id));
@@ -1937,7 +1849,7 @@ export default function StoreEditorPage() {
       <PageContainer className="md:pt-10 pb-32">
 
         {/* ── Page header ── */}
-        <div className="mb-5 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mb-5 flex flex-col gap-4 sm:mb-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-white/80 mb-1">Dashboard</p>
             <h1 className="text-[28px] sm:text-[36px] font-bold tracking-tight text-white leading-none font-heading">
@@ -1947,7 +1859,7 @@ export default function StoreEditorPage() {
               Customise your public beatstore — changes go live instantly on save.
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2 overflow-x-auto pb-1 sm:mt-1 sm:justify-end sm:pb-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-3 lg:mt-1 lg:shrink-0 lg:justify-end">
             <div className="flex shrink-0 items-center rounded-full border border-white/[0.06] bg-white/[0.04] p-0.5">
               {(['design', 'content'] as const).map((mode) => (
                 <button
@@ -1955,7 +1867,7 @@ export default function StoreEditorPage() {
                   type="button"
                   aria-pressed={editorMode === mode}
                   onClick={() => setEditorMode(mode)}
-                  className={`rounded-full px-3 py-1.5 text-[11px] capitalize transition-colors ${
+                  className={`ctl-tap [--tap-y:6px] h-7 pointer-coarse:h-8 rounded-full px-3 text-[11px] capitalize transition-colors ${
                     editorMode === mode ? 'bg-white/[0.12] text-white' : 'text-white/60 hover:text-white'
                   }`}
                 >
@@ -1966,7 +1878,7 @@ export default function StoreEditorPage() {
             {/* Mobile preview toggle */}
             <button
               onClick={() => setPreviewOpen((v) => !v)}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white lg:hidden"
+              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.06] bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white lg:hidden"
             >
               {previewOpen ? <EyeOff size={12} /> : <Eye size={12} />}
               Preview
@@ -1975,12 +1887,13 @@ export default function StoreEditorPage() {
               href="/store"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.04] px-3 py-2 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white"
+              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.06] bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               <ExternalLink size={12} />
               View Store
             </a>
             <LiquidGlassButton
+              size="md"
               onClick={handleSave}
               disabled={saving || !saveAllowed.profile}
               title={saveAllowed.profile ? undefined : 'Your store profile did not load. Reload to try again.'}
@@ -3033,11 +2946,12 @@ export default function StoreEditorPage() {
               onToggle={() => toggleSection('share-templates')}
               badge={`${form.share_card_style || 'default'} card · ${form.share_video_style || 'default'} video`}
             >
-              <ShareStylePicker
-                kind="card"
+              <ShareTemplateStudio
                 value={form.share_card_style}
                 onChange={(v) => setForm((f) => ({ ...f, share_card_style: v }))}
                 tracks={allTracks}
+                artist={form.display_name}
+                accent={normalizeThemeColor(form.accent_color)}
               />
               <ShareStylePicker
                 kind="video"
@@ -3078,6 +2992,7 @@ export default function StoreEditorPage() {
               <LicenseTemplateEditor
                 value={form.license_template_md}
                 onChange={(v) => setForm((f) => ({ ...f, license_template_md: v }))}
+                tiers={globalLicenses as unknown as Array<Record<string, unknown> & { id: string; name: string }>}
               />
             </Section>
 
@@ -3275,7 +3190,7 @@ export default function StoreEditorPage() {
               }
               badge={`${globalLicenses.length} tier${globalLicenses.length === 1 ? '' : 's'}`}
             >
-              <LicenseBuilder />
+              <LicenseBuilder template={form.license_template_md} />
             </Section>
 
             {/* Mobile save shortcut — the header button is off-screen on
