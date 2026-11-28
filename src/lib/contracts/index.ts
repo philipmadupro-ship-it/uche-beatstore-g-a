@@ -2400,3 +2400,9 @@ export const ApiTokenCreateBodySchema = z.object({
   expires_in_days: z.number().int().min(1).max(365).nullish(),
 }).strict();
 export type ApiTokenCreateBody = z.infer<typeof ApiTokenCreateBodySchema>;
+
+/** PATCH /api/tracks/[id]/visualizer/[vizId] — show or hide a video on the public store. */
+export const VisualizerPatchBodySchema = z.object({
+  is_public: z.boolean(),
+}).strict();
+export type VisualizerPatchBody = z.infer<typeof VisualizerPatchBodySchema>;

@@ -13,6 +13,8 @@ How any client sends a rendered beat video to a track. Producer only. Migrations
 
 Register checks the object exists, begins with an MP4 `ftyp` box, is ≤ 300 MB and ≤ 600 s; otherwise it is deleted and refused (404 / 415 / 413 / 400). One upload registers once (409). The client never names a storage key.
 
+`PATCH …/visualizer/{vizId}` `{ "is_public": true }` puts the video on the public store page (off by default: the MP4 carries the full audio).
+
 Also: `GET /api/tracks/{id}/visualizer`, `GET …/visualizer/{vizId}/video` (Range), `DELETE …/visualizer/{vizId}`.
 
 ## Reference clients
@@ -20,3 +22,6 @@ Also: `GET /api/tracks/{id}/visualizer`, `GET …/visualizer/{vizId}/video` (Ran
 - `src/lib/visualizers/client-upload.ts` (`sendVisualizer`, used by the page; `headers` takes a bearer token).
 
 A plugin needs only these three HTTPS calls and a stored token. Store the token in the OS keychain, not in the project file.
+
+## Public store side
+`GET /api/store/visualizer/{trackId}` lists the switched-on videos and `GET …/{vizId}/video` streams one (Range, `public, max-age=60`). Both re-check on every request that the video is switched on, belongs to the track's owner, and the track is still listed (an exclusive sale delists it and takes the video down) and still the producer's. Anything else is an empty list or 404; no storage reference is ever returned. `components/store/StoreVisualizer` shows it on `/store/[id]` (muted loop, cover as poster, no autoplay under reduced motion).

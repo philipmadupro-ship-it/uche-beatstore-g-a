@@ -20,6 +20,7 @@ import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { slugify } from '@/lib/slug';
 import { BeatComments } from '@/components/store/BeatComments';
 import { ShareMenu } from '@/components/store/ShareMenu';
+import { StoreVisualizer } from '@/components/store/StoreVisualizer';
 import { AddToPlaylistMenu } from '@/components/store/AddToPlaylistMenu';
 import { normalizeThemeColor } from '@/lib/theme/colors';
 import type { Track } from '@/lib/types';
@@ -626,6 +627,9 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
                 </div>
               </div>
             )}
+
+            {/* The producer's beat video, when one is switched on */}
+            <StoreVisualizer trackId={track.id} poster={track.cover_url} />
 
             {/* Similar beats mini list */}
             {related.length > 0 && (

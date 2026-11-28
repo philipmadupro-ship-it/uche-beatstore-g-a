@@ -100,6 +100,19 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
     }
   };
 
+  const setPublic = async (v: VisualizerView, next: boolean) => {
+    setItems((cur) => (cur ?? []).map((x) => (x.id === v.id ? { ...x, isPublic: next } : x)));
+    const res = await fetch(`/api/tracks/${trackId}/visualizer/${v.id}`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ is_public: next }),
+    });
+    if (!res.ok) {
+      setItems((cur) => (cur ?? []).map((x) => (x.id === v.id ? { ...x, isPublic: !next } : x)));
+      toast.error('Could not change that');
+      return;
+    }
+    toast.success(next ? 'Shown on the store page while the beat is listed' : 'Hidden from the store');
+  };
+
   const remove = async (v: VisualizerView) => {
     if (!(await confirmToast('Delete this video?', 'The file is removed from the cloud. Your cue sheet in Studio is not.', { confirmLabel: 'Delete', danger: true }))) return;
     const res = await fetch(`/api/tracks/${trackId}/visualizer/${v.id}`, { method: 'DELETE' });
@@ -197,6 +210,13 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
                   {v.aspect} · {formatLength(v.lengthSeconds)} · {formatBytes(v.sizeBytes)}
                   {v.stage ? ` · ${v.stage}` : ''}
                 </p>
+                <label className="ml-auto mr-1 flex cursor-pointer items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-white/50">
+                  <input
+                    type="checkbox" checked={v.isPublic} onChange={(e) => setPublic(v, e.target.checked)}
+                    className="h-3.5 w-3.5 accent-white"
+                  />
+                  On store
+                </label>
                 <button
                   type="button" aria-label="Delete this video" onClick={() => remove(v)}
                   className="rounded-lg p-2 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
