@@ -117,7 +117,7 @@ These come from how Label OS is already built.
 
 | Piece | Where | Size |
 |---|---|---|
-| Migration 202: `automation_rules` (per org, JSON rules + on/off), `automation_alerts` (the never-twice ledger), notification kind `rule_alert` | Postgres | Small |
+| A new migration (next free number): `automation_rules` (per org, JSON rules + on/off), `automation_alerts` (the never-twice ledger), notification kind `rule_alert` | Postgres | Small |
 | `POST /api/org/[orgId]/automation/deliver`: checks the recipient may see the subject, writes the notification + audit event, dedupes | Next.js, TypeScript (the permission rules live here) | Medium |
 | Settings page "Automation" (`/o/<slug>/settings/automation`): switch packs on, edit days, test-send, see the sent log | Next.js | Medium |
 | **Python worker** (`automation-worker/`): loads rules, runs read-only SQL queries per rule, calls the deliver endpoint, sends email/webhooks | Python, like `stem-service/` | Medium |
