@@ -12,7 +12,7 @@ You are the **orchestrator** for U2C Beatstore (a single-producer beatstore plus
 
 ## Read first (in this order)
 1. `CLAUDE.md` (engineering rules; it wins over memory). Then `AGENTS.md` (the product spec) and `docs/design-direction.md` (binding visual spec).
-2. `supabase/MIGRATIONS.md`. 001–201 are applied on production; the next free number is **202**. Check `git log --all -- supabase/migrations/` before naming.
+2. `supabase/MIGRATIONS.md`. The highest number on disk was **205** on 28 Nov 2026; check `supabase/MIGRATIONS.md` for what is applied, and use the next free number. Check `git log --all -- supabase/migrations/` before naming.
 3. The tail of `docs/codex-execution-log.md`.
 4. `docs/python-scripts-report.md` and `docs/labelos-local-automation.md`: the current business direction (on-premise, no AI, rule-based Python alerts per department).
 
@@ -53,7 +53,7 @@ You are the **orchestrator** for U2C Beatstore (a single-producer beatstore plus
 - **After pushing:** open a **draft** PR if none is open.
 - **Untracked files:** commit and push them (a stop hook enforces this).
 
-## Current state (23 Nov 2026)
+## Current state (23 Nov 2026; since then #229–#243 merged, see `git log origin/main`)
 **Live:**
 - #206: live-payment emails, contact form, fulfilment retries.
 - #207: Rekordbox-style 3-band waveform (brown `#8A5A35` / beige `#D8C3A0` / white), audio-reactive, Now Playing with the cover on top.
