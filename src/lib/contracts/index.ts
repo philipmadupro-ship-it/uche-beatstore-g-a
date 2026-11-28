@@ -48,6 +48,16 @@ import {
   REFERENCE_VISIBILITIES,
   safeReferenceUrl,
 } from '@/lib/labelos/direction';
+import {
+  MAX_CUE_SHEET_BYTES,
+  MAX_VISUALIZER_BYTES,
+  MAX_VISUALIZER_SECONDS,
+  VISUALIZER_ASPECTS,
+  VISUALIZER_LOOKS,
+  VISUALIZER_SOURCES,
+  VISUALIZER_STAGES,
+  jsonByteSize,
+} from '@/lib/visualizers/rules';
 
 // ── Tracks ──────────────────────────────────────────────────────────────
 
@@ -2354,3 +2364,29 @@ export const PressOutreachPatchBodySchema = z
   .partial()
   .strict()
   .refine((b) => Object.keys(b).length > 0, 'Name something to change');
+
+// ── Track visualizers (U2C Studio x Beatstore, mig 206) ───────────────────
+
+/** POST /api/tracks/[id]/visualizer/presign — a presigned PUT for the rendered MP4. */
+export const VisualizerPresignBodySchema = z.object({
+  size_bytes: z.number().int().positive().max(MAX_VISUALIZER_BYTES),
+}).strict();
+export type VisualizerPresignBody = z.infer<typeof VisualizerPresignBodySchema>;
+
+/**
+ * POST /api/tracks/[id]/visualizer (JSON) — register an upload this track's
+ * presign issued. `upload_id` is the opaque nonce the presign returned; the
+ * server rebuilds the storage key from it, so a client never names a key.
+ */
+export const VisualizerRegisterBodySchema = z.object({
+  upload_id: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.number().positive().max(MAX_VISUALIZER_SECONDS),
+  stage: z.enum(VISUALIZER_STAGES).nullish(),
+  look: z.enum(VISUALIZER_LOOKS).nullish(),
+  source: z.enum(VISUALIZER_SOURCES).optional().default('studio-web'),
+  cue_sheet: z.record(z.string(), z.unknown())
+    .refine((v) => jsonByteSize(v) <= MAX_CUE_SHEET_BYTES, 'cue_sheet is too large')
+    .nullish(),
+}).strict();
+export type VisualizerRegisterBody = z.infer<typeof VisualizerRegisterBodySchema>;
