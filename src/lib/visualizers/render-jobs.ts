@@ -12,7 +12,11 @@ export const RENDER_STATUSES = ['queued', 'running', 'done', 'failed', 'canceled
 export type RenderStatus = (typeof RENDER_STATUSES)[number];
 
 export const MAX_OPEN_JOBS_PER_TRACK = 2;
-export const MAX_OPEN_JOBS_PER_USER = 5;
+/**
+ * Open jobs per producer. Raised from 5 for batch videos (one job per beat):
+ * a worker takes them one at a time, so this bounds the queue, not the load.
+ */
+export const MAX_OPEN_JOBS_PER_USER = 100;
 /** A worker must heartbeat well inside this window. */
 export const STALE_SECONDS = 300;
 export const HEARTBEAT_SECONDS = 30;

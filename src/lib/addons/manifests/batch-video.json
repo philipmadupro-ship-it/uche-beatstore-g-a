@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "batch-video",
+  "name": "Batch videos",
+  "tagline": "One preset, many beats",
+  "description": "Pick as many beats as you like and one preset (format, length, look, stage). Each beat gets its own video from the cloud render worker, with its cover art. Save your own presets to reuse.",
+  "kind": "native",
+  "entry": "/visualizer/batch",
+  "hub": "catalog",
+  "opensOn": [],
+  "capabilities": [],
+  "outputs": [],
+  "local": true,
+  "cloud": null,
+  "tokenScopes": []
+}

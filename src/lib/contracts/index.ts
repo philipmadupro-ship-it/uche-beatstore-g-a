@@ -2420,6 +2420,18 @@ export const RenderJobCreateBodySchema = z.object({
 }).strict();
 export type RenderJobCreateBody = z.infer<typeof RenderJobCreateBodySchema>;
 
+/** POST /api/addons/batch-render — one preset on many beats, one render job per beat (cookie only). */
+export const BatchRenderBodySchema = z.object({
+  track_ids: z.array(z.string().uuid()).min(1).max(50),
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  look: z.enum(VISUALIZER_LOOKS),
+  stage: z.enum(VISUALIZER_STAGES),
+}).strict();
+export type BatchRenderBody = z.infer<typeof BatchRenderBodySchema>;
+
+export { AddonPresetBodySchema, type AddonPresetBody } from '@/lib/addons/presets';
+
 /** POST /api/render/jobs/[id]/complete — the worker's uploaded video. */
 export const RenderJobCompleteBodySchema = z.object({ visualizer_id: z.string().uuid() }).strict();
 /** POST /api/render/jobs/[id]/fail — why a render could not be made. */

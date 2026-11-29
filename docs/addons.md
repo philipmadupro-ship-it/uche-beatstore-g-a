@@ -47,3 +47,11 @@ The two sides are separate repos, so the contract between them is versioned and 
 
 ## U2C Studio specifics
 Built by `node --experimental-strip-types scripts/addons/sync-studio.ts --from <BEATMAKING-VISUALS>/web-app`. Its cloud features: `upload` (the panel inside Studio, and `/visualizer/<id>`), `render` (the render worker, `scripts/render-worker/README.md`). A plugin or script uses a token with `visualizer:write` (+ `visualizer:render` for a worker) and the three upload calls in `docs/visualizer-api.md`.
+
+## Built-in tool add-ons (batch videos, promo pack, stems pack)
+Three `native` add-ons ship with the app. Their pages sit under prefixes that are already protected (`/visualizer/batch`, `/cover-art/promo`, `/library/stems-pack`), so they needed no `proxy.ts` / robots change.
+
+- **Batch videos** — `POST /api/addons/batch-render` queues one render job per beat (`lib/addons/batch.ts#planBatch`: ≤ 50 per request, duplicates, missing / audio-less beats, a beat already holding 2 open jobs and the per-account cap of 100 open jobs come back as `skipped` with a reason, never silently dropped). `GET ?ids=` reports progress. The Library's selection bar hands its ids over once through `sessionStorage` (`lib/addons/batch-handoff.ts`).
+- **Promo pack** — drawn on canvases in the browser (`lib/addons/promo.ts` is the pure layout, `promo-draw.ts` the drawing), zipped with fflate; nothing is uploaded. The QR code points at the beat's public store page; a cover that cannot be read CORS-safe falls back to the deterministic gradient.
+- **Stems pack** — `GET /api/tracks/[id]/stems-pack` (owner) and `format=stems_pack` on `/api/store/download-file` (a buyer whose tier has `stems_included`) stream ONE stored zip through `zipStream` + `streamAudioSource`: named stems, the chord MIDI (`chord-midi.ts`) when chords were detected, a README. Naming is pure in `lib/addons/stems-pack.ts`.
+- **Presets** — `lib/addons/presets.ts` (kinds `video | promo | stems`, Zod per kind, built-ins + your own). Your own live in `addon_presets` (mig 209, service-role routes `/api/addons/presets{,/[id]}`); before 209 is applied the routes answer `schemaReady: false` / 503 and `useAddonPresets` keeps them in `localStorage` instead.

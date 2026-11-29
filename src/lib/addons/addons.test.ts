@@ -103,9 +103,10 @@ import { tokenPresetsFor } from './token-presets';
 describe('track actions (the library row menu)', () => {
   const studio = getAddon('u2c-studio')!;
   it('Studio contributes Make video + Open in Studio once installed, never before', () => {
-    expect(trackActionsFor(ADDONS, new Set())).toEqual([]);
+    // Native add-ons (promo pack, stems pack) are always there; Studio's items only once installed.
+    expect(trackActionsFor(ADDONS, new Set()).map((x) => x.label)).toEqual(['Promo pack', 'Stems pack']);
     const a = trackActionsFor(ADDONS, new Set(['u2c-studio']));
-    expect(a.map((x) => x.label)).toEqual(['Make video', 'Open in U2C Studio']);
+    expect(a.map((x) => x.label)).toEqual(['Make video', 'Open in U2C Studio', 'Promo pack', 'Stems pack']);
     expect(a[0]).toMatchObject({ key: 'u2c-studio:make-video', shortcut: 'v', addonName: 'U2C Studio' });
   });
   it('a native add-on with no track actions adds nothing; accelerators are unique across add-ons', () => {

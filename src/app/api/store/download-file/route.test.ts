@@ -536,3 +536,68 @@ describe('GET /api/store/download-file errors', () => {
     expect(JSON.stringify(await res.json())).not.toContain('secret-internal-detail');
   });
 });
+
+describe('GET /api/store/download-file?format=stems_pack', () => {
+  const stemsTier = { track_id: 'track-1', license_id: 'ex', license_type: 'exclusive', file_types: ['MP3', 'WAV', 'STEMS'], stems_included: true, is_exclusive: true };
+  const chain = (data: unknown) => {
+    const q: Record<string, unknown> = {};
+    Object.assign(q, { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data, error: null }) });
+    return q;
+  };
+
+  it('is refused for a tier without stems', async () => {
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'license_purchases') return purchaseTable({ ...stemsTier, file_types: ['MP3'], stems_included: false, is_exclusive: false });
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const mod = await loadRoute();
+    expect((await mod.GET(req('stems_pack'))).status).toBe(403);
+    expect(mockStreamAudioSource).not.toHaveBeenCalled();
+  });
+
+  it('streams one zip of the stems plus the chord MIDI for a stems tier, through the private stream path', async () => {
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'license_purchases') return purchaseTable(stemsTier, 'exclusive');
+      if (table === 'tracks') return chain({ id: 'track-1', title: 'Night Shift', bpm: 140, key: 'F', scale: 'minor', duration_seconds: 8, chords: [{ time: 0, chord: 'Fm' }, { time: 4, chord: 'Db' }], audio_url: 'r2://priv/m.wav', wav_url: null });
+      if (table === 'stems') return chain({ status: 'done', drums_url: 'r2://priv/d.wav', bass_url: 'r2://priv/b.wav', vocals_url: null, other_url: null });
+      return chain(null);
+    });
+    mockStreamAudioSource.mockImplementation(async () => new NextResponse(new Uint8Array([1, 2, 3])));
+    const mod = await loadRoute();
+    const res = await mod.GET(req('stems_pack'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/zip');
+    expect(res.headers.get('content-disposition')).toContain('Night Shift - Stems pack.zip');
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const text = new TextDecoder('latin1').decode(bytes);
+    expect(text).toContain('01 Night Shift - Drums (140 BPM, F minor).wav');
+    expect(text).toContain('02 Night Shift - Bass (140 BPM, F minor).wav');
+    expect(text).toContain('Night Shift - Chords (140 BPM, F minor).mid');
+    expect(text).toContain('README.txt');
+    expect(mockStreamAudioSource.mock.calls.map((c) => c[1])).toEqual(['r2://priv/d.wav', 'r2://priv/b.wav']);
+  });
+
+  it('answers the page pre-check without building the zip', async () => {
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'license_purchases') return purchaseTable(stemsTier, 'exclusive');
+      if (table === 'tracks') return chain({ id: 'track-1', title: 'X', audio_url: 'r2://priv/m.wav' });
+      if (table === 'stems') return chain({ status: 'done', drums_url: 'r2://priv/d.wav' });
+      return chain(null);
+    });
+    const mod = await loadRoute();
+    const probe = new NextRequest('http://localhost/api/store/download-file?session_id=cs_test&track_id=track-1&format=stems_pack', { headers: { 'x-download-probe': '1', range: 'bytes=0-0' } });
+    const res = await mod.GET(probe);
+    expect(res.status).toBe(200);
+    expect(mockStreamAudioSource).not.toHaveBeenCalled();
+  });
+
+  it('404 when the beat has no finished stems', async () => {
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'license_purchases') return purchaseTable(stemsTier, 'exclusive');
+      if (table === 'tracks') return chain({ id: 'track-1', title: 'X', audio_url: 'r2://priv/m.wav' });
+      return chain(null);
+    });
+    const mod = await loadRoute();
+    expect((await mod.GET(req('stems_pack'))).status).toBe(404);
+  });
+});
