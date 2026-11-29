@@ -17,6 +17,7 @@ import { RapperShareVariant } from '@/components/share/variants/RapperShareVaria
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
 import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
 import { downloadFilename } from '@/lib/share/download-filename';
 import { toast } from '@/hooks/useToast';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -488,6 +489,11 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   const rowDownload = share
     ? { allowed: allowDownloads, onDownload: downloadTrack, downloadingId }
     : undefined;
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: password || null, trackIds: tracks.map((t) => t.id) }
+    : null;
+
   const transportValue: ShareTransport = {
     track: activeTrack,
     index: activeIndex,
@@ -525,7 +531,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
   if (share?.recipient_kind === 'client') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -569,13 +575,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             }
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'producer') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -605,13 +611,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'rapper') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -641,13 +647,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'friend') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -677,7 +683,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 

@@ -108,4 +108,11 @@ describe('GET /api/store/visualizer/[trackId]/[vizId]/video', () => {
     const res = await VIDEO(new NextRequest('http://x/v'), { params: Promise.resolve({ trackId: 'x', vizId: VID }) });
     expect(res.status).toBe(404);
   });
+  it('?download=1 saves it as an attachment named after the beat', async () => {
+    state.vizOne = { video_url: 'r2://private/p.mp4', aspect: '9:16' };
+    state.track = { ...listed, title: 'Night Shift' };
+    const res = await VIDEO(new NextRequest('http://x/v?download=1'), { params: Promise.resolve({ trackId: TID, vizId: VID }) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-disposition')).toContain('attachment');
+  });
 });

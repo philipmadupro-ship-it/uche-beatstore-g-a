@@ -23,6 +23,7 @@ import { RapperShareVariant } from '@/components/share/variants/RapperShareVaria
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
 import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
 import { downloadFilename } from '@/lib/share/download-filename';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 import type { PublicArtworkTheme } from '@/lib/artwork/public-theme';
@@ -728,6 +729,11 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
     ? { allowed: share.allow_downloads === true, onDownload: downloadTrack, downloadingId }
     : undefined;
 
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: passwordRef.current, trackIds: tracks.map((t) => t.id) }
+    : null;
+
   const transportValue: ShareTransport = {
     track: activeTrack,
     index: activeIndex,
@@ -768,7 +774,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
 
   if (!workspace && share?.recipient_kind === 'client' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <ClientShareVariant
           project={displayProject}
@@ -800,13 +806,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           waveRef={waveRef}
           onSeek={(seconds) => seek(seconds)}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'producer' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -834,13 +840,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'rapper' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -868,13 +874,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'friend' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -902,7 +908,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
