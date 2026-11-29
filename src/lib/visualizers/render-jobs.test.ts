@@ -21,7 +21,8 @@ describe('checkQueueLimits', () => {
     expect(checkQueueLimits(0, 0)).toEqual({ ok: true });
     expect(checkQueueLimits(1, 4)).toEqual({ ok: true });
     expect(checkQueueLimits(2, 2)).toEqual({ ok: false, error: 'track-busy' });
-    expect(checkQueueLimits(0, 5)).toEqual({ ok: false, error: 'user-busy' });
+    expect(checkQueueLimits(0, 99)).toEqual({ ok: true });
+    expect(checkQueueLimits(0, 100)).toEqual({ ok: false, error: 'user-busy' });
   });
 });
 

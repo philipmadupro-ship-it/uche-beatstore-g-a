@@ -287,6 +287,10 @@ export async function GET(req: NextRequest) {
               });
             }
           }
+          // All the stems (plus the chord MIDI when detected) as one zip.
+          if (stemMap.some(({ urlKey }) => stem[urlKey])) {
+            downloads.push({ format: 'stems_pack', label: 'Stems + MIDI pack', proxied_url: proxied('stems_pack', t.id) });
+          }
         }
       }
 

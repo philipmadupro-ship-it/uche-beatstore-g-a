@@ -15,10 +15,12 @@ import {
   SlidersHorizontal, Store, FolderOpen, ListMusic, BarChart2,
   ShoppingBag, ArrowRight,
   Upload, Rocket, ChevronLeft, ChevronRight, ChevronDown, X, Package, Tag, FolderPlus,
+  Clapperboard,
 } from 'lucide-react';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { handOffSelection } from '@/lib/addons/batch-handoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveHomeRows, selectRowTracks, type HomeRowConfig } from '@/lib/dashboard/home-config';
 import { pickUpWhereLeftOff } from '@/lib/dashboard/continue';
@@ -1830,6 +1832,14 @@ export default function LibraryPage() {
             : []),
           { label: 'New playlist', icon: <ListMusic size={11} />, onClick: () => setCollectKind('playlist') },
           { label: 'New project', icon: <FolderPlus size={11} />, onClick: () => setCollectKind('project') },
+          {
+            label: 'Make videos',
+            icon: <Clapperboard size={11} />,
+            onClick: () => {
+              handOffSelection(window.sessionStorage, Array.from(selectedIds));
+              router.push('/visualizer/batch');
+            },
+          },
           { label: 'Add tags', icon: <Tag size={11} />, onClick: () => setBulkTagPanel('addTags') },
           { label: 'Remove tags', icon: <Tag size={11} />, onClick: () => setBulkTagPanel('removeTags') },
           {

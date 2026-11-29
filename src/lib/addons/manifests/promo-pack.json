@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "promo-pack",
+  "name": "Promo pack",
+  "tagline": "Post, story and thumbnail",
+  "description": "A square post, a story and a YouTube thumbnail made from a beat's cover art, with BPM, key, price and a QR code to its store page. Drawn on this computer and downloaded as one zip.",
+  "kind": "native",
+  "entry": "/cover-art/promo",
+  "hub": "catalog",
+  "opensOn": ["track"],
+  "trackActions": [
+    { "id": "promo-pack", "label": "Promo pack", "shortcut": "g", "path": "/cover-art/promo?track={track}" }
+  ],
+  "capabilities": ["track.read", "track.cover"],
+  "outputs": [],
+  "local": true,
+  "cloud": null,
+  "tokenScopes": []
+}
