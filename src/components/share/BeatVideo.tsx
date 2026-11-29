@@ -119,7 +119,7 @@ export function BeatVideoDialog({ title, videos, onClose, onBeforePlay }: { titl
           autoPlay
           playsInline
           preload="metadata"
-          className={cn('mx-auto w-full rounded-xl bg-black', video.aspect === '9:16' ? 'max-h-[70vh] w-auto' : 'aspect-video')}
+          className={cn('mx-auto block rounded-xl bg-black', video.aspect === '16:9' && 'w-full', video.aspect === '9:16' ? 'h-[min(56vh,560px)] w-auto max-w-full' : 'aspect-video')}
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
           {videos.length > 1 ? (
