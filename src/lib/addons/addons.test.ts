@@ -134,7 +134,7 @@ describe('token presets', () => {
   it('Studio gets a plugin preset (no render) and a render-worker preset (with it)', () => {
     const p = tokenPresetsFor(ADDONS);
     expect(p.map((x) => x.id)).toEqual(['u2c-studio:plugin', 'u2c-studio:render']);
-    expect(p[0].scopes).toEqual(['visualizer:write']);
+    expect(p[0].scopes).toEqual(['visualizer:write', 'beats:write']);
     expect(p[1].scopes).toEqual(['visualizer:write', 'visualizer:render']);
   });
 });

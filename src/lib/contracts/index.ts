@@ -2401,6 +2401,37 @@ export const ApiTokenCreateBodySchema = z.object({
 }).strict();
 export type ApiTokenCreateBody = z.infer<typeof ApiTokenCreateBodySchema>;
 
+// ── DAW plugin (mig 209) ──────────────────────────────────────────────────
+/** POST /api/plugin/link — start "Sign in with the store" from the plugin. */
+export const PluginLinkStartBodySchema = z.object({
+  client_name: z.string().max(200).optional(),
+}).strict();
+/** POST /api/plugin/link/poll — the plugin's secret device code. */
+export const PluginLinkPollBodySchema = z.object({
+  device_code: z.string().regex(/^u2cdev_[A-Za-z0-9_-]{43}$/),
+}).strict();
+/** POST /api/plugin/link/decide — the producer approves or denies a code (cookie only). */
+export const PluginLinkDecideBodySchema = z.object({
+  code: z.string().min(8).max(20),
+  approve: z.boolean(),
+}).strict();
+/** POST /api/plugin/beats/presign — a beat bounce the plugin is about to upload. */
+export const PluginBeatPresignBodySchema = z.object({
+  file_name: z.string().min(3).max(200),
+  size_bytes: z.number().int().positive(),
+}).strict();
+/**
+ * POST /api/plugin/beats — register an uploaded bounce. `analysis` is what the
+ * DAW knows (project tempo, key); validated per field like a browser's claim.
+ */
+export const PluginBeatRegisterBodySchema = z.object({
+  upload_id: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  file_name: z.string().min(3).max(200),
+  title: z.string().max(200).nullish(),
+  analysis: z.record(z.string(), z.unknown()).nullish(),
+  replace_track_id: z.string().uuid().nullish(),
+}).strict();
+
 /** PATCH /api/tracks/[id]/visualizer/[vizId] — show or hide a video on the public store. */
 export const VisualizerPatchBodySchema = z.object({
   is_public: z.boolean(),
