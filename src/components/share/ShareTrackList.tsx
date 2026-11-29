@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Download, Loader2 } from 'lucide-react';
+import { BeatVideoButton } from '@/components/share/BeatVideo';
 import { TrackCard, type RowPlayback } from '@/components/tracks/TrackCard';
 import { TrackListHeader } from '@/components/library/TrackListHeader';
 import { LibraryToolbar } from '@/components/library/LibraryToolbar';
@@ -158,6 +159,7 @@ export function ShareTrackList<T extends ShareListItem>({
   const rowTrailing = (t: T) => (
     <>
       {buy?.(t)}
+      <BeatVideoButton track={t} />
       {download?.allowed && (
         <button
           type="button"
