@@ -10,7 +10,7 @@ It cannot run on Vercel (Chromium + ffmpeg for minutes). Run it on any machine w
 3. Run the worker:
    ```bash
    docker build -f scripts/render-worker/Dockerfile -t u2c-render-worker .
-   docker run --restart unless-stopped \
+   docker run --init --restart unless-stopped \
      -e U2C_STORE_URL=https://uche-beatstore-g-a.vercel.app -e U2C_TOKEN=u2c_… \
      u2c-render-worker
    ```
@@ -24,6 +24,13 @@ It cannot run on Vercel (Chromium + ffmpeg for minutes). Run it on any machine w
 - The renderer needs `node tools/sync_web.mjs --web <web-app>` run once in `motion/` (it generates `film/v9/src` from the web app). The Dockerfile does it.
 - `sync_web.mjs` does not copy `web-app/src/analysis/bandenv.js`, which `meterstreams.js` imports, so a fresh checkout fails with `ERR_MODULE_NOT_FOUND`. The Dockerfile copies it by hand; the real fix is one line in `sync_web.mjs`'s file list (BEATMAKING-VISUALS).
 - Without Docker, do both steps yourself before starting the worker.
+- Run it with `--init`: the worker is PID 1, and each render leaves the renderer's Chromium processes for PID 1 to reap; without an init they stay as zombies (seven per render in the 2026-11-29 test).
+- The image runs as `node`, and the renderer writes inside its own checkout (`film/data`, `film/renders`, the cover slot), so the Dockerfile hands `/studio/motion` to `node`. Without that every render fails with `EACCES` (found by the first container run, 2026-11-29).
+- The player look needs the Studio fix of 2026-11-29 (`render.mjs` runs `clicks.py` / `sfx.py` with the venv's Python, and skips the voice when there is no Piper model). Older Studio checkouts fail every player render with `No module named 'numpy'`.
+- A render longer than the beat (60 s of a 60 s beat) needs the same day's `clipdata.py` fix; before it, it failed.
+
+## Tested end to end (2026-11-29)
+Against a local database with every migration applied (206–208 included) and `next dev` without R2: the image built from the Studio PR branch claimed jobs queued from `/visualizer/<track>`, rendered exe 15 s / 30 s (about 2.5 and 4.5 min on 4 cores), player 16:9 15 s and lab 60 s with the beat's own cover, uploaded them and completed the jobs; a failure reached the page as the fixed sentence, and cancelling a running job from the page stopped the render within one heartbeat. `tools/u2c.py push` sent a 43 MB render through the same routes, and *On store* put it on `/store/<track>`. Not covered: the R2 presigned path (production) and a real Supabase project.
 
 ## Limits and notes
 - Lengths are the renderer's 15 / 30 / 60 s. Looks: exe, lab, scope, player.

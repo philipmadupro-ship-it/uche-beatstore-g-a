@@ -32,6 +32,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const body = Buffer.from(await req.arrayBuffer());
     if (body.length === 0) return NextResponse.json({ error: 'Empty upload' }, { status: 400 });
     if (body.length > MAX_VISUALIZER_BYTES) return NextResponse.json({ error: 'Too large' }, { status: 413 });
+    // A body cut short on the way in (Next's proxy buffers request bodies up to
+    // `proxyClientMaxBodySize` and silently drops the rest) must not be stored as
+    // if it were the video: register only checks the `ftyp` head, so a truncated
+    // MP4 would be saved and never play to the end (found by the render worker e2e).
+    if (declared > 0 && body.length !== declared) {
+      log.warn('local upload truncated', { id, declared, received: body.length });
+      return NextResponse.json({ error: 'The upload arrived incomplete' }, { status: 400 });
+    }
     await storeVisualizerBuffer(id, uploadId, body);
     return new NextResponse(null, { status: 200 });
   } catch (err) {

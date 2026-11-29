@@ -1,7 +1,7 @@
 # Cloud render worker for U2C Beatstore (mig 208). NOT BUILT IN CI: build and try it
 # on the machine that will run it. Build from the repo root:
 #   docker build -f scripts/render-worker/Dockerfile -t u2c-render-worker .
-#   docker run --rm -e U2C_STORE_URL=https://… -e U2C_TOKEN=u2c_… u2c-render-worker
+#   docker run --rm --init -e U2C_STORE_URL=https://… -e U2C_TOKEN=u2c_… u2c-render-worker
 FROM node:22-bookworm
 
 ARG STUDIO_REPO=https://github.com/philipmadupro-ship-it/BEATMAKING-VISUALS
@@ -29,6 +29,10 @@ COPY scripts/render-worker/worker.ts scripts/render-worker/worker.ts
 COPY src/lib/visualizers/client-upload.ts src/lib/visualizers/client-upload.ts
 
 ENV U2C_RENDERER_DIR=/studio/motion
+# The worker runs as `node`, and the renderer writes inside its own checkout (film/data,
+# film/renders, the cover slot in film/v9/assets/covers). Without this every render fails
+# with EACCES (found by the first real container run, 2026-11-29).
+RUN chown -R node:node /studio/motion
 # Licensed fonts (Akira, Synkopy) are never in the public repo: mount them into
 # /studio/web-app/assets/fonts if the renderer should use them.
 USER node
