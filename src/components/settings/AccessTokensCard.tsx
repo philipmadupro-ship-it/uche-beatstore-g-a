@@ -68,7 +68,7 @@ export function AccessTokensCard() {
         <h2 className="text-[11px] font-bold uppercase tracking-wider text-white">Access tokens</h2>
       </div>
       <p className="mt-1 text-[11px] leading-snug text-white/50">
-        For the Studio plugin and the Python tool. A token can send, list and delete beat videos on your own tracks, and nothing else.
+        For the Studio plugin and the Python tool. A token can send beats and beat videos to your own tracks, and nothing else. The FL Studio plugin makes its own when you choose Sign in there and approve the code.
       </p>
 
       {!ready && <p className="mt-3 text-[11px] text-white/60">Tokens need database migration 207 applied first.</p>}

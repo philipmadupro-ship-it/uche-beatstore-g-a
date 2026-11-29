@@ -28,6 +28,7 @@
   },
   "tokenScopes": [
     "visualizer:write",
+    "beats:write",
     "visualizer:render"
   ],
   "trackActions": [

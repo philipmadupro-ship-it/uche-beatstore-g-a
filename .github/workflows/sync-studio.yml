@@ -1,0 +1,104 @@
+name: sync-studio
+
+# Keeps the store's copy of U2C Studio (public/addons/u2c-studio, the player
+# and video editor the store frames as an add-on) in step with the Studio repo.
+#
+# When Studio's main branch changes, BEATMAKING-VISUALS sends a
+# `studio-updated` dispatch here (its workflow notify-store.yml); a daily run
+# catches anything a missed dispatch left behind, and it can be run by hand
+# for any Studio branch or commit. Each run rebuilds the add-on with the
+# store's own script (scripts/addons/sync-studio.ts), runs the add-on tests,
+# and opens or updates ONE pull request, `bot/sync-studio`. Nothing is pushed
+# to main: the producer merges it (or turns on auto-merge for it).
+#
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests". No secret: Studio is a public repo.
+
+on:
+  repository_dispatch:
+    types: [studio-updated]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Studio branch, tag or commit to build from
+        default: main
+  schedule:
+    - cron: '17 6 * * *'
+
+concurrency:
+  group: sync-studio
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      STUDIO_REF: ${{ github.event.client_payload.ref || inputs.ref || 'main' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out Studio
+        uses: actions/checkout@v4
+        with:
+          repository: philipmadupro-ship-it/BEATMAKING-VISUALS
+          ref: ${{ env.STUDIO_REF }}
+          path: .studio
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Rebuild the add-on
+        run: node --experimental-strip-types scripts/addons/sync-studio.ts --from .studio/web-app
+
+      - name: Anything new?
+        id: diff
+        run: |
+          # store-addon.json always gets a new syncedAt; that alone is not a change.
+          changed=$(git status --porcelain -- public/addons/u2c-studio | grep -v 'store-addon.json$' || true)
+          source_changed=$(git diff -U0 -- public/addons/u2c-studio/store-addon.json | grep -E '^[+-] +"source"' || true)
+          if [ -z "$changed" ] && [ -z "$source_changed" ]; then
+            echo "Studio unchanged; nothing to do."
+            git checkout -- public/addons/u2c-studio
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "studio=$(git -C .studio rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add-on tests
+        if: steps.diff.outputs.changed == 'true'
+        run: npx vitest run src/lib/addons
+
+      - name: Open or update the pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUDIO_SHA: ${{ steps.diff.outputs.studio }}
+        run: |
+          set -euo pipefail
+          branch=bot/sync-studio
+          git config user.name "u2c-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add public/addons/u2c-studio
+          git commit -m "chore(addons): sync U2C Studio ${STUDIO_SHA} (${STUDIO_REF})"
+          git push --force origin "$branch"
+          base=$(gh api "repos/${GITHUB_REPOSITORY}" -q .default_branch)
+          open=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${branch}&state=open" -q '.[0].number // empty')
+          body="Automatic rebuild of the U2C Studio add-on from BEATMAKING-VISUALS \`${STUDIO_SHA}\` (\`${STUDIO_REF}\`), made by \`.github/workflows/sync-studio.yml\`. Add-on tests passed. Merge to put the new Studio on the store."
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${open}" -f title="Sync U2C Studio ${STUDIO_SHA}" -f body="$body" >/dev/null
+            echo "Updated #${open}"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/pulls" -f title="Sync U2C Studio ${STUDIO_SHA}" -f head="$branch" -f base="$base" -f body="$body" -q .html_url
+          fi

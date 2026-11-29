@@ -18,7 +18,8 @@ export function tokenPresetsFor(addons: readonly AddonManifest[]): TokenPreset[]
     if (a.tokenScopes.length === 0) continue;
     const plugin = a.tokenScopes.filter((s) => s !== 'visualizer:render');
     if (plugin.length > 0) out.push({ id: `${a.id}:plugin`, label: `${a.name}: plugin or script`, scopes: plugin });
-    if (a.cloud?.features.includes('render')) out.push({ id: `${a.id}:render`, label: `${a.name}: render worker`, scopes: [...a.tokenScopes] });
+    // The worker renders and uploads videos; it never needs to send beats.
+    if (a.cloud?.features.includes('render')) out.push({ id: `${a.id}:render`, label: `${a.name}: render worker`, scopes: a.tokenScopes.filter((s) => s !== 'beats:write') });
   }
   return out;
 }
