@@ -25,6 +25,24 @@ export const ADDON_ID = /^[a-z][a-z0-9-]{1,39}$/;
 
 const safePath = (p: string) => p.startsWith('/') && !p.startsWith('//') && !p.includes('..') && !/[\s\\?#]/.test(p);
 
+/** A site path plus an optional simple query (`?track={track}`); always contains the `{track}` placeholder. */
+function safeActionPath(p: string): boolean {
+  const [path, query, ...rest] = p.split('?');
+  if (rest.length > 0 || !p.includes('{track}')) return false;
+  if (!safePath(path.replace('{track}', 'x'))) return false;
+  return query === undefined || /^[A-Za-z0-9=&_.{}-]*$/.test(query);
+}
+
+/** An action the add-on adds to a library beat's ⋯ menu, under "Add-ons". `{track}` is replaced by the beat's id. */
+export const AddonTrackActionSchema = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]{1,29}$/),
+  label: z.string().trim().min(1).max(30),
+  /** One letter: the accelerator while the menu is open. */
+  shortcut: z.string().regex(/^[a-z]$/).optional(),
+  path: z.string().refine(safeActionPath, 'path must be a plain site path (optionally ?a=b) containing {track}'),
+}).strict();
+export type AddonTrackAction = z.infer<typeof AddonTrackActionSchema>;
+
 export const AddonManifestSchema = z.object({
   schema: z.literal(1),
   id: z.string().regex(ADDON_ID),
@@ -42,6 +60,8 @@ export const AddonManifestSchema = z.object({
   hub: z.enum(['catalog']).default('catalog'),
   /** What it can be opened on: a track from the library puts `?track=<uuid>` on its URL. */
   opensOn: z.array(z.enum(['track'])).default([]),
+  /** Entries in the library row menu. Only for an add-on that opens on a track. */
+  trackActions: z.array(AddonTrackActionSchema).max(4).default([]),
   capabilities: z.array(z.enum(ADDON_CAPABILITIES)).default([]),
   outputs: z.array(z.enum(ADDON_OUTPUT_KINDS)).default([]),
   local: z.literal(true),
@@ -54,6 +74,12 @@ export const AddonManifestSchema = z.object({
   }
   if (m.kind === 'native' && m.entry.startsWith('/addons/')) {
     ctx.addIssue({ code: 'custom', path: ['entry'], message: 'a native add-on is a dashboard route outside /addons/' });
+  }
+  if (m.trackActions.length > 0 && !m.opensOn.includes('track')) {
+    ctx.addIssue({ code: 'custom', path: ['trackActions'], message: 'trackActions need opensOn: ["track"]' });
+  }
+  if (new Set(m.trackActions.map((a) => a.id)).size !== m.trackActions.length) {
+    ctx.addIssue({ code: 'custom', path: ['trackActions'], message: 'trackAction ids must be unique' });
   }
   if (m.outputs.length > 0 && !m.capabilities.includes('output.send')) {
     ctx.addIssue({ code: 'custom', path: ['capabilities'], message: 'an add-on with outputs must declare output.send' });

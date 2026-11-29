@@ -1,6 +1,7 @@
 // U2C Studio bootstrap: libraries + assets, the project store, the cue sheet store, the clip manager (per-section clip
 // data + v8 films), the one renderFrame, and the UI modules. window.u2c is the handle for tests and the console.
 import { store } from './state.js';
+import { installHostApi } from './host.js';
 import { loadLibs } from './lib/cdn.js';
 import { loadAssets } from './v8/assets.js';
 import { createClock } from './engine/clock.js';
@@ -174,5 +175,6 @@ async function boot() {
   await loadDemo();
   document.documentElement.dataset.track = '1';
   app.PRESETS = PRESETS;
+  installHostApi(app);   // after the demo has loaded: a host's own beat must not be replaced by it (host.js, HOST-API.md)
 }
 boot().catch((e) => { console.error(e); status('Something failed while starting: ' + e.message); });

@@ -20,6 +20,27 @@ import {
   type BridgeTrack,
 } from './core';
 
+/** Studio's host API (BEATMAKING-VISUALS web-app/HOST-API.md, v1). Absent in older Studio builds: the bridge then falls back to Studio's DOM. */
+interface StudioHost {
+  version: number;
+  loadBeat(file: Blob, name?: string): Promise<boolean>;
+  setCover(blob: Blob, name?: string): Promise<boolean>;
+  onExport(fn: (e: { blob: Blob; name: string; kind: 'video' | 'cues' | 'file' }) => void): () => void;
+}
+const hostApi = (): StudioHost | null => ((window as unknown as { u2cHost?: StudioHost }).u2cHost ?? null);
+
+/** Resolves with the host API once Studio has announced it, or null if this Studio build has none (after `ms`). */
+function whenHostReady(ms: number): Promise<StudioHost | null> {
+  const now = hostApi();
+  if (now) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = (h: StudioHost | null) => { window.removeEventListener('u2c:ready', onReady); clearTimeout(timer); resolve(h); };
+    const onReady = () => done(hostApi());
+    const timer = setTimeout(() => done(hostApi()), ms);
+    window.addEventListener('u2c:ready', onReady, { once: true });
+  });
+}
+
 /** This add-on's id in the manifest (src/lib/addons/manifests/u2c-studio.json). */
 const ADDON_ID = 'u2c-studio';
 
@@ -100,7 +121,16 @@ async function readSize(blob: Blob): Promise<{ aspect: VisualizerAspect; length:
   }
 }
 
-/** Studio hands every export to the browser as an <a download> click. Watch, never block. */
+/** An export arrived (from the host API, or from the legacy download click): keep the MP4 / the cue sheet. */
+async function capture(blob: Blob, name: string, kind: 'video' | 'cues' | 'file') {
+  if (kind === 'file') return;
+  if (kind === 'cues') { state.cues = parseCueSheet(await blob.text()); render({ status: state.cues ? 'Cue sheet kept for the next send.' : undefined }); return; }
+  const dims = await readSize(blob);
+  state.video = { blob, name, ...dims };
+  render({ status: 'Export captured.', ok: true });
+}
+
+/** Legacy path (Studio without the host API): Studio hands every export to the browser as an <a download> click. Watch, never block. */
 function watchDownloads() {
   document.addEventListener('click', (e) => {
     const a = (e.target as Element | null)?.closest?.('a[download]') as HTMLAnchorElement | null;
@@ -108,14 +138,8 @@ function watchDownloads() {
     const name = a.getAttribute('download') ?? '';
     const kind = classifyDownload(name);
     if (kind === 'other') return;
-    const href = a.href;
     // Studio revokes the object URL after a minute; read it now.
-    fetch(href).then((r) => r.blob()).then(async (blob) => {
-      if (kind === 'cues') { state.cues = parseCueSheet(await blob.text()); render({ status: state.cues ? 'Cue sheet kept for the next send.' : undefined }); return; }
-      const dims = await readSize(blob);
-      state.video = { blob, name, ...dims };
-      render({ status: 'Export captured.', ok: true });
-    }).catch(() => undefined);
+    fetch(a.href).then((r) => r.blob()).then((blob) => capture(blob, name, kind === 'video' ? 'video' : 'cues')).catch(() => undefined);
   }, true);
 }
 
@@ -152,7 +176,7 @@ function setInputFile(selector: string, file: File): boolean {
   return true;
 }
 
-async function loadTrackIntoStudio(trackId: string) {
+async function loadTrackIntoStudio(trackId: string, host: StudioHost | null) {
   render({ status: 'Loading your beat…' });
   const res = await fetch(`/api/tracks/${trackId}`, { cache: 'no-store' });
   if (!res.ok) { render({ status: 'That beat could not be opened.', open: true }); return; }
@@ -162,33 +186,44 @@ async function loadTrackIntoStudio(trackId: string) {
   const a = await fetch(audio);
   if (!a.ok) { render({ status: 'The beat\'s audio could not be fetched.' }); return; }
   const blob = await a.blob();
-  const loaded = setInputFile('#file', new File([blob], audioFileName(track.title, blob.type), { type: blob.type || 'audio/wav' }));
-  if (!loaded) { render({ status: 'Studio is not ready yet. Reload the page.' }); return; }
+  const fileName = audioFileName(track.title, blob.type);
+  const loaded = host
+    ? await host.loadBeat(blob, fileName)
+    : setInputFile('#file', new File([blob], fileName, { type: blob.type || 'audio/wav' }));
+  if (!loaded) { render({ status: host ? 'Studio could not read that audio.' : 'Studio is not ready yet. Reload the page.' }); return; }
 
   // The cover is optional: Studio keeps its own if this fails.
   const cover = trackCoverSrc(track);
   if (cover) {
     try {
       const c = await fetch(cover);
-      if (c.ok) { const cb = await c.blob(); if (cb.type.startsWith('image/')) setInputFile('#coverFile', new File([cb], 'cover', { type: cb.type })); }
+      if (c.ok) {
+        const cb = await c.blob();
+        if (cb.type.startsWith('image/')) { if (host) await host.setCover(cb, 'cover'); else setInputFile('#coverFile', new File([cb], 'cover', { type: cb.type })); }
+      }
     } catch { /* keep Studio's cover */ }
   }
   render({ status: `Loaded “${track.title ?? 'your beat'}” from your library.`, ok: true });
 }
 
-function boot() {
+async function boot() {
   state.trackId = parseBridgeParams(window.location.search).trackId;
   document.head.append(el('style', {}, CSS));
   panel = el('div', { id: 'u2c-store-bridge' });
   document.body.append(panel);
   render();
-  watchDownloads();
   if (window.parent !== window) window.parent.postMessage(readyMessage(ADDON_ID), window.location.origin);
+
+  // Studio with the host API tells us when it is ready (and has finished its own demo beat); an older build
+  // does not, so after a short wait we fall back to its DOM and a fixed delay.
+  const host = await whenHostReady(window.document.readyState === 'complete' ? 4000 : 6000);
+  if (host) host.onExport((e) => void capture(e.blob, e.name, e.kind));
+  else watchDownloads();
   if (state.trackId) {
-    // Studio wires its inputs when its module graph has run; give it a beat after load.
-    const go = () => setTimeout(() => void loadTrackIntoStudio(state.trackId as string).catch(() => render({ status: 'Could not load the beat.' })), 800);
-    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+    const go = () => void loadTrackIntoStudio(state.trackId as string, host).catch(() => render({ status: 'Could not load the beat.' }));
+    if (host || document.readyState === 'complete') setTimeout(go, host ? 0 : 800);
+    else window.addEventListener('load', () => setTimeout(go, 800), { once: true });
   }
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => void boot(), { once: true }); else void boot();

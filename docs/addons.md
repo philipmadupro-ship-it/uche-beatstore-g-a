@@ -17,11 +17,12 @@ An add-on is a tool built elsewhere that lives inside the beatstore's **Catalog 
 | `kind` | `embedded`: static files in `public/addons/<id>/`, framed by the dashboard (entry must be `/addons/<id>/index.html`). `native`: a dashboard page of its own (entry is its route, outside `/addons/`). |
 | `hub` | Which hub lists it. Only `catalog` today. |
 | `opensOn` | `["track"]` if it can be opened on a library beat. The host then adds `?track=<uuid>`. |
+| `trackActions` | Entries in the library row's ⋯ menu under **Add-ons**: `{ id, label, shortcut?, path }`, `path` containing `{track}` (a simple `?a=b` query is allowed). Needs `opensOn: ["track"]`. An embedded add-on's entries appear only once it is installed. |
 | `capabilities` | `track.read`, `track.audio`, `track.cover`, `output.send`. |
 | `outputs` | What it can hand back: `visualizer` today. An output needs `output.send`. Each output kind has its own routes (see `docs/visualizer-api.md`). |
 | `local` | Always `true`. |
 | `cloud` | `null`, or `{ "features": ["upload", "render"] }`. `upload` needs `output.send`; `render` needs the `visualizer:render` scope. |
-| `tokenScopes` | Scopes a plugin / script of this add-on uses. Empty = browser only. |
+| `tokenScopes` | Scopes a plugin / script of this add-on uses. Empty = browser only. Settings → Access tokens offers a preset per add-on from this (`lib/addons/token-presets.ts`): "<name>: plugin or script" and, when `cloud.features` has `render`, "<name>: render worker". |
 
 ## Host ⇄ add-on protocol (embedded add-ons)
 `src/lib/addons/protocol.ts`, `window.postMessage` on the same origin, version 1:
@@ -32,6 +33,9 @@ The host accepts a message only from its own origin, for the add-on it framed, w
 
 ## Opening an add-on on a beat
 `/addons/<id>?track=<uuid>` frames `entry?track=<uuid>`. An embedded add-on loads the beat itself: audio from `/api/audio?src=` (WAV first), the cover from its safe URL, details from `GET /api/tracks/<id>`, all on the producer's own session. U2C Studio does it with a small bridge (`src/lib/addons/studio-bridge`) that drives Studio's existing file inputs and watches its export download, so **Studio's own code is never edited**.
+
+## Keeping the add-on and the app that hosts it in step
+The two sides are separate repos, so the contract between them is versioned and each side keeps its half tested. For U2C Studio: the **host API** (`web-app/HOST-API.md` in BEATMAKING-VISUALS: `window.u2cHost`, `u2c:ready`, `u2c:export`) is tested there by `tests/host-api.mjs`; the **bridge** here uses it and falls back to Studio's DOM when a Studio build predates it, so the two can be updated at different times. A change to the host API bumps its `version` and is mirrored in the bridge in the same pair of PRs. Re-run the sync after pulling a new Studio; `check-addon.test.ts` fails a stale build.
 
 ## Adding an add-on: checklist
 1. **Manifest**: add `src/lib/addons/manifests/<id>.json` and import it in `src/lib/addons/registry.ts`. `npm test` checks it (`addons.test.ts`).

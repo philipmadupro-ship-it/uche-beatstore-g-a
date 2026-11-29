@@ -5,6 +5,9 @@
  * Flat list of every track the user owns. The source of truth.
  */
 
+import { useInstalledAddons } from '@/hooks/useInstalledAddons';
+import { ADDONS } from '@/lib/addons/registry';
+import { trackActionsFor } from '@/lib/addons/track-actions';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
 import {
@@ -1034,7 +1037,10 @@ export default function LibraryPage() {
   // from the hash once the track has loaded (lib/library/lyrics-link).
   const handleOpenLyrics = useCallback((track: Track) => router.push(lyricsStudioHref(track.id)), [router]);
   const handleOpenStudio = useCallback((track: Track) => router.push(studioHref(track.id)), [router]);
-  const handleMakeVideo = useCallback((track: Track) => router.push(`/visualizer/${track.id}`), [router]);
+  // Add-ons: the "Add-ons" group of a row's menu comes from the add-on manifests.
+  const installedAddons = useInstalledAddons();
+  const addonActions = useMemo(() => trackActionsFor(ADDONS, installedAddons), [installedAddons]);
+  const handleAddonAction = useCallback((href: string) => router.push(href), [router]);
   const handleDeleteTrackRow = useCallback((track: Track) => { void handleDeleteTrackRef.current(track); }, []);
   const handleSelectChange = useCallback((track: Track, sel: boolean) => {
     setSelectedIds((prev) => {
@@ -1683,7 +1689,8 @@ export default function LibraryPage() {
                   onShare={handleShareTrack}
                   onOpenLyrics={handleOpenLyrics}
                   onOpenStudio={handleOpenStudio}
-                  onMakeVideo={handleMakeVideo}
+                  addonActions={addonActions}
+                  onAddonAction={handleAddonAction}
                   editable
                   onChanged={handleChangedRow}
                   selectable={selectMode && sortMode !== 'store_order'}

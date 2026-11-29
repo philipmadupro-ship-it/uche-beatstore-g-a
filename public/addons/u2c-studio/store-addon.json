@@ -30,11 +30,24 @@
     "tokenScopes": [
       "visualizer:write",
       "visualizer:render"
+    ],
+    "trackActions": [
+      {
+        "id": "make-video",
+        "label": "Make video",
+        "shortcut": "v",
+        "path": "/visualizer/{track}"
+      },
+      {
+        "id": "open-studio",
+        "label": "Open in U2C Studio",
+        "path": "/addons/u2c-studio?track={track}"
+      }
     ]
   },
   "build": {
-    "source": "53f719f",
-    "syncedAt": "2026-11-28T23:51:36.791Z",
-    "files": 105
+    "source": "e73824a",
+    "syncedAt": "2026-11-29T00:18:31.002Z",
+    "files": 106
   }
 }

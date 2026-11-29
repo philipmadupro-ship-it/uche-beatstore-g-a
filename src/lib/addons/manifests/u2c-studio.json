@@ -7,10 +7,40 @@
   "kind": "embedded",
   "entry": "/addons/u2c-studio/index.html",
   "hub": "catalog",
-  "opensOn": ["track"],
-  "capabilities": ["track.read", "track.audio", "track.cover", "output.send"],
-  "outputs": ["visualizer"],
+  "opensOn": [
+    "track"
+  ],
+  "capabilities": [
+    "track.read",
+    "track.audio",
+    "track.cover",
+    "output.send"
+  ],
+  "outputs": [
+    "visualizer"
+  ],
   "local": true,
-  "cloud": { "features": ["upload", "render"] },
-  "tokenScopes": ["visualizer:write", "visualizer:render"]
+  "cloud": {
+    "features": [
+      "upload",
+      "render"
+    ]
+  },
+  "tokenScopes": [
+    "visualizer:write",
+    "visualizer:render"
+  ],
+  "trackActions": [
+    {
+      "id": "make-video",
+      "label": "Make video",
+      "shortcut": "v",
+      "path": "/visualizer/{track}"
+    },
+    {
+      "id": "open-studio",
+      "label": "Open in U2C Studio",
+      "path": "/addons/u2c-studio?track={track}"
+    }
+  ]
 }

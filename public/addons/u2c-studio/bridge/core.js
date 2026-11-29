@@ -1,6 +1,6 @@
 /**
  * Pure logic of the U2C Studio add-on bridge. The bridge (entry.ts) runs inside
- * the Studio page served at /u2c-studio/ and connects it to this store: it loads
+ * the Studio page served at /addons/u2c-studio/ and connects it to this store: it loads
  * the track's beat and cover into Studio, and offers to send an exported MP4 (and
  * its cue sheet) to the store. Nothing here touches the DOM, so it is tested.
  */

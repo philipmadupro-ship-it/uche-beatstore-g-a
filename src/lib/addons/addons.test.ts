@@ -96,3 +96,45 @@ describe('the host/add-on protocol', () => {
     expect(readAddonMessage({ origin: own, data: 'u2c-studio:uploaded' }, own, studio)).toBeNull();
   });
 });
+
+import { trackActionHref, trackActionsFor } from './track-actions';
+import { tokenPresetsFor } from './token-presets';
+
+describe('track actions (the library row menu)', () => {
+  const studio = getAddon('u2c-studio')!;
+  it('Studio contributes Make video + Open in Studio once installed, never before', () => {
+    expect(trackActionsFor(ADDONS, new Set())).toEqual([]);
+    const a = trackActionsFor(ADDONS, new Set(['u2c-studio']));
+    expect(a.map((x) => x.label)).toEqual(['Make video', 'Open in U2C Studio']);
+    expect(a[0]).toMatchObject({ key: 'u2c-studio:make-video', shortcut: 'v', addonName: 'U2C Studio' });
+  });
+  it('a native add-on with no track actions adds nothing; accelerators are unique across add-ons', () => {
+    const clash: AddonManifest = AddonManifestSchema.parse({
+      ...studio, id: 'other', entry: '/addons/other/index.html',
+      trackActions: [{ id: 'ex', label: 'Ex', shortcut: 'v', path: '/other/{track}' }],
+    });
+    const out = trackActionsFor([studio, clash], new Set(['u2c-studio', 'other']));
+    expect(out.filter((x) => x.shortcut === 'v')).toHaveLength(1);
+    expect(out.find((x) => x.key === 'other:ex')?.shortcut).toBeUndefined();
+  });
+  it('fills {track} only for a real uuid', () => {
+    expect(trackActionHref('/visualizer/{track}', T)).toBe(`/visualizer/${T}`);
+    expect(trackActionHref('/visualizer/{track}', '../x')).toBeNull();
+  });
+  it('the schema refuses trackActions that cannot work', () => {
+    const base = { ...studio };
+    expect(AddonManifestSchema.safeParse({ ...base, opensOn: [] }).success).toBe(false); // actions need opensOn track
+    expect(AddonManifestSchema.safeParse({ ...base, trackActions: [{ id: 'a', label: 'A', path: '/no-placeholder' }] }).success).toBe(false);
+    expect(AddonManifestSchema.safeParse({ ...base, trackActions: [{ id: 'a', label: 'A', path: '//evil/{track}' }] }).success).toBe(false);
+    expect(AddonManifestSchema.safeParse({ ...base, trackActions: [{ id: 'a', label: 'A', path: '/a/{track}' }, { id: 'a', label: 'B', path: '/b/{track}' }] }).success).toBe(false);
+  });
+});
+
+describe('token presets', () => {
+  it('Studio gets a plugin preset (no render) and a render-worker preset (with it)', () => {
+    const p = tokenPresetsFor(ADDONS);
+    expect(p.map((x) => x.id)).toEqual(['u2c-studio:plugin', 'u2c-studio:render']);
+    expect(p[0].scopes).toEqual(['visualizer:write']);
+    expect(p[1].scopes).toEqual(['visualizer:write', 'visualizer:render']);
+  });
+});
