@@ -13,5 +13,6 @@ export const ADDON_OUTPUT_KINDS = ['visualizer'] as const;
 export type AddonOutputKind = (typeof ADDON_OUTPUT_KINDS)[number];
 
 /** The optional cloud side. */
-export const ADDON_CLOUD_FEATURES = ['upload', 'render'] as const;
+/** `publish`: send a beat's video to the producer's own social channel (lib/publishing). */
+export const ADDON_CLOUD_FEATURES = ['upload', 'render', 'publish'] as const;
 export type AddonCloudFeature = (typeof ADDON_CLOUD_FEATURES)[number];

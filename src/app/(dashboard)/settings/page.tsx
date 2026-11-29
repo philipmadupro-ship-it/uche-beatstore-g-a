@@ -14,6 +14,7 @@ import { ErasureRequestSchema } from '@/lib/contracts';
 import { DefaultArtworkCard } from '@/components/settings/DefaultArtworkCard';
 import { TagColorsCard } from '@/components/settings/TagColorsCard';
 import { AccessTokensCard } from '@/components/settings/AccessTokensCard';
+import { ConnectedAccountsCard } from '@/components/settings/ConnectedAccountsCard';
 import { DesktopNotificationsRow } from '@/components/settings/DesktopNotificationsRow';
 import { OrgsSettingsCard } from '@/components/labelos/OrgsSettingsCard';
 
@@ -195,6 +196,9 @@ export default function SettingsPage() {
 
           {/* Access tokens — Studio plugin / Python tool */}
           <AccessTokensCard />
+
+          {/* Connected accounts — YouTube publisher */}
+          <ConnectedAccountsCard />
 
           {/* Preferences */}
           <section>
