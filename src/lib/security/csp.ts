@@ -62,7 +62,7 @@ export function buildCsp(nonce: string, framable = false): string {
     // blob: stays for any worker built from a Blob; nothing third-party.
     `worker-src 'self' blob:`,
     // Same-origin frames: the dashboard hosts the U2C Studio add-on from
-    // /u2c-studio/ in an iframe (components/addons/StudioAddon). No new
+    // /addons/<id>/ in an iframe (components/addons/AddonHost). No new
     // external origin. Then Stripe's embedded checkout, plus the storefront
     // `video` section's two embed origins. That section only ever emits these (see
     // lib/store-editor/video-embed.ts), so this list and it cannot drift.

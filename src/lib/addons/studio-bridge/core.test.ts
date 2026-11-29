@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BRIDGE_MESSAGE, audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, readBridgeMessage, trackAudioSrc, trackCoverSrc,
+  audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, trackAudioSrc, trackCoverSrc,
 } from './core';
 
 const T = '0b2a3c4d-1111-4222-8333-444455556666';
@@ -55,16 +55,5 @@ describe('checkSendable', () => {
     expect(checkSendable({ size: 0 }).ok).toBe(false);
     expect(checkSendable({ size: 400 * 1024 * 1024 }).ok).toBe(false);
     expect(checkSendable({ size: 30 * 1024 * 1024 }).ok).toBe(true);
-  });
-});
-
-describe('readBridgeMessage', () => {
-  const ok = { type: BRIDGE_MESSAGE, trackId: T, visualizerId: '50000000-0000-4000-8000-000000000001' };
-  it('takes only the bridge message from our own origin', () => {
-    expect(readBridgeMessage({ origin: 'https://s.example', data: ok }, 'https://s.example')).toEqual(ok);
-    expect(readBridgeMessage({ origin: 'https://evil.example', data: ok }, 'https://s.example')).toBeNull();
-    expect(readBridgeMessage({ origin: 'https://s.example', data: { ...ok, trackId: 'x' } }, 'https://s.example')).toBeNull();
-    expect(readBridgeMessage({ origin: 'https://s.example', data: { type: 'other' } }, 'https://s.example')).toBeNull();
-    expect(readBridgeMessage({ origin: 'https://s.example', data: null }, 'https://s.example')).toBeNull();
   });
 });

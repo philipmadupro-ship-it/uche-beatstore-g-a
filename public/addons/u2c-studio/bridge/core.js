@@ -60,18 +60,3 @@ export function checkSendable(video) {
         return { ok: false, reason: `The export is over ${MAX_VISUALIZER_BYTES / 1024 / 1024} MB.` };
     return { ok: true };
 }
-/** The message the host page receives after a successful send. */
-export const BRIDGE_MESSAGE = 'u2c-studio:uploaded';
-/** The host accepts the message only from its own origin and only in this shape. */
-export function readBridgeMessage(event, ownOrigin) {
-    if (event.origin !== ownOrigin)
-        return null;
-    const d = event.data;
-    if (!d || d.type !== BRIDGE_MESSAGE)
-        return null;
-    if (typeof d.trackId !== 'string' || !UUID.test(d.trackId))
-        return null;
-    if (typeof d.visualizerId !== 'string' || !UUID.test(d.visualizerId))
-        return null;
-    return { type: BRIDGE_MESSAGE, trackId: d.trackId, visualizerId: d.visualizerId };
-}

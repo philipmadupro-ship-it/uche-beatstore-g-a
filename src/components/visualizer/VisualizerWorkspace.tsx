@@ -6,7 +6,7 @@
  * all tested); this is wiring and layout only.
  *
  * Studio (the beat-video editor) is a separate app. When this deployment ships
- * it at /u2c-studio/, a link opens it on this track; until then the page says
+ * it at /addons/u2c-studio/, a link opens it on this track; until then the page says
  * so rather than showing a dead button, and the upload below still works for
  * a video rendered anywhere (browser export, native renderer, Python).
  */
@@ -17,6 +17,7 @@ import { ArrowLeft, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { RenderPanel } from '@/components/visualizer/RenderPanel';
 import { studioHref } from '@/lib/addons/registry';
+import { installRecordPath } from '@/lib/addons/manifest';
 import { Button } from '@/components/ui/Button';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
@@ -63,7 +64,7 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
       setTitle(t.title ?? 'Untitled');
       await load();
     })().catch(() => live && setMissing(true));
-    fetch('/u2c-studio/store-addon.json', { method: 'HEAD' }).then((r) => live && setStudio(r.ok)).catch(() => undefined);
+    fetch(installRecordPath('u2c-studio'), { method: 'HEAD' }).then((r) => live && setStudio(r.ok)).catch(() => undefined);
     return () => { live = false; };
   }, [trackId, load]);
 

@@ -1,10 +1,11 @@
 /**
- * Build the U2C Studio add-on into public/u2c-studio/.
+ * Build the U2C Studio add-on into public/addons/u2c-studio/.
  *
  *   node --experimental-strip-types scripts/addons/sync-studio.ts \
- *        --from /path/to/BEATMAKING-VISUALS/web-app [--to public/u2c-studio]
+ *        --from /path/to/BEATMAKING-VISUALS/web-app [--to public/addons/u2c-studio]
  *
- * What it does: copies Studio's web app (index.html, src, assets, NOTICE) without
+ * It builds the EMBEDDED add-on `u2c-studio` (manifest: src/lib/addons/manifests/
+ * u2c-studio.json; contract and checklist: docs/addons.md). What it does: copies Studio's web app (index.html, src, assets, NOTICE) without
  * tests, demos, notes, sample covers or any licensed font (Akira Expanded and
  * Synkopy are never in the public Studio repo and must never be copied here),
  * transpiles the store bridge (src/lib/addons/studio-bridge) into
@@ -19,6 +20,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+
+export const ADDON_ID = 'u2c-studio';
 
 export const BRIDGE_MARKER = '<!-- u2c-store-bridge -->';
 export const BRIDGE_TAG = `${BRIDGE_MARKER}<script type="module" src="bridge/entry.js"></script>`;
@@ -62,6 +65,8 @@ export function transpileBridgeFile(source: string, fileName: string): string {
 export const BRIDGE_SOURCES = [
   'src/lib/addons/studio-bridge/entry.ts',
   'src/lib/addons/studio-bridge/core.ts',
+  'src/lib/addons/protocol.ts',
+  'src/lib/addons/kinds.ts',
   'src/lib/visualizers/client-upload.ts',
   'src/lib/visualizers/detect.ts',
   'src/lib/visualizers/rules.ts',
@@ -77,7 +82,7 @@ function walk(dir: string, base = dir, out: string[] = []): string[] {
   return out;
 }
 
-export function buildStudioAddon(opts: { from: string; to: string; repoRoot: string }): { files: number; bridge: number } {
+export function buildStudioAddon(opts: { from: string; to: string; repoRoot: string }): { files: number; bridge: number; manifestId: string } {
   const from = resolve(opts.from);
   if (!existsSync(join(from, 'index.html'))) throw new Error(`${from} does not look like Studio's web-app (no index.html)`);
   const to = resolve(opts.to);
@@ -100,9 +105,16 @@ export function buildStudioAddon(opts: { from: string; to: string; repoRoot: str
     writeFileSync(join(to, 'bridge', name), transpileBridgeFile(readFileSync(join(opts.repoRoot, src), 'utf8'), src));
   }
 
+  // The install record: the manifest the dashboard declared for this add-on, plus what was built.
+  // The dashboard validates it (lib/addons/manifest#parseInstalledAddon); the conformance check reads it too.
+  const manifest = JSON.parse(readFileSync(join(opts.repoRoot, 'src', 'lib', 'addons', 'manifests', `${ADDON_ID}.json`), 'utf8')) as { id: string };
+  if (manifest.id !== ADDON_ID) throw new Error(`manifest id ${manifest.id} is not ${ADDON_ID}`);
   const commit = spawnSync('git', ['-C', from, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || null;
-  writeFileSync(join(to, 'store-addon.json'), JSON.stringify({ addon: 'u2c-studio', studioCommit: commit, syncedAt: new Date().toISOString(), files }, null, 2) + '\n');
-  return { files, bridge: BRIDGE_SOURCES.length };
+  writeFileSync(
+    join(to, 'store-addon.json'),
+    JSON.stringify({ manifest, build: { source: commit, syncedAt: new Date().toISOString(), files } }, null, 2) + '\n',
+  );
+  return { files, bridge: BRIDGE_SOURCES.length, manifestId: manifest.id };
 }
 
 function arg(name: string): string | undefined {
@@ -114,6 +126,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const from = arg('from');
   if (!from) { console.error('Usage: sync-studio.ts --from <BEATMAKING-VISUALS/web-app> [--to public/u2c-studio]'); process.exit(2); }
   const repoRoot = resolve(dirname(new URL(import.meta.url).pathname), '..', '..');
-  const r = buildStudioAddon({ from, to: arg('to') ?? join(repoRoot, 'public', 'u2c-studio'), repoRoot });
-  console.log(`u2c-studio add-on built: ${r.files} Studio files + ${r.bridge} bridge modules`);
+  const r = buildStudioAddon({ from, to: arg('to') ?? join(repoRoot, 'public', 'addons', ADDON_ID), repoRoot });
+  console.log(`${r.manifestId} add-on built: ${r.files} Studio files + ${r.bridge} bridge modules`);
 }

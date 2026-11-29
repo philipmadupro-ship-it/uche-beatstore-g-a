@@ -1,5 +1,5 @@
 /**
- * U2C Studio add-on bridge: runs INSIDE the Studio page (served at /u2c-studio/,
+ * U2C Studio add-on bridge: runs INSIDE the Studio page (served at /addons/u2c-studio/,
  * same origin as the store, so the producer's session cookie applies).
  *
  * It never edits Studio's code. It uses what Studio already exposes:
@@ -14,10 +14,14 @@
 import { sendVisualizer, VisualizerUploadError } from '../../visualizers/client-upload';
 import { aspectFromSize, formatLength, storableLength } from '../../visualizers/detect';
 import type { VisualizerAspect } from '../../visualizers/rules';
+import { outputMessage, readyMessage } from '../protocol';
 import {
-  BRIDGE_MESSAGE, audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, trackAudioSrc, trackCoverSrc,
+  audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, trackAudioSrc, trackCoverSrc,
   type BridgeTrack,
 } from './core';
+
+/** This add-on's id in the manifest (src/lib/addons/manifests/u2c-studio.json). */
+const ADDON_ID = 'u2c-studio';
 
 interface Captured { blob: Blob; name: string; aspect: VisualizerAspect; length: number | null }
 
@@ -131,7 +135,7 @@ async function sendCaptured() {
     state.busy = false;
     state.video = null;
     render({ status: 'Sent to the store.', ok: true, viewHref: `/visualizer/${state.trackId}`, open: true });
-    if (window.parent !== window) window.parent.postMessage({ type: BRIDGE_MESSAGE, trackId: state.trackId, visualizerId: sent.id }, window.location.origin);
+    if (window.parent !== window) window.parent.postMessage(outputMessage(ADDON_ID, 'visualizer', state.trackId, sent.id), window.location.origin);
   } catch (err) {
     state.busy = false;
     render({ status: err instanceof VisualizerUploadError || err instanceof Error ? err.message : 'Could not send the video.' });
@@ -179,6 +183,7 @@ function boot() {
   document.body.append(panel);
   render();
   watchDownloads();
+  if (window.parent !== window) window.parent.postMessage(readyMessage(ADDON_ID), window.location.origin);
   if (state.trackId) {
     // Studio wires its inputs when its module graph has run; give it a beat after load.
     const go = () => setTimeout(() => void loadTrackIntoStudio(state.trackId as string).catch(() => render({ status: 'Could not load the beat.' })), 800);

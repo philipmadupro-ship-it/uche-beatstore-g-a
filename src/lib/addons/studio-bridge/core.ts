@@ -1,6 +1,6 @@
 /**
  * Pure logic of the U2C Studio add-on bridge. The bridge (entry.ts) runs inside
- * the Studio page served at /u2c-studio/ and connects it to this store: it loads
+ * the Studio page served at /addons/u2c-studio/ and connects it to this store: it loads
  * the track's beat and cover into Studio, and offers to send an exported MP4 (and
  * its cue sheet) to the store. Nothing here touches the DOM, so it is tested.
  */
@@ -75,22 +75,4 @@ export function checkSendable(video: { size: number; type?: string } | null): Se
   if (video.size <= 0) return { ok: false, reason: 'The export is empty.' };
   if (video.size > MAX_VISUALIZER_BYTES) return { ok: false, reason: `The export is over ${MAX_VISUALIZER_BYTES / 1024 / 1024} MB.` };
   return { ok: true };
-}
-
-/** The message the host page receives after a successful send. */
-export const BRIDGE_MESSAGE = 'u2c-studio:uploaded' as const;
-export interface BridgeUploadedMessage {
-  type: typeof BRIDGE_MESSAGE;
-  trackId: string;
-  visualizerId: string;
-}
-
-/** The host accepts the message only from its own origin and only in this shape. */
-export function readBridgeMessage(event: { origin: string; data: unknown }, ownOrigin: string): BridgeUploadedMessage | null {
-  if (event.origin !== ownOrigin) return null;
-  const d = event.data as Partial<BridgeUploadedMessage> | null;
-  if (!d || d.type !== BRIDGE_MESSAGE) return null;
-  if (typeof d.trackId !== 'string' || !UUID.test(d.trackId)) return null;
-  if (typeof d.visualizerId !== 'string' || !UUID.test(d.visualizerId)) return null;
-  return { type: BRIDGE_MESSAGE, trackId: d.trackId, visualizerId: d.visualizerId };
 }

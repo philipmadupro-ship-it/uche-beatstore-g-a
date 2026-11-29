@@ -13,7 +13,10 @@
  */
 import { sendVisualizer, VisualizerUploadError } from './client-upload.js';
 import { aspectFromSize, formatLength, storableLength } from './detect.js';
-import { BRIDGE_MESSAGE, audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, trackAudioSrc, trackCoverSrc, } from './core.js';
+import { outputMessage, readyMessage } from './protocol.js';
+import { audioFileName, checkSendable, classifyDownload, parseBridgeParams, parseCueSheet, trackAudioSrc, trackCoverSrc, } from './core.js';
+/** This add-on's id in the manifest (src/lib/addons/manifests/u2c-studio.json). */
+const ADDON_ID = 'u2c-studio';
 const state = {
     trackId: null, video: null, cues: null, busy: false, open: false, last: '',
 };
@@ -138,7 +141,7 @@ async function sendCaptured() {
         state.video = null;
         render({ status: 'Sent to the store.', ok: true, viewHref: `/visualizer/${state.trackId}`, open: true });
         if (window.parent !== window)
-            window.parent.postMessage({ type: BRIDGE_MESSAGE, trackId: state.trackId, visualizerId: sent.id }, window.location.origin);
+            window.parent.postMessage(outputMessage(ADDON_ID, 'visualizer', state.trackId, sent.id), window.location.origin);
     }
     catch (err) {
         state.busy = false;
@@ -201,6 +204,8 @@ function boot() {
     document.body.append(panel);
     render();
     watchDownloads();
+    if (window.parent !== window)
+        window.parent.postMessage(readyMessage(ADDON_ID), window.location.origin);
     if (state.trackId) {
         // Studio wires its inputs when its module graph has run; give it a beat after load.
         const go = () => setTimeout(() => void loadTrackIntoStudio(state.trackId).catch(() => render({ status: 'Could not load the beat.' })), 800);
