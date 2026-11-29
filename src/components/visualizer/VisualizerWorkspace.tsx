@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { RenderPanel } from '@/components/visualizer/RenderPanel';
 import { studioHref } from '@/lib/addons/registry';
@@ -221,6 +221,12 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
                   />
                   On store
                 </label>
+                <a
+                  href={v.videoPath} download aria-label="Download this video" title="Download"
+                  className="rounded-lg p-2 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+                >
+                  <Download size={14} />
+                </a>
                 <button
                   type="button" aria-label="Delete this video" onClick={() => remove(v)}
                   className="rounded-lg p-2 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
