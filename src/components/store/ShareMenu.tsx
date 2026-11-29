@@ -2,17 +2,19 @@
 
 /**
  * Single share affordance — replaces the three buttons that used to
- * overlap on /store/[id] (URL share, IG card, 9:16 vertical). Clicking
+ * overlap on /store/[id] (URL share, IG card, 9:16 vertical — the finished
+ * beat video when the producer switched one on). Clicking
  * the trigger opens a popover with all three named actions so the
  * buyer picks the format they actually want.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Share2 } from 'lucide-react';
 import { ShareCardModal } from './ShareCardButton';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { toast } from '@/hooks/useToast';
+import type { PublicVideo } from '@/lib/visualizers/public';
 
 interface Props {
   trackId: string;
@@ -25,7 +27,30 @@ export function ShareMenu({
   trackId, trackTitle, producerName, accentColor = '#FFFFFF',
 }: Props) {
   const [cardOpen, setCardOpen] = useState(false);
+  const [reel, setReel] = useState<PublicVideo | null>(null);
   const router = useRouter();
+
+  // When the producer switched a 9:16 beat video on, "Vertical preview" hands
+  // the buyer that finished file instead of a page they would have to
+  // screen-record. Same list the page's video player reads (short-cached).
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/store/visualizer/${trackId}`)
+      .then((r) => (r.ok ? r.json() : { videos: [] }))
+      .then((j: { videos?: PublicVideo[] }) => { if (live) setReel((j.videos ?? []).find((v) => v.aspect === '9:16') ?? null); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [trackId]);
+
+  const downloadReel = () => {
+    if (!reel) return;
+    const a = document.createElement('a');
+    a.href = `${reel.src}?download=1`;
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
 
   const copyLink = async () => {
     if (typeof window === 'undefined') return;
@@ -82,10 +107,15 @@ export function ShareMenu({
                   id: 'card', label: 'Share card (image)', hint: '1080×1920 for Stories',
                   onSelect: () => setCardOpen(true),
                 },
-                {
-                  id: 'vertical', label: 'Vertical preview', hint: '9:16 for TikTok / Reels',
-                  onSelect: () => router.push(`/store/${trackId}/share`),
-                },
+                reel
+                  ? {
+                      id: 'vertical', label: 'Download 9:16 video', hint: 'The beat video, ready for TikTok / Reels',
+                      onSelect: downloadReel,
+                    }
+                  : {
+                      id: 'vertical', label: 'Vertical preview', hint: '9:16 for TikTok / Reels',
+                      onSelect: () => router.push(`/store/${trackId}/share`),
+                    },
               ],
             },
           ]}

@@ -4,6 +4,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
+import { trackActionHref, type TrackAddonAction } from '@/lib/addons/track-actions';
 import { InlineText } from '@/components/ui/InlineText';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { CoverImage } from '@/components/ui/CoverImage';
@@ -47,6 +48,10 @@ interface TrackCardProps {
   onOpenLyrics?: (track: Track) => void;
   /** When provided, exposes "Send to studio". Library only, like lyrics. */
   onOpenStudio?: (track: Track) => void;
+  /** Entries of the "Add-ons" menu group (lib/addons/track-actions), decided by the add-on manifests. */
+  addonActions?: TrackAddonAction[];
+  /** Called with the finished URL of an add-on action on this track. */
+  onAddonAction?: (href: string) => void;
   /** Dashboard rows only. Turns on inline rename — the title cell becomes a
    *  field and the ⋯ menu grows a Rename item that focuses it. The public
    *  storefront row omits it, so a visitor never gets an editor. */
@@ -155,6 +160,8 @@ function TrackCardImpl({
   onShare,
   onOpenLyrics,
   onOpenStudio,
+  addonActions,
+  onAddonAction,
   editable = false,
   onChanged,
   selectable = false,
@@ -346,6 +353,21 @@ function TrackCardImpl({
           onSelect: () => onOpenStudio?.(track),
         },
       ],
+    },
+    {
+      id: 'addons',
+      label: 'Add-ons',
+      items: (addonActions ?? []).map((a) => ({
+        id: `addon-${a.key}`,
+        label: a.label,
+        shortcut: a.shortcut?.toUpperCase(),
+        shortcutKey: a.shortcut,
+        hidden: !onAddonAction,
+        onSelect: () => {
+          const href = trackActionHref(a.path, track.id);
+          if (href) onAddonAction?.(href);
+        },
+      })),
     },
     {
       id: 'order',

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "cover-art",
+  "name": "Cover Art Studio",
+  "tagline": "Artwork editor",
+  "description": "Layer-based cover art: your own images, AI generation, collage, type and waveform layers. Documents are saved on this computer; only the flattened artwork is uploaded when you attach it to a beat.",
+  "kind": "native",
+  "entry": "/cover-art",
+  "hub": "catalog",
+  "opensOn": [],
+  "capabilities": [],
+  "outputs": [],
+  "local": true,
+  "cloud": null,
+  "tokenScopes": []
+}

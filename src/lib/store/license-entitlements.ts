@@ -65,6 +65,8 @@ export function parsePurchaseLineItem(value: unknown): PurchaseLineItem | null {
 export function canDownloadFormat(item: PurchaseLineItem, format: string): boolean {
   const normalizedFormat = format.trim().toLowerCase();
   if (STEM_FORMATS.has(normalizedFormat)) return item.stems_included;
+  // The stems + MIDI pack (one zip of the stems): exactly the stems entitlement.
+  if (normalizedFormat === 'stems_pack') return item.stems_included;
   if (normalizedFormat === 'wav' || normalizedFormat === 'wav-main') {
     return item.file_types.includes('WAV');
   }

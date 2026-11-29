@@ -9,6 +9,8 @@ import { bufferDownloadResponse, streamAudioSource } from '@/lib/audio/stream-so
 import { canDeriveMp3 } from '@/lib/audio/mp3-deliverable';
 import { ensureTrackMp3 } from '@/lib/audio/mp3-deliverable.server';
 import { alertMp3Unavailable } from '@/lib/store/mp3-alert';
+import { hasStems } from '@/lib/addons/stems-pack';
+import { loadStemsPackTrack, stemsPackResponse } from '@/lib/addons/stems-pack.server';
 import { clientIp, rateLimitDurable } from '@/lib/security/rate-limit';
 import {
   recordDownload,
@@ -159,6 +161,20 @@ export async function GET(req: NextRequest) {
     if (!entitlement || !canDownloadFormat(entitlement, format)) {
       await audit('denied', 'format-not-permitted');
       return NextResponse.json({ error: 'File download not permitted by this license' }, { status: 403 });
+    }
+
+    if (format === 'stems_pack') {
+      // One zip of the finished stems + the chord MIDI (lib/addons/stems-pack).
+      const pack = await loadStemsPackTrack(admin, trackId);
+      if (!pack || !hasStems(pack.stems)) {
+        await audit('denied', 'file-missing');
+        return NextResponse.json({ error: 'File not found' }, { status: 404 });
+      }
+      const probe = req.headers.has('x-download-probe');
+      if (shouldLogGrant(req.headers.get('range'), probe)) await audit('granted');
+      // The page's pre-check only needs to know the download would start.
+      if (probe) return new Response(null, { status: 200, headers: { 'cache-control': 'private, no-store' } });
+      return stemsPackResponse(req, pack, { includeMidi: true, includeMaster: false });
     }
 
     const { data: track } = await admin

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "u2c-studio",
+  "name": "U2C Studio",
+  "tagline": "Beat-video editor",
+  "description": "Make the video for a beat: looks, stages, a keyframe timeline and an MP4 export. It works entirely on this computer. Opened from a beat, its audio and cover load by themselves; sending the finished video to the store, or rendering it on a worker, is optional.",
+  "kind": "embedded",
+  "entry": "/addons/u2c-studio/index.html",
+  "hub": "catalog",
+  "opensOn": [
+    "track"
+  ],
+  "capabilities": [
+    "track.read",
+    "track.audio",
+    "track.cover",
+    "output.send"
+  ],
+  "outputs": [
+    "visualizer"
+  ],
+  "local": true,
+  "cloud": {
+    "features": [
+      "upload",
+      "render"
+    ]
+  },
+  "tokenScopes": [
+    "visualizer:write",
+    "beats:write",
+    "visualizer:render"
+  ],
+  "trackActions": [
+    {
+      "id": "make-video",
+      "label": "Make video",
+      "shortcut": "v",
+      "path": "/visualizer/{track}"
+    },
+    {
+      "id": "open-studio",
+      "label": "Open in U2C Studio",
+      "path": "/addons/u2c-studio?track={track}"
+    }
+  ]
+}
