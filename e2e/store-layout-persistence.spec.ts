@@ -51,7 +51,7 @@ test('a video added in Design is saved and shows on the live /store', async ({ p
     await page.goto('/store-editor');
     await page.getByRole('button', { name: 'design', exact: true }).click({ timeout: 30_000 });
     await page.getByRole('button', { name: /Add section/ }).click();
-    await page.getByRole('button', { name: 'video', exact: true }).click();
+    await page.getByRole('button', { name: 'Video', exact: true }).click();
 
     const inspector = page.locator('aside').last();
     const saved = layoutSaved(page, (l) => l.includes(VIDEO_URL) && l.includes('"mediaSize":60'));

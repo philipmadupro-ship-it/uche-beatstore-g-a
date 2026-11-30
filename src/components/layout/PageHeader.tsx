@@ -29,13 +29,22 @@ interface PageHeaderProps {
   meta?: ReactNode;
   /** Optional extra row under the header (filters, tabs). */
   children?: ReactNode;
+  /**
+   * Keep the actions BELOW the title until `lg`. For headers with a long
+   * action row (Store Editor): side by side at tablet width the title was
+   * squeezed to a sliver.
+   */
+  stackUntilLg?: boolean;
 }
 
-export function PageHeader({ eyebrow, title, description, actions, meta, children }: PageHeaderProps) {
+export function PageHeader({ eyebrow, title, description, actions, meta, children, stackUntilLg = false }: PageHeaderProps) {
   return (
     <header className="relative isolate mb-6 sm:mb-8">
       <MusicReactiveBackdrop className="-inset-x-8 -top-10 -bottom-6 -z-10" />
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div className={stackUntilLg
+        ? 'flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between'
+        : 'flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4'}
+      >
         <div className="min-w-0">
           {eyebrow && (
             <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-white/60 mb-2">{eyebrow}</p>
@@ -55,7 +64,10 @@ export function PageHeader({ eyebrow, title, description, actions, meta, childre
             could not be reached at all. Shared by every dashboard page that
             passes `actions`, so this was never a contacts-only problem. */}
         {(meta || actions) && (
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 sm:shrink-0">
+          <div className={stackUntilLg
+            ? 'flex flex-wrap items-center gap-3 sm:gap-4 lg:shrink-0'
+            : 'flex flex-wrap items-center gap-3 sm:gap-4 sm:shrink-0'}
+          >
             {meta && (
               <span className="text-[11px] font-mono text-white/50 uppercase tracking-wider whitespace-nowrap">{meta}</span>
             )}
@@ -72,10 +84,12 @@ export function PageHeader({ eyebrow, title, description, actions, meta, childre
 /**
  * PageContainer — the consistent dashboard page width + horizontal padding.
  * One max-width (1400px) and one gutter scale so every surface aligns.
+ * `fluid` drops the max-width (same gutters) for full-page tools like the
+ * storefront builder, where 1400px would waste most of a large screen.
  */
-export function PageContainer({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function PageContainer({ children, className = '', fluid = false }: { children: ReactNode; className?: string; fluid?: boolean }) {
   return (
-    <div className={`max-w-[1400px] mx-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-8 ${className}`}>
+    <div className={`${fluid ? '' : 'max-w-[1400px] '}mx-auto px-4 sm:px-6 md:px-10 pt-6 md:pt-8 ${className}`}>
       {children}
     </div>
   );

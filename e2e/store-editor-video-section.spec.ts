@@ -50,7 +50,7 @@ test('a video section can be pasted into and resized on a 768px-tall screen', as
   await page.goto('/store-editor');
   await page.getByRole('button', { name: 'design', exact: true }).click();
   await page.getByRole('button', { name: /Add section/ }).click();
-  await page.getByRole('button', { name: 'video', exact: true }).click();
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
 
   // The link field is on screen without scrolling anything.
   const inspector = page.locator('aside').last();

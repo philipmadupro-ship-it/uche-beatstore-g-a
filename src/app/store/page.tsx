@@ -48,6 +48,7 @@ import {
   isFullyHidden, isPinnedSection, resolveSection, visibilityClasses,
   type SectionSettings, type StoreSectionKind,
 } from '@/lib/store-editor/layout';
+import { sectionFrame } from '@/lib/store-editor/section-frame';
 import { hasLiveContent, isContentSection, renderBreakpointFor } from '@/lib/store-editor/content-sections';
 import { SectionRenderer, type StorefrontData } from '@/components/store-editor/SectionRenderer';
 import { useStoreBreakpoint } from '@/hooks/useStoreBreakpoint';
@@ -1312,7 +1313,21 @@ function StorePage() {
         }
         if (!node) return null;
         const hidden = visibilityClasses(section);
-        return hidden ? <div key={section.id} className={hidden}>{node}</div> : <Fragment key={section.id}>{node}</Fragment>;
+        // Frame style from the Store Editor, for built-in sections only —
+        // SectionRenderer paints its own for content sections. Base settings
+        // only: this HTML is edge-cached for every device (lib/store-editor/section-frame).
+        const frame = isContentSection(section.kind)
+          ? { active: false, overlay: 0, style: {} }
+          : sectionFrame(resolveSection(section, 'desktop'));
+        if (!hidden && !frame.active) return <Fragment key={section.id}>{node}</Fragment>;
+        return (
+          <div key={section.id} className={hidden || undefined} style={frame.active ? frame.style : undefined}>
+            {frame.overlay > 0 ? (
+              <span aria-hidden className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: frame.overlay }} />
+            ) : null}
+            {frame.active ? <div className="relative">{node}</div> : node}
+          </div>
+        );
       })}
 
       {/* Released music (LABEL-42): its own strip, drawn only when a release is listed. */}

@@ -26,6 +26,7 @@ import { pointToPercent } from '@/lib/store-editor/canvas-blocks';
 import { hasLiveContent, safeImageSrc, safeLinkHref, mediaAlignMargins, mediaSizePercent } from '@/lib/store-editor/content-sections';
 import { videoEmbedUrl } from '@/lib/store-editor/video-embed';
 import { storeSocialLinks } from '@/lib/store/social-links';
+import { safeColor, sectionFrame } from '@/lib/store-editor/section-frame';
 
 export type BuilderPlaylist = {
   id: string;
@@ -103,6 +104,9 @@ export function SectionRenderer({
   const settings = resolveSection(section, breakpoint);
   if (!settings.visible) return null;
   if (live && !hasLiveContent(section, data.creator)) return null;
+  // Style-group settings apply to every device (the live page is one cached
+  // HTML for all of them), so they are read from the desktop base.
+  const textColor = safeColor(resolveSection(section, 'desktop').textColor) ?? undefined;
 
   const pad = spacingFor(settings, theme);
   const inner = cn('mx-auto w-full', widthClass(settings.width));
@@ -313,7 +317,7 @@ export function SectionRenderer({
             {section.content?.heading ? (
               <h2
                 className="mb-2 text-[24px] leading-tight"
-                style={{ color: theme.text, fontFamily: 'var(--font-heading)' }}
+                style={{ color: textColor ?? theme.text, fontFamily: 'var(--font-heading)' }}
               >
                 {section.content.heading}
               </h2>
@@ -321,7 +325,7 @@ export function SectionRenderer({
             {section.content?.body || !live ? (
               <p
                 className="mx-auto whitespace-pre-wrap leading-relaxed"
-                style={{ color: theme.muted, fontSize: theme.typeScale, maxWidth: settings.width === 'narrow' ? '60ch' : undefined }}
+                style={{ color: textColor ?? theme.muted, opacity: textColor ? 0.8 : undefined, fontSize: theme.typeScale, maxWidth: settings.width === 'narrow' ? '60ch' : undefined }}
               >
                 {section.content?.body || 'Add your text in the inspector.'}
               </p>
@@ -554,12 +558,18 @@ export function SectionRenderer({
     }
   })();
 
+  // Frame style (background, image, overlay, text colour, height, radius) —
+  // the same function the live /store page uses, so the two cannot disagree.
+  const frame = sectionFrame(resolveSection(section, 'desktop'));
   return (
     <section
       data-section-kind={section.kind}
-      style={{ paddingTop: pad, paddingBottom: pad }}
+      style={{ paddingTop: pad, paddingBottom: pad, ...frame.style }}
     >
-      {body}
+      {frame.overlay > 0 ? (
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: frame.overlay }} />
+      ) : null}
+      {frame.active ? <div className="relative">{body}</div> : body}
     </section>
   );
 }

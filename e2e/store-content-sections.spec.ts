@@ -15,7 +15,7 @@
  * the HTML a phone receives.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { defaultStoreLayout, type StoreLayout, type StoreSection } from '../src/lib/store-editor/layout';
+import { defaultSectionSettings, defaultStoreLayout, type StoreLayout, type StoreSection } from '../src/lib/store-editor/layout';
 
 const HEADING = 'Studio notes from the e2e fixture';
 const BODY = 'Every beat here was made on the same two synths.';
@@ -28,7 +28,7 @@ function section(id: string, kind: StoreSection['kind'], content: StoreSection['
     kind,
     name: id,
     locked: false,
-    base: { visible: true, spacing: 4, width: 'wide', align: 'left', columns: 3, variant: 'default' },
+    base: { ...defaultSectionSettings, visible: true, spacing: 4, width: 'wide', align: 'left', columns: 3, variant: 'default' },
     overrides: {},
     content,
     ...extra,
@@ -45,7 +45,7 @@ function layoutWithContent(): StoreLayout {
     ],
   });
   const phoneOnly = section('sec-text-phone', 'text', { body: PHONE_ONLY }, {
-    base: { visible: false, spacing: 4, width: 'wide', align: 'left', columns: 3, variant: 'default' },
+    base: { ...defaultSectionSettings, visible: false, spacing: 4, width: 'wide', align: 'left', columns: 3, variant: 'default' },
     overrides: { mobile: { visible: true } },
   });
   // After the hero, ahead of the pinned catalogue — where "Add section" puts them.
