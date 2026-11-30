@@ -14,18 +14,22 @@
  * everything in one place.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft, Loader2, Mail, Phone, Globe, Tag, MapPin,
-  Edit2, Check, X, Send, Trash2, FileText, BellRing,
+  Pencil, Check, X, Send, Trash2, FileText, BellRing,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { SendBeatModal } from '@/components/crm/SendBeatModal';
 import { ContactTagPicker } from '@/components/crm/ContactTagPicker';
-import { ContactStageCell, KindBadge, relativeDays } from '@/components/crm/contacts-shared';
+import { ContactStageCell, relativeDays } from '@/components/crm/contacts-shared';
+import { ContactSentList } from '@/components/crm/ContactSentList';
+import { Dropdown } from '@/components/ui/Dropdown';
+import { CONTACT_CATEGORIES } from '@/lib/contacts/roles';
+import { kindHint, nextSendPreset, roleChoices, roleLine, rolePatch, tabLabelFor } from '@/lib/contacts/row-model';
 import { NudgeModal } from '@/components/crm/NudgeModal';
 import { ContactActivityTimeline } from '@/components/crm/ContactActivityTimeline';
 import type { EngagementSummary } from '@/lib/contacts/activity';
@@ -37,6 +41,11 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { cn } from '@/lib/utils';
 import type { Contact, BeatSend } from '@/lib/types';
 import { deriveActivityTone, type ActivityTone } from '@/lib/contacts/tone';
+import { ArtistWorkspaceHeader } from '@/components/artists/ArtistWorkspaceHeader';
+import { ContactRoleFields } from '@/components/crm/ContactRoleFields';
+import { ArtistWorkspaceTabs } from '@/components/artists/ArtistWorkspaceTabs';
+import { StartWorkspace } from '@/components/artists/StartWorkspace';
+import type { WorkspaceResponse } from '@/components/artists/types';
 
 const PIPELINE_TONES: Record<string, { dot: string; text: string; ring: string; label: string }> = {
   sent:        { dot: 'bg-white/40', text: 'text-white/60', ring: 'ring-white/20',    label: 'Sent' },
@@ -59,6 +68,23 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
   // Fed by ContactActivityTimeline's onSummary — lets the header show a Kind
   // badge + lifetime value without a second fetch of the same data.
   const [activitySummary, setActivitySummary] = useState<EngagementSummary | null>(null);
+  // Artist workspace (migrations 122–126). Null until loaded; a contact linked
+  // to a project or holding a portal switches the page into workspace mode.
+  const [workspace, setWorkspace] = useState<WorkspaceResponse | null>(null);
+  const [startingWorkspace, setStartingWorkspace] = useState(false);
+  const [timelineKey, setTimelineKey] = useState(0);
+
+  const fetchWorkspace = async () => {
+    try {
+      const res = await fetch(`/api/contacts/${params.id}/workspace`);
+      if (!res.ok) return;
+      setWorkspace(await res.json());
+      // Workspace writes (links, notifies, decisions) all land on the timeline.
+      setTimelineKey((k) => k + 1);
+    } catch {
+      // The CRM view works without it.
+    }
+  };
 
   // ── Fetch ───────────────────────────────────────────────────────────
   const fetchAll = async () => {
@@ -85,7 +111,7 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
       setLoading(false);
     }
   };
-  useEffect(() => { fetchAll(); }, [params.id]);
+  useEffect(() => { fetchAll(); void fetchWorkspace(); }, [params.id]);
 
   // ── Engagement + pipeline derived state ─────────────────────────────
   const engagementTone = useMemo<ActivityTone>(() => {
@@ -193,6 +219,70 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
     crmStatus: contact.crm_status ?? null,
   });
 
+  const ready = workspace && workspace.schemaReady ? workspace : null;
+  const workspaceMode = !!ready?.workspaceMode;
+  const sendPreset = nextSendPreset(contact, workspaceMode);
+
+  const crmNotes = (
+    <>
+            {/* Detail field grid */}
+            <section>
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3">Details</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <DetailField icon={<Mail size={11} />}    label="Email"     value={contact.email}     onSave={(v) => patchField('email', v)} />
+                <DetailField icon={<Phone size={11} />}   label="Phone"     value={contact.phone}     onSave={(v) => patchField('phone', v)} />
+                <ContactRoleFields
+                  category={contact.category}
+                  secondaryCategory={contact.secondary_category}
+                  onSave={(field, v) => void patchField(field, v)}
+                />
+                <DetailField icon={<Tag size={11} />}     label="Genre"     value={contact.genre}     onSave={(v) => patchField('genre', v)} />
+                <DetailField icon={<Globe size={11} />}   label="Instagram" value={contact.instagram} onSave={(v) => patchField('instagram', v)} prefix="@" />
+                <DetailField icon={<Globe size={11} />}   label="Twitter"   value={contact.twitter}   onSave={(v) => patchField('twitter', v)} prefix="@" />
+                <DetailField icon={<MapPin size={11} />}  label="City"      value={contact.city}      onSave={(v) => patchField('city', v)} />
+                <DetailField icon={<MapPin size={11} />}  label="Country"   value={contact.country}   onSave={(v) => patchField('country', v)} />
+                {/* `website` has existed on the row and the Contact type all
+                    along with no UI anywhere and no route that accepted it. */}
+                <DetailField icon={<Globe size={11} />}   label="Website"   value={contact.website}   onSave={(v) => patchField('website', v)} />
+              </div>
+            </section>
+
+            {/* Tags — free-form CRM tags (mig 091) for find / regroup. */}
+            <section>
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3 flex items-center gap-2">
+                <Tag size={11} /> Tags
+              </h2>
+              <ContactTagPicker contactId={contact.id} />
+            </section>
+
+            {/* Notes — full-width textarea, autosave on blur. */}
+            <section>
+              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3 flex items-center gap-2">
+                <FileText size={11} /> Notes
+              </h2>
+              <textarea
+                defaultValue={contact.notes ?? ''}
+                onBlur={(e) => {
+                  const v = e.target.value;
+                  if (v !== (contact.notes ?? '')) patchField('notes', v || null);
+                }}
+                placeholder="Session memory, preferred genres, decisions on past sends…"
+                className="w-full min-h-[120px] bg-white/[0.02] border border-white/10 rounded-xl px-4 py-3 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 resize-y"
+              />
+            </section>
+    </>
+  );
+
+  const timeline = (
+    <ContactActivityTimeline
+      key={timelineKey}
+      contactId={contact.id}
+      contactName={contact.name}
+      onSendBeat={() => setSendModalOpen(true)}
+      onSummary={setActivitySummary}
+    />
+  );
+
   return (
     <DashboardLayout>
       <PageContainer className="pb-32">
@@ -217,11 +307,11 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                 style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%)' }}
               />
               <div className="relative z-10">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-white/10 to-[#161616] border border-white/20 flex items-center justify-center mb-4 shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
-                  <span className="text-[28px] font-medium text-white">
-                    {contact.name[0]?.toUpperCase() ?? '?'}
-                  </span>
-                </div>
+                <ContactAvatar
+                  name={contact.name}
+                  url={contact.avatar_url ?? null}
+                  onChange={(url) => patchField('avatar_url', url)}
+                />
                 <EditableLine
                   value={contact.name}
                   onSave={(v) => patchField('name', v)}
@@ -229,22 +319,35 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                   placeholder="Name"
                 />
 
-                {/* Kind (buyer/artist/lead/contact) + lifetime value — "what is
-                    this person to me" leads the profile, per lib/contacts/kind.ts. */}
-                <div className="flex items-center gap-3 mt-2">
-                  <KindBadge kind={kind} />
+                {/* The ROLE the producer chose leads the profile. The derived kind
+                    (has been sent music / has bought) is only a quiet hint: as a
+                    badge it read like a role and contradicted the real one. */}
+                <p className="mt-2 text-[11px] text-white/60" data-testid="contact-role-line">
+                  {roleLine(contact) ?? 'No role set'}
+                  {kindHint(kind) && <span className="text-white/40"> · {kindHint(kind)}</span>}
                   {(activitySummary?.revenue ?? 0) > 0 && (
-                    <span className="text-[11px] font-mono tabular-nums text-white/50">
-                      ${(activitySummary!.revenue).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} lifetime
+                    <span className="font-mono tabular-nums text-white/40">
+                      {' · '}${(activitySummary!.revenue).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} lifetime
                     </span>
                   )}
-                </div>
-
-                <div className="flex items-center gap-1.5 mt-2 text-[11px] text-white/60">
-                  {contact.role && <span>{contact.role}</span>}
-                  {contact.role && contact.label && <span>·</span>}
-                  {contact.label && <span>{contact.label}</span>}
-                  {!contact.role && !contact.label && <span className="text-white/40">Role / Label</span>}
+                </p>
+                <div className="mt-2 w-40">
+                  <Dropdown
+                    value={contact.category ?? ''}
+                    onChange={(v) => {
+                      const patch = rolePatch(contact, v);
+                      if (!patch) return;
+                      void patchField('category', patch.category);
+                      if ('secondary_category' in patch) void patchField('secondary_category', null);
+                      toast.success(`Role set · shows under ${tabLabelFor(v)}`);
+                    }}
+                    options={[
+                      ...(contact.category && !(CONTACT_CATEGORIES as readonly string[]).includes(contact.category) ? [{ value: contact.category, label: contact.category }] : []),
+                      ...(contact.category ? [] : [{ value: '', label: 'Choose a role' }]),
+                      ...roleChoices(CONTACT_CATEGORIES).map((r) => ({ value: r.value, label: r.label })),
+                    ]}
+                    aria-label="Change role"
+                  />
                 </div>
 
                 {/* Buyer pipeline badge (store buyers only) */}
@@ -290,17 +393,20 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                   </div>
                 )}
 
+                <ContactSentList contactId={contact.id} contactName={contact.name} sends={sends} />
+
                 {/* Primary actions */}
                 <div className="mt-4 flex items-center gap-2">
                   <button
                     onClick={() => setSendModalOpen(true)}
+                    aria-label={`${sendPreset.label} to ${contact.name}`}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-white text-black text-[11px] font-medium hover:bg-white/90 active:scale-[0.98] transition-all"
                   >
-                    <Send size={12} />
-                    Send beat
+                    <Send size={12} aria-hidden />
+                    {sendPreset.label}
                   </button>
                   {needsNudge && latestSend && (
-                    <button onClick={() => setNudgeModalOpen(true)} title="Needs a nudge — last send gone cold"
+                    <button onClick={() => setNudgeModalOpen(true)} aria-label={`Nudge ${contact.name}`} title="Needs a nudge — last send gone cold"
                       className="px-3 py-2.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 transition-colors">
                       <BellRing size={12} />
                     </button>
@@ -309,77 +415,68 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                     onClick={deleteContact}
                     className="px-3 py-2.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-white/60 hover:text-red-400 hover:border-red-500/30 text-[11px] font-medium transition-colors"
                     title="Delete contact"
+                    aria-label={`Delete ${contact.name}`}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={12} aria-hidden />
                   </button>
                 </div>
+
+                {ready && workspaceMode && (
+                  <ArtistWorkspaceHeader contactId={contact.id} contactName={contact.name} workspace={ready} onChanged={fetchWorkspace} />
+                )}
+                {ready && !workspaceMode && !startingWorkspace && (
+                  <button
+                    type="button"
+                    onClick={() => setStartingWorkspace(true)}
+                    className="mt-3 w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] text-white/80 transition-colors hover:border-white/20 hover:bg-white/[0.10]"
+                  >
+                    Start workspace
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Right column — editable detail fields + activity timeline. */}
-          <div className="min-w-0 space-y-8">
-            {/* Detail field grid */}
-            <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3">Details</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <DetailField icon={<Mail size={11} />}    label="Email"     value={contact.email}     onSave={(v) => patchField('email', v)} />
-                <DetailField icon={<Phone size={11} />}   label="Phone"     value={contact.phone}     onSave={(v) => patchField('phone', v)} />
-                <DetailField icon={<Tag size={11} />}     label="Category"  value={contact.category} onSave={(v) => patchField('category', v)} />
-                <DetailField icon={<Tag size={11} />}     label="Genre"     value={contact.genre}     onSave={(v) => patchField('genre', v)} />
-                <DetailField icon={<Globe size={11} />}   label="Instagram" value={contact.instagram} onSave={(v) => patchField('instagram', v)} prefix="@" />
-                <DetailField icon={<Globe size={11} />}   label="Twitter"   value={contact.twitter}   onSave={(v) => patchField('twitter', v)} prefix="@" />
-                <DetailField icon={<MapPin size={11} />}  label="City"      value={contact.city}      onSave={(v) => patchField('city', v)} />
-                <DetailField icon={<MapPin size={11} />}  label="Country"   value={contact.country}   onSave={(v) => patchField('country', v)} />
-                {/* `website` has existed on the row and the Contact type all
-                    along with no UI anywhere and no route that accepted it. */}
-                <DetailField icon={<Globe size={11} />}   label="Website"   value={contact.website}   onSave={(v) => patchField('website', v)} />
-              </div>
-            </section>
-
-            {/* Tags — free-form CRM tags (mig 091) for find / regroup. */}
-            <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3 flex items-center gap-2">
-                <Tag size={11} /> Tags
-              </h2>
-              <ContactTagPicker contactId={contact.id} />
-            </section>
-
-            {/* Notes — full-width textarea, autosave on blur. */}
-            <section>
-              <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-3 flex items-center gap-2">
-                <FileText size={11} /> Notes
-              </h2>
-              <textarea
-                defaultValue={contact.notes ?? ''}
-                onBlur={(e) => {
-                  const v = e.target.value;
-                  if (v !== (contact.notes ?? '')) patchField('notes', v || null);
-                }}
-                placeholder="Session memory, preferred genres, decisions on past sends…"
-                className="w-full min-h-[120px] bg-white/[0.02] border border-white/10 rounded-xl px-4 py-3 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 resize-y"
-              />
-            </section>
-
-            {/* Unified CRM activity timeline — beat sends, email opens,
-                link clicks, and purchases (buyer-email matched) merged into
-                one story, plus manual notes. Self-fetching component. */}
-            {/* Follow-up tasks / reminders for this contact. */}
-            <ContactTasks contactId={contact.id} />
-
-            <ContactActivityTimeline
+          {/* Right column — the artist workspace for an artist; otherwise the
+              CRM detail fields + activity timeline, as before. */}
+          {ready && workspaceMode ? (
+            <ArtistWorkspaceTabs
               contactId={contact.id}
               contactName={contact.name}
-              onSendBeat={() => setSendModalOpen(true)}
-              onSummary={setActivitySummary}
+              contactCategory={contact.category ?? null}
+              workspace={ready}
+              onChanged={fetchWorkspace}
+              activity={timeline}
+              notes={crmNotes}
+              tasks={<ContactTasks contactId={contact.id} />}
             />
-          </div>
+          ) : (
+            <div className="min-w-0 space-y-8">
+              {startingWorkspace && (
+                <StartWorkspace
+                  contactId={contact.id}
+                  contactName={contact.name}
+                  onStarted={() => { setStartingWorkspace(false); void fetchWorkspace(); }}
+                  onCancel={() => setStartingWorkspace(false)}
+                />
+              )}
+              {crmNotes}
+              {/* Follow-up tasks / reminders for this contact. */}
+              <ContactTasks contactId={contact.id} />
+              {/* Unified CRM activity timeline — beat sends, email opens,
+                  link clicks, and purchases (buyer-email matched) merged into
+                  one story, plus manual notes. Self-fetching component. */}
+              {timeline}
+            </div>
+          )}
         </div>
       </PageContainer>
 
       {sendModalOpen && (
         <SendBeatModal
           contact={contact}
+          initialMode={sendPreset.mode}
+          typeFilter={sendPreset.types}
           priorSentTrackIds={sends.length > 0 ? new Set(sends.flatMap((s) => s.track_ids ?? [])) : undefined}
           onClose={() => setSendModalOpen(false)}
           onSuccess={() => { setSendModalOpen(false); fetchAll(); }}
@@ -455,7 +552,7 @@ function EditableLine({
       className={cn('group inline-flex items-center gap-1.5 w-full text-left', className)}
     >
       <span className="truncate">{value || placeholder}</span>
-      <Edit2 size={11} className="opacity-0 group-hover:opacity-60 text-white/60 shrink-0" />
+      <Pencil size={11} className="opacity-0 group-hover:opacity-60 text-white/60 shrink-0" />
     </button>
   );
 }
@@ -511,6 +608,68 @@ function DetailField({
           )}
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * The contact's avatar disc. Click to upload a photo through the shared
+ * image uploader (/api/upload/image, the same path covers use); the ✕ clears
+ * it. Without a photo it shows the initial, as before.
+ */
+function ContactAvatar({ name, url, onChange }: { name: string; url: string | null; onChange: (url: string | null) => Promise<void> }) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/upload/image', { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.url) throw new Error(data.error ?? 'Upload failed');
+      await onChange(data.url as string);
+    } catch (err) {
+      toast.error('Could not upload the photo', err instanceof Error ? err.message : 'Try again');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="group relative mb-4 h-20 w-20">
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={busy}
+        aria-label={url ? `Change ${name}'s photo` : `Add a photo of ${name}`}
+        className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-gradient-to-br from-white/10 to-[#161616] shadow-[0_4px_16px_rgba(0,0,0,0.4)] transition-colors hover:border-white/40 disabled:opacity-40"
+      >
+        {url
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={url} alt="" className="h-full w-full object-cover" data-testid="contact-avatar-img" />
+          : <span className="text-[28px] font-medium text-white">{name[0]?.toUpperCase() ?? '?'}</span>}
+      </button>
+      {url && (
+        <button
+          type="button"
+          onClick={() => void onChange(null)}
+          aria-label={`Remove ${name}'s photo`}
+          className="absolute -right-1 -top-1 hidden h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#0D0D0A] text-[11px] text-white/60 hover:text-white group-hover:flex group-focus-within:flex"
+        >
+          ✕
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        className="hidden"
+        aria-label={`Photo of ${name}`}
+        data-testid="contact-avatar-input"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ''; }}
+      />
     </div>
   );
 }

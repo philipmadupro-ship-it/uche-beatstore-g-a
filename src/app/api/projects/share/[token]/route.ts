@@ -1,10 +1,20 @@
+import { recordShareEventFor } from '@/lib/links/share-events-server';
 import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
+import {
+  isWellFormedShareToken,
+  resolveShareToken,
+  shareAccessFailure,
+  shareGateResponse,
+  shareNotFoundResponse,
+  sharePasswordFrom,
+} from '@/lib/share/token-access';
 import { isSupabaseConfigured, getAll, query } from '@/lib/local-store';
 import { createServiceClient } from '@/lib/auth/ownership';
-import { signedSharePeaksUrl, signedSharePreviewUrl } from '@/lib/share-media-token';
-import { cdnAudioSrc } from '@/lib/audio/cdn';
+import { signedSharePeaksUrl } from '@/lib/share-media-token';
+import { isFullPlayback } from '@/lib/share/playback';
+import { sharePlaybackUrl } from '@/lib/share/playback-url';
 import { loadPublicArtworkTheme } from '@/lib/artwork/public-theme';
+import { loadShareTrackTags, withShareTags, type ShareTrackTag } from '@/lib/share/track-tags';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +41,8 @@ interface ProjectShareRow {
   recipient_kind?: RecipientKind | null;
   sales_enabled?: boolean | null;
   content_type?: ShareContentType | null;
+  /** Mig 121. Absent / null = full track; false = 75 s preview only. */
+  full_playback?: boolean | null;
 }
 
 interface ProjectAccessRow {
@@ -39,6 +51,7 @@ interface ProjectAccessRow {
   buyer_email?: string | null;
   token: string;
   created_at?: string | null;
+  expires_at?: string | null;
 }
 
 interface ProjectRow {
@@ -76,6 +89,7 @@ interface TrackRow {
   description?: string | null;
   lease_price_usd?: number | null;
   exclusive_price_usd?: number | null;
+  created_at?: string | null;
 }
 
 interface TrackJunctionRow {
@@ -155,14 +169,19 @@ function errorMessage(error: unknown) {
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const submittedPassword = req.headers.get('x-share-password') ?? '';
+  const submittedPassword = sharePasswordFrom(req);
 
   try {
     if (!isSupabaseConfigured()) {
-      const share = getAll<ProjectShareRow>('project_shares').find((s) => s.token === token);
-      if (!share) return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+      const share = isWellFormedShareToken(token)
+        ? getAll<ProjectShareRow>('project_shares').find((s) => s.token === token)
+        : undefined;
+      if (!share) return shareNotFoundResponse();
+      // The local reader used to skip the gate entirely.
+      const localFailure = await shareAccessFailure(share, { password: submittedPassword });
+      if (localFailure) return shareGateResponse(localFailure);
       if (!share.project_id) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-      const tracks = resolveLocalTracks(share.project_id).map((track) => publicShareTrack(track, token));
+      const tracks = resolveLocalTracks(share.project_id).map((track) => publicShareTrack(track, token, isFullPlayback(share)));
       return NextResponse.json({
         share: redactShare(share),
         project: resolveLocalProject(share.project_id),
@@ -172,63 +191,43 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     }
 
     const admin = createServiceClient();
-    const { data: dbShare, error } = await admin
-      .from('project_shares')
-      .select('*')
-      .eq('token', token)
-      .maybeSingle();
-    if (error) throw error;
+    // A paid storefront purchase (migration 042) reads through the same page
+    // as a viewer share with downloads on.
+    const resolved = await resolveShareToken(admin, token, ['project_share', 'paid_access']);
 
-    let share = dbShare as ProjectShareRow | null;
-    if (!share) {
-      // Fallback for paid storefront project purchases (migration 042)
-      const { data: paidAccess } = await admin
-        .from('project_access_links')
-        .select('id, project_id, buyer_email, token, created_at')
-        .eq('token', token)
-        .maybeSingle();
-      if (paidAccess) {
-        const access = paidAccess as ProjectAccessRow;
-        share = {
-          id: access.id,
-          project_id: access.project_id,
-          token: access.token,
-          role: 'viewer',
-          allow_downloads: true,
-          revoked_at: null,
-          expires_at: null,
-          password_hash: null,
-          invited_email: access.buyer_email,
-          label: 'Storefront purchase',
-          plays: 0,
-          created_at: access.created_at,
-          recipient_kind: 'client',
-          sales_enabled: false,
-          content_type: 'project',
-        };
-      }
+    let share: ProjectShareRow | null = null;
+    if (resolved?.kind === 'project_share') {
+      share = resolved.row as unknown as ProjectShareRow;
+    } else if (resolved?.kind === 'paid_access') {
+      const access = resolved.row as unknown as ProjectAccessRow;
+      share = {
+        id: access.id,
+        project_id: access.project_id,
+        token: access.token,
+        role: 'viewer',
+        allow_downloads: true,
+        revoked_at: null,
+        // Carry the purchase's expiry through: a refund revokes by setting it.
+        expires_at: access.expires_at ?? null,
+        password_hash: null,
+        invited_email: access.buyer_email,
+        label: 'Storefront purchase',
+        plays: 0,
+        created_at: access.created_at,
+        recipient_kind: 'client',
+        sales_enabled: false,
+        content_type: 'project',
+        // Paid for: the whole bundle, never the preview.
+        full_playback: true,
+      };
     }
-    if (!share) return NextResponse.json({ error: 'Link not found' }, { status: 404 });
+    if (!share) return shareNotFoundResponse();
 
-    if (share.revoked_at) {
-      return NextResponse.json({ error: 'This link has been revoked.' }, { status: 410 });
-    }
-    if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
-      return NextResponse.json({ error: 'This link has expired.' }, { status: 410 });
-    }
-
-    if (share.password_hash) {
-      if (!submittedPassword) {
-        return NextResponse.json({ requiresPassword: true }, { status: 401 });
-      }
-      const ok = await bcrypt.compare(submittedPassword, share.password_hash);
-      if (!ok) {
-        return NextResponse.json({ requiresPassword: true, error: 'Incorrect password' }, { status: 401 });
-      }
-    }
+    const failure = await shareAccessFailure(share, { password: submittedPassword });
+    if (failure) return shareGateResponse(failure);
 
     const CREATOR_FIELDS = 'display_name, bio, hero_image_url, credits, license_lease_price_usd, license_exclusive_price_usd, license_notes, instagram_handle, twitter_handle, spotify_url, soundcloud_url, website_url, contact_email';
-    const TRACK_FIELDS = 'id, title, type, audio_url, preview_url, peaks_url, cover_url, duration_seconds, bpm, key, scale, lyrics, description, lease_price_usd, exclusive_price_usd';
+    const TRACK_FIELDS = 'id, title, type, audio_url, preview_url, peaks_url, cover_url, duration_seconds, bpm, key, scale, lyrics, description, lease_price_usd, exclusive_price_usd, created_at';
 
     async function fetchCreator(userId: string) {
       const { data } = await admin.from('creator_profiles').select(CREATOR_FIELDS).eq('user_id', userId).maybeSingle();
@@ -236,7 +235,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     }
 
     // Fire-and-forget play counter (only for real project_shares rows, not paid access tokens)
-    if (dbShare && share.id === dbShare.id) {
+    if (resolved?.kind === 'project_share') {
+      recordShareEventFor(req, admin, resolved, 'open');
       admin.from('project_shares').update({ plays: (share.plays ?? 0) + 1 }).eq('id', share.id).then(() => {});
     }
 
@@ -252,7 +252,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       const playlistRow = playlist as PlaylistRow | null;
       const junctionRows = (junction ?? []) as TrackJunctionRow[];
       const trackIds = junctionRows.map((j) => j.track_id);
-      let tracks: ReturnType<typeof publicShareTrack>[] = [];
+      let tracks: (ReturnType<typeof publicShareTrack> & { track_tags?: ShareTrackTag[] })[] = [];
       let stems: ReturnType<typeof redactStems> = [];
       if (trackIds.length) {
         const [tracksRes, stemsRes] = await Promise.all([
@@ -264,7 +264,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
         tracks = junctionRows
           .map((j) => byId.get(j.track_id))
           .filter((track): track is TrackRow => Boolean(track))
-          .map((track) => publicShareTrack(track, token));
+          .map((track) => publicShareTrack(track, token, isFullPlayback(share)));
+        tracks = withShareTags(tracks, await loadShareTrackTags(admin, tracks.map((t) => t.id)));
       }
       const creator = playlistRow?.user_id ? await fetchCreator(playlistRow.user_id) : null;
       const playlistPublic = redactUserId(playlistRow);
@@ -286,7 +287,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       const trackId = share.track_id;
       const { data: trackRow } = await admin.from('tracks').select(`${TRACK_FIELDS}, user_id`).eq('id', trackId).maybeSingle();
       const track = trackRow as TrackRow | null;
-      const tracks = track ? [publicShareTrack(track, token)] : [];
+      const tracks = track ? [publicShareTrack(track, token, isFullPlayback(share))] : [];
       const stems = track
         ? redactStems((await admin.from('stems').select('track_id, status, vocals_url, drums_url, bass_url, other_url').eq('track_id', trackId)).data, share.allow_downloads)
         : [];
@@ -334,7 +335,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     const tracks = trackIds.length
       ? junctionRows.map((j) => byId.get(j.track_id)).filter((track): track is TrackRow => Boolean(track))
       : [];
-    const safeTracks = tracks.map((track) => publicShareTrack(track, token));
+    const safeTracks = withShareTags(
+      tracks.map((track) => publicShareTrack(track, token, isFullPlayback(share))),
+      await loadShareTrackTags(admin, tracks.map((t) => t.id)),
+    );
 
     const projectPublic = redactUserId(projectRow);
 
@@ -381,7 +385,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const submittedPassword = req.headers.get('x-share-password') ?? '';
 
   try {
     if (!isSupabaseConfigured()) {
@@ -389,22 +392,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ to
     }
 
     const admin = createServiceClient();
-    const { data: share, error: sErr } = await admin
-      .from('project_shares')
-      .select('*')
-      .eq('token', token)
-      .maybeSingle();
-    if (sErr) throw sErr;
-    if (!share) return NextResponse.json({ error: 'Link not found' }, { status: 404 });
-    if (share.revoked_at) return NextResponse.json({ error: 'Link revoked' }, { status: 410 });
-    if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
-      return NextResponse.json({ error: 'Link expired' }, { status: 410 });
-    }
-    if (share.password_hash) {
-      if (!submittedPassword) return NextResponse.json({ requiresPassword: true }, { status: 401 });
-      const ok = await bcrypt.compare(submittedPassword, share.password_hash);
-      if (!ok) return NextResponse.json({ requiresPassword: true, error: 'Bad password' }, { status: 401 });
-    }
+    const resolved = await resolveShareToken(admin, token, ['project_share']);
+    if (resolved?.kind !== 'project_share') return shareNotFoundResponse();
+    const share = resolved.row as unknown as ProjectShareRow;
+    const failure = await shareAccessFailure(share, { password: sharePasswordFrom(req) });
+    if (failure) return shareGateResponse(failure);
     if (share.role !== 'editor') {
       return NextResponse.json(
         { error: 'This link does not grant edit access.' },
@@ -463,24 +455,22 @@ function redactShare(s: ProjectShareRow) {
     label: s.label,
     recipient_kind: s.recipient_kind ?? 'client',
     sales_enabled: s.sales_enabled === true,
+    // Full track unless the producer chose the 75 s preview (mig 121).
+    full_playback: isFullPlayback(s),
   };
 }
 
-function publicShareTrack(track: TrackRow, token: string) {
+function publicShareTrack(track: TrackRow, token: string, full: boolean) {
   const { user_id: _userId, audio_url: _audioUrl, preview_url, ...rest } = track;
   void _userId;
   void _audioUrl;
-  // Stream the public preview clip straight from R2 (fast + edge-cached +
-  // prefetchable) when it exists; fall back to the signed proxy for tracks
-  // whose preview hasn't been generated yet. The preview is the truncated,
-  // public-by-design clip — the full master is never exposed either way.
-  const direct = typeof preview_url === 'string' && /^https?:\/\//i.test(preview_url)
-    ? cdnAudioSrc(preview_url)
-    : null;
+  // Full track (the default) always goes through the signed grant route; the
+  // master's storage reference never reaches public JSON. A preview-only share
+  // may stream the public 75 s clip straight from the CDN. lib/share/playback.
   return {
     ...rest,
     preview_url: null,
-    audio_url: direct ?? signedSharePreviewUrl(token, track.id),
+    audio_url: sharePlaybackUrl({ id: track.id, preview_url }, token, full),
     peaks_url: track.peaks_url ? signedSharePeaksUrl(token, track.id) : null,
   };
 }

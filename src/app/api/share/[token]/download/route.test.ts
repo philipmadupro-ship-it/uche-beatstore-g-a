@@ -18,6 +18,13 @@ type MockSelectChain = {
 };
 const mockFromQueue: Array<(table: string) => MockSelectChain> = [];
 
+// Ownership of shared tracks is covered by lib/share/share-owner tests.
+vi.mock('@/lib/share/share-owner', () => ({
+  projectShareOwnerId: async () => 'owner-1',
+  shareGrantsTrack: async () => true,
+  grantableTrackIds: async (_a: unknown, _o: unknown, ids: string[]) => ids,
+}));
+
 vi.mock('@/lib/db', () => ({
   isSupabaseConfigured: () => mockIsSupabaseConfigured(),
 }));
@@ -112,7 +119,8 @@ describe('GET /api/share/[token]/download', () => {
       maybeSingleResult(null),
       maybeSingleResult(null),
       maybeSingleResult({ project_id: 'project-1', expires_at: past }),
-      maybeSingleResult({ track_id: 'track-a' }),
+      // No project_tracks lookup: a dead link is refused before membership
+      // is checked (lib/share/token-access), so the queue must drain here.
     );
 
     const mod = await loadRoute();

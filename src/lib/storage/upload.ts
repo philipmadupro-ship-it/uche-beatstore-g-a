@@ -1,9 +1,11 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { nanoid } from 'nanoid';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isR2Configured } from '@/lib/local-store';
+import { isOrgMasterRef } from '@/lib/labelos/org-upload';
+import { waveFileUrlFor } from '@/lib/visuals/waveform-file';
 
 export const r2 = new S3Client({
   region: 'auto',
@@ -12,6 +14,12 @@ export const r2 = new S3Client({
     accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
   },
+  // SDK >= 3.729 defaults to 'WHEN_SUPPORTED', which bakes
+  // `x-amz-checksum-crc32=AAAAAA==` (the CRC32 of an EMPTY body) into every
+  // presigned UploadPart/PutObject URL. The browser then PUTs a real body
+  // that cannot match it. Cloudflare documents 'WHEN_REQUIRED' for R2.
+  requestChecksumCalculation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED',
 });
 
 /**
@@ -50,6 +58,20 @@ export async function getStoredObject(
     Key: ref.key,
     Range: range || undefined,
   }));
+}
+
+/** First `bytes` of an r2:// object via a ranged GET, or null for non-R2 sources. */
+export async function readStoredObjectHead(source: string, bytes = 16): Promise<Buffer | null> {
+  const object = await getStoredObject(source, `bytes=0-${bytes - 1}`);
+  if (!object?.Body) return null;
+  return Buffer.from(await object.Body.transformToByteArray());
+}
+
+/** Delete an r2:// object. Non-R2 sources are ignored. */
+export async function deleteStoredObject(source: string): Promise<void> {
+  const ref = parseR2ObjectRef(source);
+  if (!ref) return;
+  await r2.send(new DeleteObjectCommand({ Bucket: ref.bucket, Key: ref.key }));
 }
 
 export async function readStoredObject(source: string): Promise<Buffer> {
@@ -100,6 +122,57 @@ export async function uploadPrivateAudio(fileBuffer: Buffer, fileName: string, c
 }
 
 /**
+ * Write a private object under a CALLER-CHOSEN key and return its r2:// ref.
+ * Unlike uploadPrivateAudio (random key per call) this overwrites, so a key
+ * derived from the content's identity is a cache: writing it twice is one
+ * object, not two. Fails closed without a private bucket, like the above.
+ */
+export async function putPrivateObject(key: string, body: Buffer, contentType: string): Promise<string> {
+  const bucketName = privateAudioBucket();
+  await r2.send(new PutObjectCommand({ Bucket: bucketName, Key: key, Body: body, ContentType: contentType }));
+  return r2ObjectRef(bucketName, key);
+}
+
+/** Every key in the private bucket under `prefix` (paginated). */
+export async function listPrivateKeys(prefix: string): Promise<string[]> {
+  const bucket = privateAudioBucket();
+  const keys: string[] = [];
+  let token: string | undefined;
+  do {
+    const page = await r2.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }));
+    for (const o of page.Contents ?? []) if (o.Key) keys.push(o.Key);
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return keys;
+}
+
+/** Delete keys from the private bucket, in the batches of 1000 S3 allows. */
+export async function deletePrivateKeys(keys: string[]): Promise<void> {
+  const bucket = privateAudioBucket();
+  for (let i = 0; i < keys.length; i += 1000) {
+    const chunk = keys.slice(i, i + 1000);
+    const out = await r2.send(new DeleteObjectsCommand({
+      Bucket: bucket,
+      Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true },
+    }));
+    if (out.Errors?.length) throw new Error(`Delete failed for ${out.Errors.length} object(s): ${out.Errors[0].Message ?? out.Errors[0].Code}`);
+  }
+}
+
+/** Whether an r2:// object exists (a one-byte ranged GET; false on any miss). */
+export async function storedObjectExists(source: string): Promise<boolean> {
+  try {
+    const object = await getStoredObject(source, 'bytes=0-0');
+    if (!object?.Body) return false;
+    // Drop the body: only the existence mattered.
+    await object.Body.transformToByteArray();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Backwards-compatible name used by stems and licensed source uploads.
  */
 export const uploadAudio = uploadPrivateAudio;
@@ -128,11 +201,28 @@ export async function uploadPublicAudioAsset(
   return `${publicUrl.replace(/\/$/, '')}/${objectKey}`;
 }
 
-export async function uploadPublicPreview(source: Buffer): Promise<string | null> {
-  const { createPreviewMp3Buffer } = await import('@/lib/audio/convert');
-  const preview = await createPreviewMp3Buffer(source);
-  if (!preview) return null;
-  return uploadPublicAudioAsset(preview, 'preview.mp3', 'audio/mpeg', 'previews');
+export async function uploadPublicPreview(
+  source: Buffer,
+  /** The master's name or URL; its extension decides whether byte-truncation may stand in for ffmpeg. */
+  sourceRef?: string | null,
+  durationSeconds?: number | null,
+): Promise<string | null> {
+  // The 75 s clip, never the whole track — this used to transcode the full
+  // master and publish it as the "preview". See lib/audio/preview-clip.
+  refuseOrgMaster(sourceRef);
+  const { buildPreviewClip } = await import('@/lib/audio/preview-clip');
+  const clip = await buildPreviewClip(source, sourceRef ?? null, durationSeconds ?? null);
+  if (!clip) return null;
+  return uploadPublicAudioAsset(clip.buffer, `preview.${clip.ext}`, clip.contentType, 'previews');
+}
+
+/**
+ * D8 / R-05 (LABEL-14): an org recording is private until released, so the
+ * public bucket never gets a clip of one — whichever producer route, cron or
+ * button asked. Its private preview is lib/storage/org-media's.
+ */
+function refuseOrgMaster(sourceRef: string | null | undefined): void {
+  if (isOrgMasterRef(sourceRef)) throw new Error('An organization recording never gets a public preview');
 }
 
 /**
@@ -140,7 +230,7 @@ export async function uploadPublicPreview(source: Buffer): Promise<string | null
  * to the PUBLIC bucket and return its public URL. `sourceRef` is the master
  * the preview derives from — kept in the signature for traceability; the
  * stored object always gets a fresh public key so the private master is never
- * exposed via the preview URL.
+ * exposed via the preview URL. An org master is refused outright.
  */
 export async function uploadPreviewAsset(
   sourceRef: string,
@@ -148,7 +238,7 @@ export async function uploadPreviewAsset(
   ext: string,
   contentType: string,
 ): Promise<string> {
-  void sourceRef;
+  refuseOrgMaster(sourceRef);
   const safeExt = (ext || 'mp3').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'mp3';
   return uploadPublicAudioAsset(previewBuffer, `preview.${safeExt}`, contentType, 'previews');
 }
@@ -200,6 +290,8 @@ async function uploadJsonSidecar(
   label: string,
 ): Promise<string | null> {
   try {
+    // An org recording's peaks are private (lib/storage/org-media).
+    if (isOrgMasterRef(audioUrl)) return null;
     if (!isR2Configured()) {
       // Local dev: write next to the audio file in /public/uploads.
       const m = audioUrl.match(/^\/uploads\/(.+)$/);
@@ -259,6 +351,60 @@ export function uploadPeaksSidecar(audioUrl: string, peaksJson: string): Promise
  */
 export function uploadBandsSidecar(audioUrl: string, bandsJson: string): Promise<string | null> {
   return uploadJsonSidecar(audioUrl, bandsJson, '.bands.json', 'uploadBandsSidecar');
+}
+
+/**
+ * Store the `.wave.bin` waveform model beside its PUBLIC preview clip
+ * (lib/visuals/waveform-file): same key plus the suffix, so the client derives
+ * it with no column. Returns the file's URL, or null — never throws: the file is
+ * an optimisation and its absence means "decode in the browser as before".
+ * An org recording's (private) preview never gets one.
+ */
+export async function uploadWaveModelFile(previewUrl: string, bytes: Uint8Array): Promise<string | null> {
+  try {
+    if (isOrgMasterRef(previewUrl)) return null;
+    const target = waveFileUrlFor(previewUrl);
+    if (!target) return null;
+    if (target.startsWith('/')) {
+      if (!target.startsWith('/uploads/') || target.includes('..')) return null;
+      const file = path.join(process.cwd(), 'public', target);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes);
+      return target;
+    }
+    const bucketName = process.env.R2_BUCKET_NAME;
+    const publicUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL;
+    if (!isR2Configured() || !bucketName || !publicUrl) return null;
+    const prefix = `${publicUrl.replace(/\/$/, '')}/`;
+    if (!target.startsWith(prefix)) return null;
+    await r2.send(new PutObjectCommand({
+      Bucket: bucketName,
+      Key: target.slice(prefix.length),
+      Body: bytes,
+      ContentType: 'application/octet-stream',
+      // Keyed by the preview object, which never changes in place.
+      CacheControl: 'public, max-age=31536000, immutable',
+    }));
+    return target;
+  } catch (err) {
+    console.warn('uploadWaveModelFile failed:', err);
+    return null;
+  }
+}
+
+/** Whether a preview's `.wave.bin` already exists (a HEAD on the public URL / the local file). */
+export async function waveModelFileExists(previewUrl: string): Promise<boolean> {
+  const target = waveFileUrlFor(previewUrl);
+  if (!target) return false;
+  try {
+    if (target.startsWith('/')) {
+      return !target.includes('..') && fs.existsSync(path.join(process.cwd(), 'public', target));
+    }
+    const res = await fetch(target, { method: 'HEAD', cache: 'no-store' });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -352,4 +498,38 @@ function uploadLocal(fileBuffer: Buffer, fileName: string, prefix = ''): string 
   fs.writeFileSync(filePath, fileBuffer);
 
   return `/uploads/${prefix ? `${prefix}/` : ''}${safeName}`;
+}
+
+/**
+ * Map a URL returned by `uploadImage` back to its object key — and ONLY such
+ * a URL: our public origin (or the local fallback path), under `covers/`, in
+ * the exact nanoid.ext shape `uploadImage` mints. Anything else is null, so
+ * the delete path below can never be pointed at another object.
+ */
+export function uploadedImageKey(url: string): string | null {
+  const match = /^covers\/[A-Za-z0-9_-]{10}\.(?:jpg|png|webp)$/;
+  const localPrefix = '/uploads/';
+  if (url.startsWith(localPrefix)) {
+    const key = url.slice(localPrefix.length);
+    return match.test(key) ? key : null;
+  }
+  const publicUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.replace(/\/$/, '');
+  if (!publicUrl || !url.startsWith(`${publicUrl}/`)) return null;
+  const key = url.slice(publicUrl.length + 1);
+  return match.test(key) ? key : null;
+}
+
+/** Delete an image stored by `uploadImage`. Returns false for foreign URLs. */
+export async function deleteUploadedImage(url: string): Promise<boolean> {
+  const key = uploadedImageKey(url);
+  if (!key) return false;
+  if (url.startsWith('/uploads/')) {
+    const local = path.join(process.cwd(), 'public', 'uploads', key);
+    if (fs.existsSync(local)) fs.unlinkSync(local);
+    return true;
+  }
+  const bucketName = process.env.R2_BUCKET_NAME;
+  if (!bucketName) return false;
+  await r2.send(new DeleteObjectCommand({ Bucket: bucketName, Key: key }));
+  return true;
 }

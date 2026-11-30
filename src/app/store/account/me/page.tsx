@@ -18,24 +18,34 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Loader2, AlertCircle, Music, Layers, Download, ExternalLink,
-  CreditCard, Heart, History, ListMusic, Plus, Trash2, LogOut,
+  CreditCard, Heart, History, ListMusic, Play, Plus, Trash2, LogOut, X,
 } from 'lucide-react';
+import { useBuyerPlayback } from '@/hooks/useBuyerPlayback';
 import { createClient } from '@/lib/supabase/client';
-import { toast } from '@/hooks/useToast';
-import { setPersistentBuyerSession } from '@/lib/buyer-session';
-import { BuyerLibraryTile, buyerTrackTitles } from '@/components/store/BuyerLibraryTile';
+import { toast, confirmToast } from '@/hooks/useToast';
+import { clearBuyerIdentity, setPersistentBuyerSession } from '@/lib/buyer-session';
+import { useWishlistStore } from '@/hooks/useWishlist';
+import { BuyerLibraryTile, BuyerPlayButton, buyerTrackTitles } from '@/components/store/BuyerLibraryTile';
+import { BuyerBeatsWorkspace } from '@/components/store/BuyerBeatsWorkspace';
 import { CoverImage } from '@/components/ui/CoverImage';
 import type { BuyerLibraryShape, BuyerLibraryPlaylist } from '@/lib/store/buyer-library';
+import { purchasedItemSummary } from '@/lib/store/buyer-playback';
 
 interface TrackLicense {
   id: string;
   kind: 'track';
-  items: Array<{ track_id: string; license_id: string; license_type: string; title?: string | null }>;
+  items: Array<{
+    track_id: string; license_id: string; license_type: string; title?: string | null;
+    cover_url?: string | null; type?: string | null; bpm?: number | null;
+    key?: string | null; scale?: string | null; duration_seconds?: number | null;
+  }>;
   amount_usd: number;
   created_at: string;
   status: string | null;
   stripe_session_id: string | null;
   download_url: string | null;
+  /** Refunded, disputed or revoked: listed, but no downloads. */
+  access_revoked?: boolean;
 }
 
 interface ProjectBundle {
@@ -47,6 +57,8 @@ interface ProjectBundle {
   created_at: string;
   stripe_session_id: string | null;
   download_url: string | null;
+  /** Refunded, disputed or revoked: listed, but no downloads. */
+  access_revoked?: boolean;
 }
 
 interface AccountData {
@@ -63,8 +75,12 @@ function fmtMoney(n: number) {
   return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** The page is session-gated, so its audio is always asked for as the session. */
+const ACCOUNT_IDENTITY = 'session=1';
+
 export default function BuyerMePage() {
   const router = useRouter();
+  const { isPlayingTrack, play } = useBuyerPlayback(ACCOUNT_IDENTITY);
   const [authChecked, setAuthChecked] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
@@ -85,7 +101,12 @@ export default function BuyerMePage() {
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    setPersistentBuyerSession(false);
+    // The account's hearts were merged into this browser's wishlist; leaving
+    // them would show the next person on this device someone else's saved
+    // beats, and push them into whichever account signs in next. They are
+    // safe in buyer_favorites and come back on the next sign-in.
+    clearBuyerIdentity();
+    useWishlistStore.getState().clear();
     router.push('/store');
   };
 
@@ -184,6 +205,8 @@ export default function BuyerMePage() {
           </div>
         )}
 
+        <BuyerBeatsWorkspace />
+
         {isEmpty ? (
           <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-16 text-center">
             <Music size={28} className="text-white/40 mx-auto mb-3" />
@@ -220,13 +243,18 @@ export default function BuyerMePage() {
                           {fmtDate(b.created_at)} · {fmtMoney(b.amount_usd)}
                         </p>
                       </div>
+                      {b.access_revoked && (
+                        <span className="shrink-0 text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">
+                          Access revoked
+                        </span>
+                      )}
                       {b.download_url && (
                         <a
                           href={b.download_url}
                           className="flex items-center gap-1.5 px-3 py-2 rounded-md text-[10px] font-mono uppercase tracking-wider bg-white text-black hover:bg-white/90 transition-colors"
                         >
-                          <Download size={11} />
-                          Open
+                          <Play size={11} fill="currentColor" aria-hidden="true" />
+                          Open to listen
                         </a>
                       )}
                     </li>
@@ -246,16 +274,41 @@ export default function BuyerMePage() {
                     <li key={r.id} className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-medium text-white truncate">
-                            {r.items.map((i) => i.title).filter(Boolean).join(' · ')
-                              || `${r.items.length} track${r.items.length === 1 ? '' : 's'}`}
-                          </p>
+                          {r.access_revoked || r.items.length === 0 ? (
+                            <p className="text-[11px] font-medium text-white truncate">
+                              {r.items.map((i) => i.title).filter(Boolean).join(' · ')
+                                || `${r.items.length} track${r.items.length === 1 ? '' : 's'}`}
+                            </p>
+                          ) : (
+                            <ul className="space-y-1">
+                              {r.items.map((i, n) => {
+                                const itemTitle = i.title?.trim() || 'Untitled beat';
+                                const summary = purchasedItemSummary(i);
+                                return (
+                                  <li key={`${i.track_id}-${n}`} className="flex items-center gap-1.5 min-w-0">
+                                    <BuyerPlayButton
+                                      title={itemTitle}
+                                      playing={isPlayingTrack(i.track_id)}
+                                      onToggle={() => play(summary, r.items.map(purchasedItemSummary))}
+                                      className="size-7 shrink-0 rounded-md border border-white/10 hover:border-white/20 hover:bg-white/[0.06]"
+                                    />
+                                    <span className="text-[11px] font-medium text-white truncate">{itemTitle}</span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
                           <p className="text-[10px] font-mono text-white/40 mt-0.5">
                             {fmtDate(r.created_at)} · {fmtMoney(r.amount_usd)}
                             {r.items[0]?.license_type ? ` · ${r.items[0].license_type}` : ''}
                             {r.status ? ` · ${r.status}` : ''}
                           </p>
                         </div>
+                        {r.access_revoked && (
+                          <span className="shrink-0 text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">
+                            Access revoked
+                          </span>
+                        )}
                         {r.download_url && (
                           <a
                             href={r.download_url}
@@ -313,6 +366,7 @@ export default function BuyerMePage() {
 
 function SessionLibrary() {
   const queryClient = useQueryClient();
+  const { isPlayingTrack, play } = useBuyerPlayback(ACCOUNT_IDENTITY);
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
   const { data, isLoading } = useQuery({
@@ -341,7 +395,7 @@ function SessionLibrary() {
       if (!res.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
       return j.playlist as BuyerLibraryPlaylist;
     },
-    onSuccess: () => { setNewPlaylistName(''); toast.success('Playlist created'); refresh(); },
+    onSuccess: () => { setNewPlaylistName(''); toast.success('Project created'); refresh(); },
     onError: (e: Error) => toast.error('Could not create', e.message),
   });
 
@@ -357,8 +411,24 @@ function SessionLibrary() {
         throw new Error(j.error ?? `HTTP ${res.status}`);
       }
     },
-    onSuccess: () => { toast.success('Playlist deleted'); refresh(); },
+    onSuccess: () => { toast.success('Project deleted'); refresh(); },
     onError: (e: Error) => toast.error('Could not delete', e.message),
+  });
+
+  const removeTrackMut = useMutation({
+    mutationFn: async ({ playlist_id, track_id }: { playlist_id: string; track_id: string }) => {
+      const res = await fetch('/api/store/me?session=1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove_from_playlist', playlist_id, track_id }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error ?? `HTTP ${res.status}`);
+      }
+    },
+    onSuccess: () => refresh(),
+    onError: (e: Error) => toast.error('Could not remove', e.message),
   });
 
   if (isLoading) {
@@ -390,6 +460,8 @@ function SessionLibrary() {
                 <BuyerLibraryTile
                   track={r.track}
                   subline={new Date(r.played_at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+                  playing={r.track ? isPlayingTrack(r.track.id) : false}
+                  onPlay={r.track ? () => play(r.track!, recentHistory.map((h) => h.track)) : undefined}
                 />
               </li>
             ))}
@@ -408,7 +480,11 @@ function SessionLibrary() {
           <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
             {data.favorites.map((f) => (
               <li key={f.track_id}>
-                <BuyerLibraryTile track={f.track} />
+                <BuyerLibraryTile
+                  track={f.track}
+                  playing={f.track ? isPlayingTrack(f.track.id) : false}
+                  onPlay={f.track ? () => play(f.track!, data.favorites.map((x) => x.track)) : undefined}
+                />
               </li>
             ))}
           </ul>
@@ -418,14 +494,14 @@ function SessionLibrary() {
       <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4">
         <p className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.25em] text-white/80 mb-3">
           <ListMusic size={11} />
-          My playlists ({data.playlists.length})
+          Projects ({data.playlists.length})
         </p>
         <div className="flex items-center gap-2 mb-3">
           <input
             type="text"
             value={newPlaylistName}
             onChange={(e) => setNewPlaylistName(e.target.value)}
-            placeholder="New playlist name"
+            placeholder="New project name"
             maxLength={80}
             onKeyDown={(e) => { if (e.key === 'Enter' && newPlaylistName.trim()) createMut.mutate(newPlaylistName.trim()); }}
             className="flex-1 bg-[#090907] border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
@@ -441,28 +517,68 @@ function SessionLibrary() {
           </button>
         </div>
         {data.playlists.length === 0 ? (
-          <p className="text-[11px] text-white/40">Build your own mixtapes from the producer&apos;s catalogue.</p>
+          <p className="text-[11px] text-white/40">
+            Create one here, or use the project button on any beat&apos;s page to add it.
+          </p>
         ) : (
           <ul className="space-y-1.5">
             {data.playlists.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/10">
-                <ListMusic size={12} className="text-white/40" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-medium text-white truncate">{p.name}</p>
-                  <p className="text-[10px] font-mono text-white/40">
-                    {p.track_ids.length} tracks · {buyerTrackTitles(p.tracks)} · updated {new Date(p.updated_at).toLocaleDateString()}
-                  </p>
+              <li key={p.id} className="px-3 py-2 rounded-lg bg-white/[0.03] border border-white/10">
+                <div className="flex items-center gap-3">
+                  <ListMusic size={12} className="text-white/40" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[11px] font-medium text-white truncate">{p.name}</p>
+                    <p className="text-[10px] font-mono text-white/40">
+                      {p.track_ids.length} tracks · {buyerTrackTitles(p.tracks)} · updated {new Date(p.updated_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await confirmToast(
+                        `Delete "${p.name}"?`,
+                        'The project is removed from your account on every device.',
+                        { confirmLabel: 'Delete', danger: true },
+                      );
+                      if (ok) deleteMut.mutate(p.id);
+                    }}
+                    aria-label={`Delete project ${p.name}`}
+                    title="Delete"
+                    className="w-7 h-7 rounded-md border border-white/10 flex items-center justify-center text-white/40 hover:text-red-400 hover:border-red-900/40 transition-colors"
+                  >
+                    <Trash2 size={11} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm(`Delete playlist "${p.name}"?`)) deleteMut.mutate(p.id);
-                  }}
-                  title="Delete"
-                  className="w-7 h-7 rounded-md border border-white/10 flex items-center justify-center text-white/40 hover:text-red-400 hover:border-red-900/40 transition-colors"
-                >
-                  <Trash2 size={11} />
-                </button>
+                {p.tracks.length > 0 && (
+                  <ul className="mt-2 space-y-1 pl-2">
+                    {p.tracks.map((t) => (
+                      <li key={t.id} className="flex items-center gap-2">
+                        <BuyerPlayButton
+                          title={t.title?.trim() || 'Untitled beat'}
+                          playing={isPlayingTrack(t.id)}
+                          onToggle={() => play(t, p.tracks)}
+                          className="size-6 shrink-0 rounded-md text-white/60 hover:text-white hover:bg-white/[0.06]"
+                        />
+                        <Link
+                          href={`/store/${t.id}`}
+                          className="flex-1 min-w-0 truncate text-[10px] text-white/60 hover:text-white transition-colors"
+                        >
+                          {t.title?.trim() || 'Untitled beat'}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => removeTrackMut.mutate({ playlist_id: p.id, track_id: t.id })}
+                          disabled={removeTrackMut.isPending}
+                          aria-label={`Remove ${t.title?.trim() || 'beat'} from ${p.name}`}
+                          title="Remove from project"
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.06] transition-colors disabled:opacity-40"
+                        >
+                          <X size={11} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

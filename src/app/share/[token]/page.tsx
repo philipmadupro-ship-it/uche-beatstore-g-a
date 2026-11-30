@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Download, Volume2, VolumeX, Music, Lock, Loader2, Shield } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Download, Music, Lock, Loader2, Shield } from 'lucide-react';
 import { Track } from '@/lib/types';
 // Type-only import — runtime import is deferred to the load effect so
 // the ~150 KB WaveSurfer bundle doesn't ship in this page's initial JS.
@@ -16,7 +16,13 @@ import { ProducerShareVariant } from '@/components/share/variants/ProducerShareV
 import { RapperShareVariant } from '@/components/share/variants/RapperShareVariant';
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
+import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
+import { downloadFilename } from '@/lib/share/download-filename';
+import { toast } from '@/hooks/useToast';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useVolumeState } from '@/hooks/useVolumeState';
+import { VolumeControl } from '@/components/player/VolumeControl';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 import type { PublicArtworkTheme } from '@/lib/artwork/public-theme';
@@ -31,6 +37,8 @@ interface LegacyShareShape {
   lease_price_usd?: number | null;
   exclusive_price_usd?: number | null;
   discount_percent?: number | null;
+  /** Full track (default) or the 75 s preview only (mig 121). */
+  full_playback?: boolean | null;
 }
 
 interface LegacyCreatorShape {
@@ -90,6 +98,9 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   usePreviewPrefetch(tracks);
   const [shareTitle, setShareTitle] = useState('');
   const [allowDownloads, setAllowDownloads] = useState(true);
+  const [fullPlayback, setFullPlayback] = useState(true);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requiresPassword, setRequiresPassword] = useState(false);
@@ -105,8 +116,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [ready, setReady] = useState(false);
-  const [volume, setVolume] = useState(0.8);
-  const [muted, setMuted] = useState(false);
+  // What the audio element is actually doing (its own events), not what was asked.
+  const [enginePlaying, setEnginePlaying] = useState(false);
+  const { volume, muted, output: outputVol, silent, setVolume, toggleMute } = useVolumeState();
+  // Read by WaveSurfer's 'ready' handler, which is bound once per track and
+  // would otherwise apply the level from when the track started loading.
+  const outputVolRef = useRef(outputVol);
+  useEffect(() => { outputVolRef.current = outputVol; }, [outputVol]);
   // When WaveSurfer can't decode (no peaks + a CORS/decode hiccup on an
   // externally-opened link), the waveform dies — but the artist must still
   // hear the beat. This flag flips playback to a plain <audio> fallback.
@@ -117,6 +133,8 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   const fallbackAudioRef = useRef<HTMLAudioElement>(null);
   const tracksRef = useRef<Track[]>([]);
   const activeIndexRef = useRef(0);
+  // A click on an idle row's waveform: the fraction waits for the new track to load.
+  const pendingSeekRef = useRef<{ trackId: string; fraction: number } | null>(null);
 
   const activeTrack = tracks[activeIndex] ?? null;
 
@@ -147,6 +165,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
       setCreator(data.creator || null);
       setArtworkTheme(data.artworkTheme ?? null);
       setAllowDownloads(data.share?.allow_downloads !== false);
+      setFullPlayback(data.share?.full_playback !== false);
       setRequiresPassword(false);
     } catch {
       setError('Error loading shared tracks.');
@@ -209,7 +228,8 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
       const w = WaveSurferLib.create({
         container: waveRef.current,
-        waveColor: 'rgba(255,255,255,0.1)',
+        // Opaque: the played layer is filled source-in and keeps the bars' alpha.
+        waveColor: '#2A2A28',
         progressColor: '#FFFFFF',
         cursorColor: 'rgba(255,255,255,0.8)',
         barWidth: 3,
@@ -219,6 +239,14 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         normalize: true,
       });
       ws.current = w;
+      // Engine truth for the vinyl and the transport bar.
+      const media = (w as unknown as { getMediaElement?: () => HTMLMediaElement }).getMediaElement?.();
+      if (media) {
+        const on = () => { if (!cancelled) setEnginePlaying(true); };
+        const off = () => { if (!cancelled) setEnginePlaying(false); };
+        media.addEventListener('playing', on);
+        for (const ev of ['pause', 'ended', 'waiting', 'stalled', 'emptied', 'error']) media.addEventListener(ev, off);
+      }
 
       // Decode failure (no peaks + CORS/network on an external open) → flip
       // to the plain-audio fallback so the artist still hears the beat.
@@ -232,7 +260,12 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         if (cancelled) return;
         setDuration(w.getDuration() || 0);
         setReady(true);
-        w.setVolume(muted ? 0 : volume);
+        w.setVolume(outputVolRef.current);
+        const pending = pendingSeekRef.current;
+        if (pending && pending.trackId === activeTrack.id) {
+          pendingSeekRef.current = null;
+          w.seekTo(pending.fraction);
+        }
       });
       w.on('audioprocess', (t: number) => {
         if (!cancelled) setCurrentTime(t);
@@ -253,6 +286,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
     return () => {
       cancelled = true;
+      setEnginePlaying(false);
       try { ws.current?.destroy(); } catch {}
       ws.current = null;
     };
@@ -266,7 +300,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
     else ws.current.pause();
   }, [isPlaying, ready]);
 
-  useEffect(() => { ws.current?.setVolume(muted ? 0 : volume); }, [volume, muted]);
+  useEffect(() => { ws.current?.setVolume(outputVol); }, [outputVol]);
 
   // ── Plain-audio fallback (WaveSurfer decode failed) ─────────────────────
   // Drive the hidden <audio> from the same isPlaying / volume / track state so
@@ -276,10 +310,10 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
     if (!a || !wsFailed) return;
     const want = cdnAudioSrc(activeTrack?.audio_url);
     if (want && a.getAttribute('src') !== want) { a.src = want; a.load(); }
-    a.volume = muted ? 0 : volume;
+    a.volume = outputVol;
     if (isPlaying) a.play().catch(() => {});
     else a.pause();
-  }, [wsFailed, isPlaying, volume, muted, activeTrack?.audio_url]);
+  }, [wsFailed, isPlaying, outputVol, activeTrack?.audio_url]);
 
   const togglePlay = () => setIsPlaying((p) => !p);
   const prevTrack = () => { if (activeIndex > 0) { setActiveIndex(activeIndex - 1); setIsPlaying(true); } };
@@ -289,15 +323,14 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
     setActiveIndex(i);
     setIsPlaying(true);
   };
-  const downloadTrack = async (track: Track) => {
-    // Route through /api/share/[token]/download — the endpoint grants
-    // either via share.allow_downloads (free) or via a matching
-    // license_purchases row keyed by purchaseSessionId (paid).
+  const downloadTrack = async (track: { id: string; title: string }) => {
+    // Route through /api/share/[token]/download: the endpoint grants either
+    // via share.allow_downloads (free) or via a matching license_purchases row
+    // keyed by purchaseSessionId (paid). The password goes as a header.
     const url = new URL(`/api/share/${token}/download`, window.location.origin);
     url.searchParams.set('track_id', track.id);
     if (purchaseSessionId) url.searchParams.set('session_id', purchaseSessionId);
-    const ext = (track.audio_url.match(/\.(mp3|wav|flac|aiff|aif|m4a|ogg)(?:\?|$)/i)?.[1] || 'mp3').toLowerCase();
-    const filename = `${track.title || 'track'}.${ext}`;
+    setDownloadingId(track.id);
     try {
       const response = await fetch(url.toString(), {
         headers: password ? { 'x-share-password': password } : {},
@@ -309,13 +342,18 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
       const objectUrl = URL.createObjectURL(await response.blob());
       const a = document.createElement('a');
       a.href = objectUrl;
-      a.download = filename;
+      // Named by the server from the master; audio_url is a signed stream URL
+      // with no extension, so guessing from it saved every WAV as .mp3.
+      a.download = downloadFilename(response.headers.get('content-disposition'), track.title);
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(objectUrl);
     } catch (downloadError) {
-      setError(downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+      // Not setError: `error` replaces the whole page.
+      toast.error('Download failed', downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+    } finally {
+      setDownloadingId(null);
     }
   };
   const fmt = (s: number) => {
@@ -410,16 +448,97 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
       )
     : null;
 
+  // One zip of the whole share. Without a password it is a plain navigation, so
+  // the browser streams the archive straight to disk; a locked share has to send
+  // the password header, which means fetching it (and holding it) in the page.
+  const downloadAll = async () => {
+    const url = `/api/share/${params.token}/download-all`;
+    const pw = password;
+    if (!pw) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    setDownloadingAll(true);
+    try {
+      const response = await fetch(url, { headers: { 'x-share-password': pw } });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || 'Download unavailable');
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = downloadFilename(response.headers.get('content-disposition'), 'share');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(objectUrl);
+    } catch (downloadError) {
+      toast.error('Download failed', downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
+
+  // Download on each track's own row, and the playhead / seek the row waveforms borrow.
+  const rowDownload = share
+    ? { allowed: allowDownloads, onDownload: downloadTrack, downloadingId }
+    : undefined;
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: password || null, trackIds: tracks.map((t) => t.id) }
+    : null;
+
+  const transportValue: ShareTransport = {
+    track: activeTrack,
+    index: activeIndex,
+    count: tracks.length,
+    currentTime,
+    duration,
+    playing: enginePlaying,
+    buffering: isPlaying && !enginePlaying,
+    toggle: togglePlay,
+    prev: prevTrack,
+    next: nextTrack,
+    seekToFraction: (fraction: number) => {
+      const f = Math.max(0, Math.min(1, fraction));
+      if (ws.current && duration > 0) ws.current.seekTo(f);
+      else if (fallbackAudioRef.current && duration > 0) fallbackAudioRef.current.currentTime = f * duration;
+    },
+    playAt: (trackId: string, fraction: number) => {
+      const idx = tracks.findIndex((x) => x.id === trackId);
+      if (idx < 0) return;
+      const f = Math.max(0, Math.min(1, fraction));
+      if (idx === activeIndex) {
+        if (ws.current && duration > 0) ws.current.seekTo(f);
+        setIsPlaying(true);
+        return;
+      }
+      pendingSeekRef.current = { trackId, fraction: f };
+      setActiveIndex(idx);
+      setIsPlaying(true);
+    },
+  };
+
+  // What the header shows of the producer's options; the downloads themselves
+  // are on each row and the server's gate still decides.
+  const shareOptions = { allowDownloads, fullPlayback, collaboration: null };
+
   if (share?.recipient_kind === 'client') {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
-        <div ref={waveRef} className="hidden" />
         <FallbackAudio
           refEl={fallbackAudioRef}
           active={wsFailed}
           onTime={(t, d) => { setCurrentTime(t); if (d && !duration) setDuration(d); }}
           onMeta={(d) => setDuration(d)}
+          onPlayingChange={setEnginePlaying}
           onEnd={() => {
             setIsPlaying(false);
             const next = activeIndexRef.current + 1;
@@ -428,6 +547,10 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         />
         <ClientShareVariant
           project={projectMock}
+          options={shareOptions}
+          rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
           tracks={tracks}
           creator={creator}
           licenses={[]}
@@ -452,20 +575,20 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             }
           }}
         />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'producer') {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
-        <div ref={waveRef} className="hidden" />
         <FallbackAudio
           refEl={fallbackAudioRef}
           active={wsFailed}
           onTime={(t, d) => { setCurrentTime(t); if (d && !duration) setDuration(d); }}
           onMeta={(d) => setDuration(d)}
+          onPlayingChange={setEnginePlaying}
           onEnd={() => {
             setIsPlaying(false);
             const next = activeIndexRef.current + 1;
@@ -474,6 +597,11 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         />
         <ProducerShareVariant
           project={projectMock}
+          options={shareOptions}
+          waveRef={waveRef}
+          rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
           tracks={tracks}
           creator={creator}
           playingId={activeTrack?.id ?? null}
@@ -483,20 +611,20 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'rapper') {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
-        <div ref={waveRef} className="hidden" />
         <FallbackAudio
           refEl={fallbackAudioRef}
           active={wsFailed}
           onTime={(t, d) => { setCurrentTime(t); if (d && !duration) setDuration(d); }}
           onMeta={(d) => setDuration(d)}
+          onPlayingChange={setEnginePlaying}
           onEnd={() => {
             setIsPlaying(false);
             const next = activeIndexRef.current + 1;
@@ -505,6 +633,11 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         />
         <RapperShareVariant
           project={projectMock}
+          options={shareOptions}
+          waveRef={waveRef}
+          rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
           tracks={tracks}
           creator={creator}
           playingId={activeTrack?.id ?? null}
@@ -514,20 +647,20 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'friend') {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
-        <div ref={waveRef} className="hidden" />
         <FallbackAudio
           refEl={fallbackAudioRef}
           active={wsFailed}
           onTime={(t, d) => { setCurrentTime(t); if (d && !duration) setDuration(d); }}
           onMeta={(d) => setDuration(d)}
+          onPlayingChange={setEnginePlaying}
           onEnd={() => {
             setIsPlaying(false);
             const next = activeIndexRef.current + 1;
@@ -536,6 +669,11 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
         />
         <FriendShareVariant
           project={projectMock}
+          options={shareOptions}
+          waveRef={waveRef}
+          rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
           tracks={tracks}
           creator={creator}
           playingId={activeTrack?.id ?? null}
@@ -545,7 +683,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
@@ -656,28 +794,24 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
             {/* Controls */}
             <div className="flex items-center gap-3">
-              <button onClick={prevTrack} disabled={activeIndex === 0}
+              <button aria-label="Previous track" onClick={prevTrack} disabled={activeIndex === 0}
                 className="w-8 h-8 flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-colors shrink-0">
                 <SkipBack size={16} fill="currentColor" />
               </button>
-              <button onClick={togglePlay}
+              <button aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay}
                 className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center shrink-0">
                 {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
               </button>
-              <button onClick={nextTrack} disabled={activeIndex === tracks.length - 1}
+              <button aria-label="Next track" onClick={nextTrack} disabled={activeIndex === tracks.length - 1}
                 className="w-8 h-8 flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-colors shrink-0">
                 <SkipForward size={16} fill="currentColor" />
               </button>
 
-              <div className="flex items-center gap-2 ml-1 sm:ml-3 shrink-0">
-                <button onClick={() => setMuted(!muted)} className="text-white/40 hover:text-white transition-colors" aria-label={muted ? 'Unmute' : 'Mute'}>
-                  {muted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                </button>
-                <input type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume}
-                  onChange={(e) => { setMuted(false); setVolume(parseFloat(e.target.value)); }}
-                  aria-label="Volume"
-                  className="hidden sm:block w-20 cursor-pointer" />
-              </div>
+              <VolumeControl
+                volume={volume} muted={muted} silent={silent}
+                onVolumeChange={setVolume} onToggleMute={toggleMute}
+                className="ml-1 sm:ml-3 shrink-0"
+              />
 
               <div className="flex-1" />
 
@@ -733,7 +867,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
                     <span className="text-[11px] font-mono text-white/40 tabular-nums">{fmt(track.duration_seconds)}</span>
                   )}
                   {allowDownloads && (
-                    <button onClick={(e) => { e.stopPropagation(); downloadTrack(track); }}
+                    <button aria-label={`Download ${track.title}`} onClick={(e) => { e.stopPropagation(); downloadTrack(track); }}
                       className="p-2 text-white/40 hover:text-white transition-colors opacity-0 group-hover:opacity-100">
                       <Download size={12} />
                     </button>
@@ -848,13 +982,14 @@ function LicenseInfoSection({ creator }: { creator: LegacyCreatorShape }) {
  * only the mounted variant binds the ref. Silent until `active` is true.
  */
 function FallbackAudio({
-  refEl, active, onTime, onMeta, onEnd,
+  refEl, active, onTime, onMeta, onEnd, onPlayingChange,
 }: {
   refEl: React.RefObject<HTMLAudioElement | null>;
   active: boolean;
   onTime: (currentTime: number, duration: number) => void;
   onMeta: (duration: number) => void;
   onEnd: () => void;
+  onPlayingChange?: (playing: boolean) => void;
 }) {
   return (
     <audio
@@ -867,7 +1002,11 @@ function FallbackAudio({
         onTime(a.currentTime, isFinite(a.duration) ? a.duration : 0);
       }}
       onLoadedMetadata={(e) => { if (active) onMeta(e.currentTarget.duration || 0); }}
-      onEnded={() => { if (active) onEnd(); }}
+      onEnded={() => { if (active) { onEnd(); onPlayingChange?.(false); } }}
+      onPlaying={() => { if (active) onPlayingChange?.(true); }}
+      onPause={() => { if (active) onPlayingChange?.(false); }}
+      onWaiting={() => { if (active) onPlayingChange?.(false); }}
+      onStalled={() => { if (active) onPlayingChange?.(false); }}
     />
   );
 }

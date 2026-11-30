@@ -19,6 +19,7 @@ import type { Track } from '@/lib/types';
 import { StoreListView } from '@/components/store/StoreListView';
 import BandcampRemixCard from '@/components/store/BandcampRemixCard';
 import { RecommendationsStrip } from '@/components/store/RecommendationsStrip';
+import { ReleasesStrip } from '@/components/store/ReleasesStrip';
 import { useWishlist } from '@/hooks/useWishlist';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
 import { filterAndSortTracks, type StoreTrack as StoreTrackFilter } from '@/lib/store/filters';
@@ -31,10 +32,11 @@ import {
 import {
   type StoreTrack, type CreatorProfile, type FeaturedPlaylist, type PlaylistTrackItem,
   type TypeFilter, type ViewMode, type LicenseTier,
-  TYPE_FILTERS, FONT_FAMILY_MAP,
+  TYPE_FILTERS,
 } from '@/components/store/types';
+import { appearanceStyle } from '@/lib/store/typography';
 import { sanitizeUrl } from '@/components/store/helpers';
-import { normalizeThemeColor } from '@/lib/theme/colors';
+import { parseCustomization, resolveCustomization } from '@/lib/store/customization';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';
@@ -43,24 +45,22 @@ import { FreeDownloadModal } from '@/components/store/FreeDownloadModal';
 import { StoreContactForm } from '@/components/store/StoreContactForm';
 import { ArtistBioBlock } from '@/components/store/ArtistBioBlock';
 import {
-  isFullyHidden, isPinnedSection, normalizeLayout, resolveSection, visibilityClasses,
+  isFullyHidden, isPinnedSection, resolveSection, visibilityClasses,
   type SectionSettings, type StoreSectionKind,
 } from '@/lib/store-editor/layout';
 import { sectionFrame } from '@/lib/store-editor/section-frame';
-import { SectionRenderer } from '@/components/store-editor/SectionRenderer';
-
-/** Section kinds whose markup the layout feature owns (see SectionRenderer). */
-const LAYOUT_RENDERED_KINDS = new Set<string>(['text', 'image', 'video', 'links', 'canvas']);
+import { hasLiveContent, isContentSection, renderBreakpointFor } from '@/lib/store-editor/content-sections';
+import { SectionRenderer, type StorefrontData } from '@/components/store-editor/SectionRenderer';
 import { useStoreBreakpoint } from '@/hooks/useStoreBreakpoint';
 import { FeaturedPlaylistsStrip } from '@/components/store/FeaturedPlaylistsStrip';
 import {
   StoreSidebar, BeatCardSkeleton, BeatListRowSkeleton,
 } from '@/components/store/StoreSidebar';
 import { DropCountdown } from '@/components/store/DropCountdown';
-import { logPlay } from '@/lib/buyer-session';
 import { BeatCard } from '@/components/store/BeatCard';
 import { RowCallbackCache } from '@/lib/ui/stable-row-callbacks';
 import { canLoadMore, isCurrentRequest, mergeLoadedPage } from '@/lib/store/load-more';
+import { BPM_SENTINEL, PRICE_SENTINEL, rangeQueryParams } from '@/lib/store/range-query';
 import { BeatPreviewDrawer } from '@/components/store/BeatPreviewDrawer';
 import { trackStoreEvent } from '@/lib/store/track-event';
 
@@ -88,6 +88,8 @@ function money(value: number | null | undefined) {
 }
 
 const STORE_PAGE_SIZE = 80;
+/** Slider settle time before the range reaches /api/store. */
+const RANGE_QUERY_DEBOUNCE_MS = 250;
 const STORE_RECENT_SEARCHES_KEY = 'antigravity-store-recent-searches';
 
 type StorePageInfo = {
@@ -315,10 +317,10 @@ function StorePage() {
   const [durationBucket, setDurationBucket] = useState<'' | 'short' | 'medium' | 'long'>('');
   const [priceMin, setPriceMin] = useState(0);
   const [priceMax, setPriceMax] = useState(99999);
-  const [sortBy, setSortBy] = useState<'newest' | 'popular' | 'bpm-asc' | 'bpm-desc' | 'price-asc' | 'price-desc' | 'title'>('newest');
+  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'popular' | 'bpm-asc' | 'bpm-desc' | 'price-asc' | 'price-desc' | 'title'>('featured');
   const wishlist = useWishlist();
-  // `useWishlist` builds a fresh Set every render, so the ids are flattened to
-  // a sorted, stable array before anything depends on their identity.
+  // Flattened to a sorted string so the server query key does not change when
+  // the same ids are saved in a different order.
   const wishlistKey = [...wishlist.ids].sort().join(',');
   const wishlistIds = useMemo(
     () => (wishlistKey === '' ? [] : wishlistKey.split(',')),
@@ -358,6 +360,29 @@ function StorePage() {
     } catch { /* private mode */ }
   }, []);
 
+  const facetsQuery = useQuery({
+    queryKey: ['store-facets'],
+    queryFn: async () => {
+      const res = await fetch('/api/store/facets');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()) as StoreFacets;
+    },
+  });
+  // The range sliders drive the server query only once they settle. The
+  // client pass below still reads the live values, so the list responds
+  // immediately; this only stops a drag sending a request per tick.
+  const [debouncedRanges, setDebouncedRanges] = useState({ bpmMin, bpmMax, priceMin, priceMax });
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedRanges((prev) => (
+        prev.bpmMin === bpmMin && prev.bpmMax === bpmMax && prev.priceMin === priceMin && prev.priceMax === priceMax
+          ? prev
+          : { bpmMin, bpmMax, priceMin, priceMax }
+      ));
+    }, RANGE_QUERY_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [bpmMin, bpmMax, priceMin, priceMax]);
+
   const serverStoreQuery = useMemo(() => {
     const params = new URLSearchParams({ limit: String(STORE_PAGE_SIZE) });
     const q = debouncedSearch.trim();
@@ -370,7 +395,7 @@ function StorePage() {
     if (durationBucket) params.set('duration', durationBucket);
     if (freeOnly) params.set('free', '1');
     if (newThisWeek) params.set('new', '1');
-    if (sortBy !== 'newest') params.set('sort', sortBy);
+    if (sortBy !== 'featured') params.set('sort', sortBy);
 
     // BPM, price and favourites now go to the server too. They used to be
     // applied only below, over `tracks` — the pages fetched so far — so on a
@@ -383,18 +408,23 @@ function StorePage() {
     // which is exactly when the filter should not be sent. Resolving them
     // against the catalogue's real range happens further down, and depends on
     // the very fetch this query drives.
-    if (bpmMin !== 0) params.set('bpmMin', String(bpmMin));
-    if (bpmMax !== 999) params.set('bpmMax', String(bpmMax));
-    if (priceMin !== 0) params.set('priceMin', String(priceMin));
-    if (priceMax !== 99999) params.set('priceMax', String(priceMax));
+    //
+    // Debounced, and edge values omitted (lib/store/range-query): a slider
+    // drag used to send one catalogue request per tick, and initialising the
+    // sliders to the catalogue range re-fetched the catalogue on every visit.
+    for (const [k, v] of Object.entries(rangeQueryParams(debouncedRanges, {
+      bpm: facetsQuery.data?.bpmRange,
+      price: facetsQuery.data?.priceRange,
+    }))) params.set(k, v!);
     // An empty wishlist still sends `ids=`, because "only my favourites" with
     // none saved matches nothing — not everything.
     if (favoritesOnly) params.set('ids', wishlistIds.join(','));
 
     return params.toString();
   }, [
-    bpmMax,
-    bpmMin,
+    debouncedRanges,
+    facetsQuery.data?.bpmRange,
+    facetsQuery.data?.priceRange,
     debouncedSearch,
     durationBucket,
     favoritesOnly,
@@ -403,8 +433,6 @@ function StorePage() {
     keyFilter,
     moodFilter,
     newThisWeek,
-    priceMax,
-    priceMin,
     scaleFilter,
     sortBy,
     typeFilter,
@@ -430,14 +458,6 @@ function StorePage() {
         featuredProjects: (data.featuredProjects as FeaturedPlaylist[]) ?? [],
         pageInfo: (data.pageInfo ?? { hasMore: false, nextCursor: null }) as StorePageInfo,
       };
-    },
-  });
-  const facetsQuery = useQuery({
-    queryKey: ['store-facets'],
-    queryFn: async () => {
-      const res = await fetch('/api/store/facets');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return (await res.json()) as StoreFacets;
     },
   });
   const creator = storeQuery.data?.creator ?? null;
@@ -677,15 +697,12 @@ function StorePage() {
     return { min: Math.min(...bpms), max: Math.max(...bpms) };
   }, [facetsQuery.data?.bpmRange, tracks]);
 
-  // Initialize BPM sliders when tracks first load
-  useEffect(() => {
-    if (tracks.length > 0 && bpmMin === 0 && bpmMax === 999) {
-      setBpmMin(bpmRange.min);
-      setBpmMax(bpmRange.max);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks.length]);
 
+  // The sliders stay at their sentinels until the buyer moves them, and the
+  // sentinel always resolves against the CURRENT range. They used to be
+  // initialised to whatever range was known when the first page landed; if
+  // /api/store/facets arrived after it, that was the first page's range, and
+  // on a catalogue over one page it became a real filter hiding the rest.
   const effectiveBpmMin = bpmMin === 0 ? bpmRange.min : bpmMin;
   const effectiveBpmMax = bpmMax === 999 ? bpmRange.max : bpmMax;
 
@@ -706,13 +723,6 @@ function StorePage() {
     return { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) };
   }, [facetsQuery.data?.priceRange, tracks, creator?.license_lease_price_usd]);
 
-  useEffect(() => {
-    if (tracks.length > 0 && priceMin === 0 && priceMax === 99999) {
-      setPriceMin(priceRange.min);
-      setPriceMax(priceRange.max);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks.length]);
 
   const effectivePriceMin = priceMin === 0 ? priceRange.min : priceMin;
   const effectivePriceMax = priceMax === 99999 ? priceRange.max : priceMax;
@@ -753,10 +763,10 @@ function StorePage() {
     setMoodFilter('');
     setKeyFilter('');
     setScaleFilter('');
-    setBpmMin(bpmRange.min);
-    setBpmMax(bpmRange.max);
-    setPriceMin(priceRange.min);
-    setPriceMax(priceRange.max);
+    setBpmMin(BPM_SENTINEL.min);
+    setBpmMax(BPM_SENTINEL.max);
+    setPriceMin(PRICE_SENTINEL.min);
+    setPriceMax(PRICE_SENTINEL.max);
     setFreeOnly(false);
     setFavoritesOnly(false);
     setNewThisWeek(false);
@@ -938,9 +948,9 @@ function StorePage() {
         source: viewMode === 'grid' ? 'store-grid' : 'store-list',
       }),
     }).catch(() => undefined);
-    // If the buyer has a magic-link token on this device, also log to
-    // their personal listening history (mig 060). No-op when anonymous.
-    void logPlay(t.id);
+    // The buyer's listening history (mig 060) is written by
+    // trackStoreEvent('preview_play') above. Calling logPlay here as well
+    // wrote every play from the grid/list twice.
   };
 
   const priceFor = (t: StoreTrack, type: 'lease' | 'exclusive'): number | null => {
@@ -1071,15 +1081,21 @@ function StorePage() {
     }
   }
 
-  const accentColor = normalizeThemeColor(creator?.accent_color);
   /**
    * The producer's storefront layout.
    *
-   * `normalizeLayout` turns a missing, older or malformed document into the
+   * `parseCustomization` (normalizeLayout) turns a missing, older or malformed document into the
    * default layout, which is this page's original section order — so a
    * storefront that has never been arranged renders exactly as it always has.
    */
-  const storeLayout = normalizeLayout(creator?.store_layout);
+  // Memoised on the stored document: normalising builds new section objects,
+  // and the page re-renders on every player progress tick.
+  const storedLayout = creator?.store_layout;
+  // One parse + one resolver (`lib/store/customization.ts`) for layout, colours
+  // and type; the producer page and the editor previews resolve through the same code.
+  const customization = useMemo(() => parseCustomization({ profile: creator, layout: storedLayout }), [creator, storedLayout]);
+  const storeLayout = customization.layout;
+  const resolved = useMemo(() => resolveCustomization(customization), [customization]);
   /**
    * The viewer's device, for the one thing CSS cannot express: the hero's
    * particle-vs-plain title picks a different COMPONENT, and hiding one with
@@ -1087,8 +1103,26 @@ function StorePage() {
    * Visibility stays CSS-driven so the cached HTML serves every device.
    */
   const viewerBreakpoint = useStoreBreakpoint();
-  const textColor = creator?.text_color_primary || '#FFFFFF';
-  const fontFamily = FONT_FAMILY_MAP[creator?.font_style ?? 'default'] ?? FONT_FAMILY_MAP.default;
+  // Profile colours, overridden by any theme colour the producer changed in
+  // Design (`lib/store/appearance.ts`), spread on the root as the same style
+  // object the Store Editor's previews use.
+  const appearance = resolved.appearance;
+  const accentColor = appearance.accent;
+  const themeStyle = useMemo(() => appearanceStyle(appearance), [appearance]);
+  /**
+   * What the producer-authored sections (text / image / video / links /
+   * canvas) draw with. They go through the builder's own `SectionRenderer`,
+   * so the canvas the producer arranged is literally the code buyers get;
+   * the theme defers to the profile's accent and text colour wherever Design
+   * left them at the default, so these sections match the page around them.
+   */
+  const sectionTheme = resolved.sectionTheme;
+  // Content sections read only the creator. Memoised so a player tick does
+  // not hand the renderer a new object.
+  const sectionData = useMemo<StorefrontData>(
+    () => ({ creator, tracks: [], playlists: [], projects: [], picks: [] }),
+    [creator],
+  );
 
   /**
    * Storefront sections, drawn in the order the producer arranged them.
@@ -1226,12 +1260,7 @@ function StorePage() {
     <ArtworkThemeProvider theme={artworkTheme}>
     <div
       className="store-ui min-h-screen bg-[#090907] pb-28"
-      style={{
-        '--store-accent': accentColor,
-        '--store-text': textColor,
-        fontFamily,
-        color: textColor,
-      } as React.CSSProperties}
+      style={themeStyle}
     >
       {/* ── Purchase return banner ─────────────────────────────── */}
       {bannerOpen && (
@@ -1268,29 +1297,28 @@ function StorePage() {
       {storeLayout.sections.map((section) => {
         if (isPinnedSection(section.kind)) return null;
         if (isFullyHidden(section)) return null;
-        const hidden = visibilityClasses(section);
-        // The producer's own blocks (text, image, video, links, free canvas)
-        // render through the SAME component the Store Editor canvas uses.
-        // They used to fall through to `default: return null` here, so a block
-        // added in the builder showed in the preview and never reached buyers.
-        // SectionRenderer paints its own frame, so the wrapper below skips it.
-        if (LAYOUT_RENDERED_KINDS.has(section.kind)) {
-          return (
-            <div key={section.id} className={hidden || undefined}>
-              <SectionRenderer
-                section={section}
-                breakpoint={viewerBreakpoint}
-                theme={storeLayout.theme}
-                data={{ creator, tracks: [], playlists: [], projects: [], picks: [] }}
-              />
-            </div>
-          );
+        let node: React.ReactNode;
+        if (isContentSection(section.kind)) {
+          // Resolved where the section is VISIBLE, not blindly at the viewer's
+          // breakpoint (which reads desktop until hydration): the renderer
+          // drops a section at a breakpoint it is hidden on, and the CSS
+          // wrapper below is what does the per-device hiding here.
+          // An empty one is skipped here too, so it leaves no empty wrapper.
+          const breakpoint = renderBreakpointFor(section, viewerBreakpoint);
+          node = breakpoint && hasLiveContent(section, creator) ? (
+            <SectionRenderer section={section} breakpoint={breakpoint} theme={sectionTheme} data={sectionData} live />
+          ) : null;
+        } else {
+          node = renderStoreSection(section.kind, resolveSection(section, viewerBreakpoint));
         }
-        const node = renderStoreSection(section.kind, resolveSection(section, viewerBreakpoint));
         if (!node) return null;
-        // Frame style from the Store Editor — base settings only, because this
-        // HTML is edge-cached for every device (see lib/store-editor/section-frame).
-        const frame = sectionFrame(resolveSection(section, 'desktop'));
+        const hidden = visibilityClasses(section);
+        // Frame style from the Store Editor, for built-in sections only —
+        // SectionRenderer paints its own for content sections. Base settings
+        // only: this HTML is edge-cached for every device (lib/store-editor/section-frame).
+        const frame = isContentSection(section.kind)
+          ? { active: false, overlay: 0, style: {} }
+          : sectionFrame(resolveSection(section, 'desktop'));
         if (!hidden && !frame.active) return <Fragment key={section.id}>{node}</Fragment>;
         return (
           <div key={section.id} className={hidden || undefined} style={frame.active ? frame.style : undefined}>
@@ -1301,6 +1329,9 @@ function StorePage() {
           </div>
         );
       })}
+
+      {/* Released music (LABEL-42): its own strip, drawn only when a release is listed. */}
+      <ReleasesStrip />
 
       {/* ── Toolbar — sticky glass header ──────────────────────── */}
       <div className="sticky top-0 z-30" style={{ backdropFilter: 'blur(24px)', background: 'rgba(10,9,7,0.88)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -1430,7 +1461,7 @@ function StorePage() {
           </div>
 
           {/* Sub-type filters */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden lg:flex items-center gap-1">
               {TYPE_FILTERS.map((f) => (
                 <button
                   key={f}

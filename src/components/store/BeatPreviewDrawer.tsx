@@ -6,7 +6,8 @@ import {
   ExternalLink, Music, ChevronRight, ShoppingBag, Play, Pause, X,
 } from 'lucide-react';
 import { LicenseSelector } from '@/components/store/LicenseSelector';
-import { SpectralWaveform } from '@/components/player/SpectralWaveform';
+import { BandScrubber } from '@/components/visuals/BandScrubber';
+import { AudioVisualizer } from '@/components/visuals/AudioVisualizer';
 import { AsciiCoverArt } from '@/components/player/AsciiCoverArt';
 import { useAudioReactivity } from '@/hooks/useAudioReactivity';
 import { bandsUrlFromPeaksUrl } from '@/lib/audio/sidecar-url';
@@ -57,6 +58,10 @@ export function BeatPreviewDrawer({
   const similar = useMemo(() => getSimilarTracks(track, allTracks, 5), [track, allTracks]);
 
   const dur = track.duration_seconds ?? 0;
+  // Buyers have no session, so the spectral analysis must not fall back to the
+  // session-gated /api/audio proxy (it 401'd every preview). This public,
+  // edge-cached route serves the same preview bytes.
+  const publicAnalysisUrl = `/api/store/preview/${encodeURIComponent(track.id)}`;
 
   // Same analysis the waveform consumes (module-cached per track, so this is a
   // cache hit rather than a second decode). Sampled at the playhead so the
@@ -67,6 +72,7 @@ export function BeatPreviewDrawer({
   } = useAudioReactivity(
     track.id, track.audio_url, progress, isCurrent,
     bandsUrlFromPeaksUrl(track.peaks_url),
+    publicAnalysisUrl,
   );
 
   const activeLicenses: LicenseTier[] = licenses.length > 0
@@ -212,9 +218,24 @@ export function BeatPreviewDrawer({
               sit before committing to a licence. Interaction is unchanged —
               seeking on the current track, starting playback on any other. */}
           <div className="px-5 pt-4 pb-3 border-b border-white/[0.05]">
-            <SpectralWaveform
+            {/* Compact line-drawn visual above the scrubber: live while this
+                beat plays, otherwise a static picture of its peaks. */}
+            <AudioVisualizer
+              mode="terrain"
+              compact
+              trackId={track.id}
+              peaksUrl={track.peaks_url}
+              progress={isCurrent ? progress : 0}
+              isPlaying={isCurrent && isPlaying}
+              background="#0D0D0A"
+              height={132}
+              label={track.title}
+              className="mb-3"
+            />
+            <BandScrubber
               trackId={track.id}
               audioUrl={track.audio_url}
+              publicAnalysisUrl={publicAnalysisUrl}
               peaksUrl={track.peaks_url}
               progress={isCurrent ? progress : 0}
               isPlaying={isCurrent && isPlaying}
@@ -223,7 +244,7 @@ export function BeatPreviewDrawer({
               label={track.title}
               durationSeconds={dur}
             />
-            {/* No time row here — SpectralWaveform renders its own
+            {/* No time row here — BandScrubber renders its own
                 elapsed/remaining pair. Keeping this one produced two stacked
                 rows showing the same elapsed value with different right-hand
                 figures (remaining vs total). */}

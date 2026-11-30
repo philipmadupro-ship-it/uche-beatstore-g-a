@@ -1,16 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppUrl } from '@/lib/env';
 import { Resend } from 'resend';
+import { trackHeldByAnotherBuyer, type OtherPurchase } from '@/lib/store/exclusive-claim';
+import { buildHeldPurchaseEmail } from '@/lib/store/held-purchase-email';
+import { refundAccessEffect } from '@/lib/store/refund-rule';
+import { disputeClosedEffect } from '@/lib/store/dispute-rule';
 import { getStripe } from '@/lib/stripe/server';
 import { createServiceClient } from '@/lib/auth/ownership';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
-import { DEFAULT_TEMPLATE_MD, fillTemplate } from '@/lib/contracts/license-template';
+import { buildLicenseContract, resolveContractTiers } from '@/lib/contracts/license-contract';
+import { TERMS_SNAPSHOT_VERSION } from '@/lib/contracts/license-terms-snapshot';
+import { alertContractTerms } from '@/lib/store/contract-alert';
+import { createHash } from 'node:crypto';
 import { renderContractPdf } from '@/lib/contracts/pdf';
 import { uploadContractPdf } from '@/lib/storage/upload';
 import { deliverFulfillmentEmail } from '@/lib/fulfillment/email-outbox';
 import { normalizeEmail, normalizeEmailOrNull } from '@/lib/contacts/email';
+import {
+  cleanEnv,
+  deliveryRecipient,
+  deliverySkipReason,
+  emailFailureHint,
+} from '@/lib/stripe/payments-config';
 import { linkBuyerToCrm } from '@/lib/contacts/link-buyer';
+import { formatUsd } from '@/lib/notifications/presentation';
 import {
   legacyLicenseFileTypes,
   normalizeLicenseFileTypes,
@@ -37,6 +51,9 @@ type WebhookCheckoutSession = {
   payment_intent?: string | null;
   metadata?: Record<string, string> | null;
 };
+function isMissingColumnError(err: { code?: string; message?: string }): boolean {
+  return err.code === '42703' || err.code === 'PGRST204' || /stripe_payment_intent/.test(err.message ?? '');
+}
 type WebhookEvent = {
   id: string;
   type: string;
@@ -44,6 +61,14 @@ type WebhookEvent = {
 };
 type WebhookCharge = {
   payment_intent?: string | null;
+  refunded?: boolean | null;
+  amount?: number | null;
+  amount_refunded?: number | null;
+};
+type WebhookDispute = {
+  status?: string | null;
+  payment_intent?: string | null;
+  charge?: string | null;
 };
 type TrackTitleRow = {
   id: string;
@@ -232,6 +257,27 @@ async function recordStorePurchaseEvent(
   }
 }
 
+const TIER_COLUMNS = 'id, name, is_exclusive, file_types, stems_included, streaming_limit, distribution_limit, commercial_rights, sync_rights, broadcast_rights, credit_required';
+
+const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
+
+/** The full tier rows for a contract, or null when they cannot be read (older schema, failed query). Never throws. */
+async function loadTierRows(
+  admin: AdminClient,
+  licenseIds: string[],
+  purchaseId: string,
+): Promise<Map<string, Record<string, unknown>> | null> {
+  if (licenseIds.length === 0) return null;
+  try {
+    const { data, error } = await admin.from('licenses').select(TIER_COLUMNS).in('id', licenseIds);
+    if (error) throw error;
+    return new Map(((data ?? []) as unknown as Array<Record<string, unknown>>).map((r) => [String(r.id), r]));
+  } catch (err) {
+    log.warn('contract tier terms unavailable, using recorded terms', { purchaseId, error: errorMessage(err) });
+    return null;
+  }
+}
+
 // ── Background fulfillment ──────────────────────────────────────────────────
 
 async function runFulfillment(params: {
@@ -337,12 +383,33 @@ async function runFulfillment(params: {
           const claimedIds = new Set((claimed ?? []).map((t) => t.id as string));
           const lost = exclusiveTrackIds.filter((id) => !claimedIds.has(id));
 
+          // A failed claim is "already sold", but a re-delivered event re-runs
+          // a purchase that claimed the track itself. Only a live exclusive
+          // held by ANOTHER purchase makes this a double sale; the flag holds
+          // the buyer's downloads, so it must never land on the winner.
+          let confirmedLost = lost;
           if (lost.length > 0) {
+            const { data: others, error: othersError } = await admin
+              .from('license_purchases')
+              .select('track_ids, line_items, license_type, download_unlocked, needs_refund_review')
+              .neq('stripe_session_id', session.id)
+              .overlaps('track_ids', lost);
+            if (!othersError) {
+              confirmedLost = lost.filter((id) =>
+                trackHeldByAnotherBuyer(id, (others ?? []) as OtherPurchase[]));
+            } else {
+              log.warn('could not confirm exclusive holder; treating as double sale', {
+                sessionId: session.id, error: othersError.message,
+              });
+            }
+          }
+
+          if (confirmedLost.length > 0) {
             // This buyer paid for an exclusive that was already sold. Flag the
             // purchase so /sales can surface it for refund rather than leaving
             // the producer to discover it from a complaint.
             log.error('EXCLUSIVE DOUBLE SALE — track already sold when payment landed', {
-              trackIds: lost,
+              trackIds: confirmedLost,
               sessionId: session.id,
               buyerEmail: meta.buyer_email ?? null,
             });
@@ -495,22 +562,48 @@ async function runFulfillment(params: {
     );
     const dominantType = hasAnyExclusive ? 'Exclusive' : 'Lease';
     const profAny = prof as Record<string, unknown> | null;
-    const templateMd = ((profAny?.license_template_md as string | null | undefined) ?? '').trim()
-      || DEFAULT_TEMPLATE_MD;
+    const templateMd = ((profAny?.license_template_md as string | null | undefined) ?? '').trim();
 
     const totalCentsForContract = Number(session.amount_total ?? 0);
     const priceLabel = `$${(totalCentsForContract / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const filled = fillTemplate(templateMd, {
-      buyer_name: session.customer_details?.name || meta.buyer_email || 'Customer',
-      buyer_email: meta.buyer_email || '',
-      track_titles: orderedTitles.join(' · '),
-      license_type: dominantType,
-      purchase_date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-      purchase_id: purchaseId.slice(0, 8),
-      producer_name: (profAny?.display_name as string | null | undefined) || 'Producer',
-      producer_email: (profAny?.contact_email as string | null | undefined) || '',
-      price: priceLabel,
+    // The contract is generated ONLY from validated tier terms: the snapshot
+    // stored on the line at purchase, else the live tier row (best-effort), else
+    // the line's recorded terms, flagged. A tier that fails validation never
+    // reaches the text as a guess; it is flagged and the producer is told.
+    const needRows = lineItems.some((li) => !li.terms && UUID_RE.test(li.license_id));
+    const tierRows = needRows
+      ? await loadTierRows(admin, [...new Set(lineItems.map((li) => li.license_id).filter((id) => UUID_RE.test(id)))], purchaseId)
+      : null;
+    const tiers = resolveContractTiers(lineItems, tierRows);
+    const producerName = (profAny?.display_name as string | null | undefined) || 'Producer';
+    const built = buildLicenseContract({
+      template: templateMd,
+      vars: {
+        buyer_name: session.customer_details?.name || meta.buyer_email || 'Customer',
+        buyer_email: meta.buyer_email || '',
+        track_titles: orderedTitles.join(' \u00b7 '),
+        license_type: dominantType,
+        purchase_date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+        purchase_id: purchaseId.slice(0, 8),
+        producer_name: producerName,
+        producer_email: (profAny?.contact_email as string | null | undefined) || '',
+        price: priceLabel,
+      },
+      tiers,
     });
+    const filled = built.text;
+    log.info('contract terms snapshot', {
+      purchaseId,
+      v: built.snapshot.v,
+      templateSource: built.snapshot.template_source,
+      templateSha256: sha256(built.snapshot.template_used),
+      contractSha256: sha256(filled),
+      tierSources: built.snapshot.tiers.map((t) => t.source),
+    });
+    if (built.alerts.length > 0) {
+      log.warn('contract terms need attention', { purchaseId, alerts: built.alerts });
+      await alertContractTerms(admin as unknown as Parameters<typeof alertContractTerms>[0], { sellerUserId: meta.seller_user_id || null, purchaseId, reasons: built.alerts });
+    }
 
     contractPdfBuffer = await renderContractPdf(filled);
     const uploadedUrl = await uploadContractPdf(purchaseId, contractPdfBuffer);
@@ -527,12 +620,20 @@ async function runFulfillment(params: {
   }
 
   // 4. Delivery email — guarded by fulfillment_email_sent flag to prevent duplicates
-  if (process.env.RESEND_API_KEY && meta.buyer_email) {
+  if (lineItems.length === 0) {
+    log.error('purchase has no line items — checkout metadata.cart_items was missing or unreadable', { purchaseId });
+  }
+  const recipient = deliveryRecipient(meta.buyer_email, session.customer_email);
+  const skipReason = deliverySkipReason(recipient);
+  if (skipReason) {
+    // The buyer has PAID. Say loudly why they are not getting a link.
+    log.error('delivery email skipped', { purchaseId, reason: skipReason, session_id: session.id });
+  } else if (recipient) {
     try {
       // Re-fetch the flag in case a concurrent execution already sent the email
       const { data: purchaseRow } = await admin
         .from('license_purchases')
-        .select('fulfillment_email_sent')
+        .select('fulfillment_email_sent, needs_refund_review')
         .eq('id', purchaseId)
         .maybeSingle();
 
@@ -578,13 +679,35 @@ async function runFulfillment(params: {
            </p>`
         : '';
 
+      // A buyer whose exclusive sold twice is told so, not "your files are
+      // ready" with a link the download page will refuse.
+      if (purchaseRow?.needs_refund_review === true) {
+        const held = buildHeldPurchaseEmail({ totalPaid: fmt(totalCents) });
+        await deliverFulfillmentEmail({
+          admin,
+          kind: 'track',
+          referenceId: purchaseId,
+          sellerUserId: meta.seller_user_id || null,
+          stripeSessionId: session.id,
+          to: recipient,
+          subject: held.subject,
+          html: held.html,
+        });
+        await admin
+          .from('license_purchases')
+          .update({ fulfillment_email_sent: true })
+          .eq('id', purchaseId);
+        log.info('held-purchase email sent', { purchaseId });
+        return;
+      }
+
       await deliverFulfillmentEmail({
         admin,
         kind: 'track',
         referenceId: purchaseId,
         sellerUserId: meta.seller_user_id || null,
         stripeSessionId: session.id,
-        to: meta.buyer_email,
+        to: recipient,
         subject: `Your license${lineItems.length > 1 ? 's are' : ' is'} ready`,
         attachments: contractPdfBuffer
           ? [{
@@ -632,9 +755,15 @@ async function runFulfillment(params: {
         .update({ fulfillment_email_sent: true })
         .eq('id', purchaseId);
 
-      log.info('delivery email sent', { purchaseId, to: meta.buyer_email });
+      log.info('delivery email sent', { purchaseId });
     } catch (err) {
-      log.warn('delivery email failed', { purchaseId, error: errorMessage(err) });
+      const message = errorMessage(err);
+      log.error('delivery email failed', {
+        purchaseId,
+        error: message,
+        hint: emailFailureHint(message),
+        retry: 'queued in fulfillment_email_jobs; /api/cron/process-fulfillment-emails retries it, or use /api/sales/resend',
+      });
     }
   }
 }
@@ -702,7 +831,11 @@ async function runProjectFulfillment(params: {
   }
 
   // 2. Delivery email (no per-row email flag on project_access_links; rely on event dedup)
-  if (process.env.RESEND_API_KEY && meta.buyer_email) {
+  const projectRecipient = deliveryRecipient(meta.buyer_email, session.customer_email);
+  const projectSkip = deliverySkipReason(projectRecipient);
+  if (projectSkip) {
+    log.error('project delivery email skipped', { accessId, reason: projectSkip, session_id: session.id });
+  } else if (projectRecipient) {
     try {
       // Fetch project name for nicer email
       let projName = 'Project';
@@ -724,7 +857,7 @@ async function runProjectFulfillment(params: {
         referenceId: accessId,
         sellerUserId: meta.seller_user_id || null,
         stripeSessionId: session.id,
-        to: meta.buyer_email,
+        to: projectRecipient,
         subject: `Your project "${projName}" is ready`,
         html: `
           <div style="font-family: sans-serif; background: #090907; color: #FFFFFF; padding: 40px; border-radius: 20px; max-width: 560px;">
@@ -747,9 +880,15 @@ async function runProjectFulfillment(params: {
         `,
       });
 
-      log.info('project delivery email sent', { accessId, projectId, to: meta.buyer_email });
+      log.info('project delivery email sent', { accessId, projectId });
     } catch (err) {
-      log.warn('project delivery email failed', { accessId, error: errorMessage(err) });
+      const message = errorMessage(err);
+      log.error('project delivery email failed', {
+        accessId,
+        error: message,
+        hint: emailFailureHint(message),
+        retry: 'queued in fulfillment_email_jobs; /api/cron/process-fulfillment-emails retries it',
+      });
     }
   }
 }
@@ -759,8 +898,17 @@ async function runProjectFulfillment(params: {
 export async function POST(req: NextRequest) {
   // ── Signature verification ────────────────────────────────────────────────
   const signature = req.headers.get('stripe-signature');
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!signature || !secret) {
+  // Dashboard pastes carry stray whitespace; a secret with a trailing newline
+  // fails every verification with no other symptom.
+  const secret = cleanEnv(process.env.STRIPE_WEBHOOK_SECRET);
+  if (!secret) {
+    log.error('STRIPE_WEBHOOK_SECRET is not set — every Stripe event is rejected and NO purchase is recorded or emailed', {
+      hint: 'Set the LIVE endpoint signing secret (whsec_…) in Vercel and redeploy.',
+    });
+    return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
+  }
+  if (!signature) {
+    log.warn('webhook called without a stripe-signature header');
     return NextResponse.json({ error: 'Missing signature' }, { status: 400 });
   }
 
@@ -771,7 +919,23 @@ export async function POST(req: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, secret) as WebhookEvent;
   } catch (err) {
-    log.warn('signature verification failed', { error: errorMessage(err) });
+    // livemode is read from the UNVERIFIED body, for diagnosis only: a live
+    // event failing against a test-mode secret (or the reverse) is the usual
+    // reason a freshly switched account sells but never fulfils.
+    let eventLivemode: boolean | null = null;
+    try {
+      const peek = JSON.parse(rawBody) as { livemode?: unknown };
+      if (typeof peek.livemode === 'boolean') eventLivemode = peek.livemode;
+    } catch {
+      /* not JSON */
+    }
+    log.error('signature verification failed — nothing recorded or emailed for this event', {
+      error: errorMessage(err),
+      event_livemode: eventLivemode,
+      hint: eventLivemode === true
+        ? 'Live event rejected: STRIPE_WEBHOOK_SECRET is probably the TEST endpoint secret. Copy the signing secret of the LIVE endpoint.'
+        : 'Check STRIPE_WEBHOOK_SECRET matches this endpoint (each endpoint has its own whsec_).',
+    });
     return NextResponse.json({ error: 'Bad signature' }, { status: 400 });
   }
 
@@ -860,17 +1024,29 @@ export async function POST(req: NextRequest) {
             sellerForAccess = (proj as ProjectOwnerRow | null)?.user_id ?? null;
           }
 
-          const { data: createdAccess, error: accessInsertErr } = await admin
+          const accessRow = {
+            project_id: projectId,
+            buyer_email: buyerEmail,
+            stripe_session_id: session.id,
+            amount_usd: (session.amount_total ?? 0) / 100,
+            seller_user_id: sellerForAccess,
+          };
+          // stripe_payment_intent (mig 117) lets a refund revoke this row.
+          // Retry without it when the column is missing, so a deploy that
+          // lands before the migration still delivers the bundle.
+          let { data: createdAccess, error: accessInsertErr } = await admin
             .from('project_access_links')
-            .insert({
-              project_id: projectId,
-              buyer_email: buyerEmail,
-              stripe_session_id: session.id,
-              amount_usd: (session.amount_total ?? 0) / 100,
-              seller_user_id: sellerForAccess,
-            })
+            .insert({ ...accessRow, stripe_payment_intent: session.payment_intent || null })
             .select('id, token')
             .single();
+          if (accessInsertErr && isMissingColumnError(accessInsertErr)) {
+            log.warn('project_access_links.stripe_payment_intent missing — apply migration 117');
+            ({ data: createdAccess, error: accessInsertErr } = await admin
+              .from('project_access_links')
+              .insert(accessRow)
+              .select('id, token')
+              .single());
+          }
 
           if (accessInsertErr) throw accessInsertErr;
 
@@ -988,6 +1164,25 @@ export async function POST(req: NextRequest) {
             };
           });
 
+          // Freeze the tier's validated terms on each line (LICENSE-04), so the
+          // contract can be regenerated or checked later whatever the producer
+          // edits afterwards. Best-effort: a line that cannot be validated simply
+          // carries no `terms` and the contract resolves it (flagged) as before.
+          try {
+            const termRows = await loadTierRows(admin, customLicenseUUIDs, 'pending');
+            const frozen = resolveContractTiers(resolvedLineItems, termRows);
+            resolvedLineItems.forEach((li, idx) => {
+              if (frozen[idx].source === 'licenses-row') {
+                li.terms = frozen[idx].terms;
+                li.terms_v = TERMS_SNAPSHOT_VERSION;
+              }
+            });
+          } catch (err) {
+            // Paid checkout: nothing here may turn into a 500 and a Stripe retry.
+            for (const li of resolvedLineItems) { delete li.terms; delete li.terms_v; }
+            log.warn('could not freeze contract terms on line items', { sessionId: session.id, error: errorMessage(err) });
+          }
+
           const trackIds = resolvedLineItems.map((i) => i.track_id);
 
           // Legacy headline fields (backward compat for readers of top-level columns)
@@ -1054,7 +1249,7 @@ export async function POST(req: NextRequest) {
               await admin.from('notifications').insert({
                 user_id: meta.seller_user_id,
                 kind: 'purchase',
-                title: `New sale — ${beatLabel} ($${amountUsd})`,
+                title: `New sale — ${beatLabel} (${formatUsd(amountUsd)})`,
                 body: `From ${meta.buyer_email || session.customer_email || 'a buyer'}`,
                 data: {
                   session_id: session.id,
@@ -1073,10 +1268,46 @@ export async function POST(req: NextRequest) {
       }
 
       // ── charge.refunded / charge.dispute.created ───────────────────────────
-      // Both events revoke download access. The purchase row is kept for audit.
+      // A full refund or a dispute revokes download access; a PARTIAL refund
+      // leaves the sale in force (lib/store/refund-rule.ts). The purchase row
+      // is kept for audit either way.
       case 'charge.refunded':
       case 'charge.dispute.created': {
         const charge = event.data.object as WebhookCharge;
+
+        if (refundAccessEffect(event.type, charge) === 'keep') {
+          // Nothing is revoked, re-listed or re-statused: the buyer still holds
+          // what they paid for. The producer is told so the refund is not
+          // mistaken for a cancelled sale.
+          log.info('partial refund — access kept', {
+            payment_intent: charge.payment_intent,
+            amount_refunded: charge.amount_refunded ?? null,
+          });
+          try {
+            const { data: partialPurchase } = await admin
+              .from('license_purchases')
+              .select('seller_user_id, amount_usd, buyer_email')
+              .eq('stripe_payment_intent', charge.payment_intent)
+              .maybeSingle();
+            const partial = partialPurchase as PurchaseNotificationRow | null;
+            if (partial?.seller_user_id) {
+              const refundedLabel = typeof charge.amount_refunded === 'number'
+                ? `${formatUsd(charge.amount_refunded / 100)} of ${formatUsd(partial.amount_usd)}`
+                : `of ${formatUsd(partial.amount_usd)}`;
+              await admin.from('notifications').insert({
+                user_id: partial.seller_user_id,
+                kind: 'refund',
+                title: `Partial refund — ${refundedLabel}`,
+                body: `${partial.buyer_email ?? 'The buyer'} keeps their downloads. Refund the rest in Stripe to revoke them.`,
+                data: { payment_intent: charge.payment_intent, amount_refunded: charge.amount_refunded ?? null, outcome: 'partial' },
+              });
+            }
+          } catch (ne) {
+            log.warn('notification insert failed on partial refund', { error: errorMessage(ne) });
+          }
+          break;
+        }
+
         const newStatus = event.type === 'charge.refunded' ? 'refunded' : 'disputed';
 
         const { error } = await admin
@@ -1084,10 +1315,50 @@ export async function POST(req: NextRequest) {
           .update({ status: newStatus, download_unlocked: false })
           .eq('stripe_payment_intent', charge.payment_intent);
 
+        // Project bundles, fast path: rows written since migration 117 carry
+        // the payment intent, so they can be expired with no Stripe call. The
+        // session lookup below also covers older rows, and still revokes if
+        // this update fails. Either path alone is enough; both are idempotent.
+        if (charge.payment_intent) {
+          const { error: accessErr } = await admin
+            .from('project_access_links')
+            .update({ expires_at: new Date().toISOString() })
+            .eq('stripe_payment_intent', charge.payment_intent);
+          if (accessErr) {
+            log.warn(`project access ${newStatus} revoke failed`, { payment_intent: charge.payment_intent, error: errorMessage(accessErr) });
+          }
+        }
+
         if (error) {
           log.warn(`${newStatus} update failed`, { payment_intent: charge.payment_intent, error: errorMessage(error) });
         } else {
           log.info(`purchase marked ${newStatus}`, { payment_intent: charge.payment_intent });
+        }
+
+        // Project bundles live in project_access_links, which is keyed by
+        // checkout session rather than payment intent and has no
+        // download_unlocked flag. Without this the refunded or disputed
+        // bundle stayed downloadable forever. Revoke by expiring the link —
+        // every grant path checks isProjectAccessActive.
+        if (charge.payment_intent) {
+          try {
+            const sessions = await stripe.checkout.sessions.list({
+              payment_intent: charge.payment_intent,
+              limit: 10,
+            });
+            const sessionIds = sessions.data.map((s) => s.id);
+            if (sessionIds.length > 0) {
+              const { error: accessErr } = await admin
+                .from('project_access_links')
+                .update({ expires_at: new Date().toISOString() })
+                .in('stripe_session_id', sessionIds);
+              if (accessErr) {
+                log.warn('project access revoke failed', { payment_intent: charge.payment_intent, error: accessErr.message });
+              }
+            }
+          } catch (err) {
+            log.warn('project access revoke threw', { payment_intent: charge.payment_intent, error: errorMessage(err) });
+          }
         }
 
         // If refunding an exclusive, optionally re-list the track.
@@ -1103,7 +1374,7 @@ export async function POST(req: NextRequest) {
           const purchaseNotification = purchaseForNotif as PurchaseNotificationRow | null;
           if (purchaseNotification?.seller_user_id) {
             const kindLabel = event.type === 'charge.refunded' ? 'refund' : 'dispute';
-            const amtLabel = `$${Number(purchaseNotification.amount_usd ?? 0).toFixed(2)}`;
+            const amtLabel = formatUsd(purchaseNotification.amount_usd);
             await admin.from('notifications').insert({
               user_id: purchaseNotification.seller_user_id,
               kind: kindLabel,
@@ -1111,7 +1382,7 @@ export async function POST(req: NextRequest) {
                 ? `Refund issued — ${amtLabel}`
                 : `Dispute opened — ${amtLabel}`,
               body: purchaseNotification.buyer_email ?? undefined,
-              data: { payment_intent: charge.payment_intent, amount_usd: purchaseNotification.amount_usd },
+              data: { payment_intent: charge.payment_intent, amount_usd: purchaseNotification.amount_usd, outcome: event.type === 'charge.refunded' ? 'full' : 'opened' },
             });
           }
         } catch (ne) {
@@ -1132,17 +1403,140 @@ export async function POST(req: NextRequest) {
                 .map(parsePurchaseLineItem)
                 .filter((li: PurchaseLineItem | null): li is PurchaseLineItem => li?.license_type === 'exclusive')
                 .map((li) => li.track_id);
+              // Refunding the LOSER of a double sale (how a hold is resolved)
+              // must not re-open a track the winner still holds exclusively.
+              let relistable = exclusiveTracks;
               if (exclusiveTracks.length > 0) {
+                const { data: others, error: othersError } = await admin
+                  .from('license_purchases')
+                  .select('track_ids, line_items, license_type, download_unlocked, needs_refund_review')
+                  .neq('stripe_payment_intent', charge.payment_intent)
+                  .overlaps('track_ids', exclusiveTracks);
+                if (!othersError && Array.isArray(others)) {
+                  relistable = exclusiveTracks.filter((id) =>
+                    !trackHeldByAnotherBuyer(id, others as OtherPurchase[]));
+                }
+              }
+              if (relistable.length > 0) {
                 await admin
                   .from('tracks')
                   .update({ exclusive_sold: false, store_listed: true })
-                  .in('id', exclusiveTracks);
-                log.info('refunded exclusive tracks re-listed', { track_ids: exclusiveTracks });
+                  .in('id', relistable);
+                log.info('refunded exclusive tracks re-listed', { track_ids: relistable });
               }
             }
           } catch (err) {
             log.warn('exclusive re-list on refund failed', { error: errorMessage(err) });
           }
+        }
+        break;
+      }
+
+      // ── charge.dispute.closed ──────────────────────────────────────────────
+      // `charge.dispute.created` revoked the buyer's downloads. When the
+      // dispute closes in the seller's favour that is undone; when the bank
+      // keeps the money (or the charge was refunded) access stays revoked.
+      // See lib/store/dispute-rule.ts. Every write is conditional, so a
+      // redelivered event is a no-op.
+      case 'charge.dispute.closed': {
+        const dispute = event.data.object as WebhookDispute;
+        const effect = disputeClosedEffect(dispute.status);
+        const paymentIntent = dispute.payment_intent;
+        log.info('dispute closed', { status: dispute.status ?? null, effect, payment_intent: paymentIntent ?? null });
+
+        if (effect === 'ignore' || !paymentIntent) break;
+
+        let restored = false;
+        if (effect === 'restore') {
+          // Track licenses: only a row still marked 'disputed' comes back. A
+          // row a later full refund moved to 'refunded' must stay revoked.
+          const { data: licenseRows, error: licenseErr } = await admin
+            .from('license_purchases')
+            .update({ status: 'paid', download_unlocked: true })
+            .eq('stripe_payment_intent', paymentIntent)
+            .eq('status', 'disputed')
+            .select('id');
+          if (licenseErr) {
+            log.warn('dispute-won restore failed (license)', { payment_intent: paymentIntent, error: errorMessage(licenseErr) });
+          } else if ((licenseRows ?? []).length > 0) {
+            restored = true;
+          }
+
+          // Project bundles have no status column: both a refund and a dispute
+          // revoke by expiring the link, so the link cannot say which one did.
+          // Ask Stripe whether the charge was refunded; if that cannot be
+          // established, leave it revoked and say so.
+          try {
+            const charge = dispute.charge ? await stripe.charges.retrieve(dispute.charge) : null;
+            if (!charge) {
+              log.warn('dispute-won: no charge on the dispute, bundle left revoked', { payment_intent: paymentIntent });
+            } else if (charge.refunded) {
+              log.info('dispute-won: charge was refunded, bundle stays revoked', { payment_intent: paymentIntent });
+            } else {
+              const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntent, limit: 10 });
+              const sessionIds = sessions.data.map((x) => x.id);
+              const byIntent = await admin
+                .from('project_access_links')
+                .update({ expires_at: null })
+                .eq('stripe_payment_intent', paymentIntent)
+                .not('expires_at', 'is', null)
+                .select('id');
+              const bySession = sessionIds.length > 0
+                ? await admin
+                    .from('project_access_links')
+                    .update({ expires_at: null })
+                    .in('stripe_session_id', sessionIds)
+                    .not('expires_at', 'is', null)
+                    .select('id')
+                : { data: [], error: null };
+              if (byIntent.error) log.warn('dispute-won restore failed (bundle, by intent)', { error: errorMessage(byIntent.error) });
+              if (bySession.error) log.warn('dispute-won restore failed (bundle, by session)', { error: errorMessage(bySession.error) });
+              if ((byIntent.data ?? []).length > 0 || (bySession.data ?? []).length > 0) restored = true;
+            }
+          } catch (err) {
+            log.warn('dispute-won bundle restore threw; bundle left revoked', { payment_intent: paymentIntent, error: errorMessage(err) });
+          }
+        }
+
+        // Tell the producer how it ended. A dispute closed as `charge_refunded`
+        // is a refund, which has already notified them.
+        if (dispute.status === 'charge_refunded') break;
+        try {
+          const { data: licenseSale } = await admin
+            .from('license_purchases')
+            .select('seller_user_id, amount_usd, buyer_email')
+            .eq('stripe_payment_intent', paymentIntent)
+            .maybeSingle();
+          const { data: bundleSale } = licenseSale
+            ? { data: null }
+            : await admin
+                .from('project_access_links')
+                .select('seller_user_id, amount_usd, buyer_email')
+                .eq('stripe_payment_intent', paymentIntent)
+                .maybeSingle();
+          const sale = (licenseSale ?? bundleSale) as PurchaseNotificationRow | null;
+          if (sale?.seller_user_id) {
+            const amount = formatUsd(sale.amount_usd);
+            const won = effect === 'restore';
+            await admin.from('notifications').insert({
+              user_id: sale.seller_user_id,
+              kind: 'dispute',
+              title: dispute.status === 'warning_closed'
+                ? `Dispute inquiry closed — ${amount}`
+                : won ? `Dispute won — ${amount}` : `Dispute lost — ${amount}`,
+              body: won
+                ? `${sale.buyer_email ?? 'The buyer'}'s downloads ${restored ? 'are restored' : 'could not be restored automatically — check /sales'}.`
+                : `${sale.buyer_email ?? 'The buyer'}'s downloads stay revoked.`,
+              data: {
+                payment_intent: paymentIntent,
+                dispute_status: dispute.status ?? null,
+                restored,
+                outcome: dispute.status === 'warning_closed' ? 'inquiry_closed' : won ? 'won' : 'lost',
+              },
+            });
+          }
+        } catch (ne) {
+          log.warn('notification insert failed on dispute close', { error: errorMessage(ne) });
         }
         break;
       }

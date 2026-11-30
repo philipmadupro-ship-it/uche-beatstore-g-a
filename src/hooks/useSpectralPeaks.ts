@@ -26,7 +26,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { canFetchReadableAudio, cdnAudioSrc } from '@/lib/audio/cdn';
 import { resampleSeries, type SpectralBands } from '@/lib/audio/spectral-peaks';
+import {
+  DEFAULT_COLUMNS_PER_SECOND, buildWaveformModel, waveformCacheKey, type AnalysisSource, type WaveformModel,
+} from '@/lib/visuals/waveform-model';
 import { detectPitchSeries, rmsToDb } from '@/lib/audio/pitch';
+import { decodeWaveformFile } from '@/lib/visuals/waveform-file';
+
+/** Slices in the server-written bands sidecar (lib/audio/peaks.ts BANDS_SLICES). */
+const SIDECAR_SLICES = 512;
 
 /** Longer than this and we don't bother — previews are short by design. */
 const MAX_ANALYSIS_SECONDS = 60 * 8;
@@ -45,15 +52,37 @@ function stretchNullable(values: (number | null)[], target: number): (number | n
   return out;
 }
 
-/** Crossovers roughly matching how a DAW splits a mix for metering. */
-const LOW_CUTOFF_HZ = 200;
-const MID_CENTER_HZ = 550;
-const HIGH_CUTOFF_HZ = 1500;
+/** Slices the cached bands are kept at (the consumers resample from here). */
+const CACHE_SLICES = 4096;
 
+/** Peak-reduce a Uint8 model column series onto CACHE_SLICES values in 0..1. */
+function modelToSlices(col: Uint8Array): number[] {
+  const out: number[] = new Array(CACHE_SLICES).fill(0);
+  const n = col.length;
+  if (n === 0) return out;
+  for (let i = 0; i < CACHE_SLICES; i++) {
+    const a = Math.floor((i * n) / CACHE_SLICES);
+    const b = Math.max(a + 1, Math.floor(((i + 1) * n) / CACHE_SLICES));
+    let p = 0;
+    for (let j = a; j < b && j < n; j++) if (col[j] > p) p = col[j];
+    out[i] = p / 255;
+  }
+  return out;
+}
+
+/** Track ids whose model file was missing/unreadable this session — decode, and don't ask again. */
+const noModelFile = new Set<string>();
+
+/** Band crossovers live in lib/audio/band-filter.ts (CROSSOVER_LOW_HZ / CROSSOVER_HIGH_HZ): one source. */
 type Status = 'idle' | 'analyzing' | 'ready' | 'unavailable';
 
 export interface SpectralPeaksResult {
   bands: SpectralBands | null;
+  /** The deep peak model (full in-browser analysis only; null for the coarse sidecar). */
+  model: WaveformModel | null;
+  /** Where the data came from and at what resolution (columns/s or slices). */
+  source: AnalysisSource | null;
+  resolution: number | null;
   /** Per-slice level in dBFS, aligned to `bands`. Drives the readout. */
   db: number[] | null;
   /** Per-slice dominant frequency; null entries where the audio has no pitch. */
@@ -63,6 +92,9 @@ export interface SpectralPeaksResult {
 
 /** Everything we cache per track — bands plus the readout series. */
 interface AnalysisResult extends SpectralBands {
+  model: WaveformModel | null;
+  source: AnalysisSource;
+  resolution: number;
   db: number[];
   hz: (number | null)[];
 }
@@ -83,8 +115,13 @@ const cache = new Map<string, AnalysisResult>();
 const failed = new Set<string>();
 
 /** Cache identity for one analysis: the track *and* the exact file analysed. */
-export function analysisKey(trackId: string, audioUrl: string): string {
-  return `${trackId}\u0000${audioUrl}`;
+export function analysisKey(
+  trackId: string,
+  audioUrl: string,
+  source: AnalysisSource = 'analysis',
+  resolution: number = DEFAULT_COLUMNS_PER_SECOND,
+): string {
+  return waveformCacheKey(trackId, audioUrl, source, resolution);
 }
 
 /**
@@ -103,54 +140,21 @@ export function analysisKey(trackId: string, audioUrl: string): string {
  *
  * Returns null when there's nothing analysable at all.
  */
-function resolveAnalysisUrl(audioUrl: string): string | null {
+export function resolveAnalysisUrl(audioUrl: string, publicFallback?: string | null): string | null {
   const direct = cdnAudioSrc(audioUrl);
   if (!direct) return null;
   // Already same-origin (local uploads, or the proxy) — readable as-is.
   if (direct.startsWith('/')) return direct;
   if (canFetchReadableAudio(direct)) return direct;
+  // A PUBLIC surface (the storefront) must not reach for /api/audio: it is
+  // session-gated and answers 401 to every buyer. Such a surface passes a
+  // same-origin URL anyone may read for the same bytes instead.
+  if (publicFallback) return publicFallback;
   if (/^https?:\/\//i.test(direct)) {
     return `/api/audio?src=${encodeURIComponent(direct)}`;
   }
   return null;
 }
-
-function sliceRms(channel: Float32Array, sliceCount: number): number[] {
-  const out: number[] = new Array(sliceCount).fill(0);
-  if (channel.length === 0) return out;
-  const per = channel.length / sliceCount;
-  for (let i = 0; i < sliceCount; i++) {
-    const start = Math.floor(i * per);
-    const end = Math.min(channel.length, Math.max(start + 1, Math.floor((i + 1) * per)));
-    let sumSquares = 0;
-    for (let j = start; j < end; j++) sumSquares += channel[j] * channel[j];
-    out[i] = Math.sqrt(sumSquares / Math.max(1, end - start));
-  }
-  return out;
-}
-
-/** Render `buffer` through one biquad and return the filtered samples. */
-async function renderBand(
-  buffer: AudioBuffer,
-  configure: (filter: BiquadFilterNode) => void,
-): Promise<Float32Array> {
-  const OfflineCtx: typeof OfflineAudioContext =
-    window.OfflineAudioContext ||
-    (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext })
-      .webkitOfflineAudioContext;
-
-  const ctx = new OfflineCtx(1, buffer.length, buffer.sampleRate);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  configure(filter);
-  source.connect(filter);
-  filter.connect(ctx.destination);
-  source.start(0);
-  const rendered = await ctx.startRendering();
-  return rendered.getChannelData(0);
-}
-
 
 /** Shape of the `.bands.json` sidecar written at upload (see `lib/audio/peaks.ts`). */
 interface BandsSidecar {
@@ -186,6 +190,9 @@ export function parseBandsSidecar(file: Partial<BandsSidecar> | null): AnalysisR
     mid: mid.map(num),
     high: high.map(num),
     db: db.map(num),
+    model: null,
+    source: 'sidecar',
+    resolution: low.length,
     hz: Array.isArray(hz) && hz.length === low.length
       ? hz.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null))
       : new Array<number | null>(low.length).fill(null),
@@ -204,9 +211,25 @@ export function useSpectralPeaks(
    * still fall back to analysing locally.
    */
   bandsUrl?: string | null,
+  /**
+   * For public surfaces: a same-origin URL anyone may read, used instead of
+   * the session-gated `/api/audio` proxy when the direct URL is not readable
+   * (the public R2 bucket sends no CORS headers). The storefront passes
+   * `/api/store/preview/<id>`.
+   */
+  publicFallback?: string | null,
+  /**
+   * The server-built `.wave.bin` of this audio (lib/visuals/waveform-file): the
+   * deep model plus the dB / Hz readout, so nothing is decoded here. Tried FIRST;
+   * a 404, a bad magic or a short file falls through to the paths below, silently.
+   */
+  modelFileUrl?: string | null,
 ): SpectralPeaksResult {
   const [bands, setBands] = useState<SpectralBands | null>(null);
   const [db, setDb] = useState<number[] | null>(null);
+  const [model, setModel] = useState<WaveformModel | null>(null);
+  const [source, setSource] = useState<AnalysisSource | null>(null);
+  const [resolution, setResolution] = useState<number | null>(null);
   const [hz, setHz] = useState<(number | null)[] | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   // Guards against a resolved analysis for a previous track landing after the
@@ -218,6 +241,10 @@ export function useSpectralPeaks(
     // the active key (not the bare track id) so that replacing a track's audio
     // in place correctly invalidates an in-flight analysis of the old file.
     const key = trackId && audioUrl ? analysisKey(trackId, audioUrl) : null;
+    // The coarse server sidecar is cached under ITS OWN key (source + resolution), so it can
+    // never be served as, or stretched into, a full analysis.
+    const sidecarKey = trackId && audioUrl ? analysisKey(trackId, audioUrl, 'sidecar', SIDECAR_SLICES) : null;
+    const fileKey = trackId && audioUrl ? analysisKey(trackId, audioUrl, 'model-file', DEFAULT_COLUMNS_PER_SECOND) : null;
     activeTrackRef.current = key;
 
     /** Resample a cached analysis down to the requested slice count. */
@@ -228,16 +255,17 @@ export function useSpectralPeaks(
         high: resampleSeries(r.high, slices),
       });
       setDb(resampleSeries(r.db, slices));
+      setModel(r.model); setSource(r.source); setResolution(r.resolution);
       setHz(stretchNullable(r.hz, slices));
     };
 
     if (!trackId || !audioUrl || !key) {
-      setBands(null); setDb(null); setHz(null);
+      setBands(null); setDb(null); setHz(null); setModel(null); setSource(null); setResolution(null);
       setStatus('idle');
       return;
     }
 
-    const cached = cache.get(key);
+    const cached = cache.get(key) ?? (fileKey ? cache.get(fileKey) : undefined) ?? (sidecarKey ? cache.get(sidecarKey) : undefined);
     if (cached) {
       applyResult(cached, sliceCount);
       setStatus('ready');
@@ -245,7 +273,7 @@ export function useSpectralPeaks(
     }
 
     if (failed.has(key)) {
-      setBands(null); setDb(null); setHz(null);
+      setBands(null); setDb(null); setHz(null); setModel(null); setSource(null); setResolution(null);
       setStatus('unavailable');
       return;
     }
@@ -253,44 +281,49 @@ export function useSpectralPeaks(
     const controller = new AbortController();
     let cancelled = false;
 
-    // ── Fast path: precomputed sidecar ────────────────────────────────────
-    // Immutable and CDN-cached, so this is usually a disk hit and always
-    // cheaper than decoding. Only on failure do we fall through to the
-    // in-browser analysis below.
-    if (bandsUrl) {
+    const analysisUrl = resolveAnalysisUrl(audioUrl, publicFallback);
+
+    // Everything below the model file: the precomputed `.bands.json` sidecar, else
+    // decode the audio here. Kept as one function so the file path can fall into it.
+    function startSidecarOrLocal() {
+      // ── Precomputed sidecar ───────────────────────────────────────────
+      // Immutable and CDN-cached, so this is usually a disk hit and always
+      // cheaper than decoding. Only on failure do we fall through to the
+      // in-browser analysis below.
+      if (bandsUrl) {
+        setStatus('analyzing');
+        (async () => {
+          try {
+            const res = await fetch(bandsUrl, { signal: controller.signal, cache: 'force-cache' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const file = await res.json() as Partial<BandsSidecar>;
+            if (cancelled) return;
+            const parsed = parseBandsSidecar(file);
+            if (!parsed) throw new Error('malformed bands sidecar');
+            if (sidecarKey) cache.set(sidecarKey, parsed);
+            if (activeTrackRef.current !== key) return;
+            applyResult(parsed, sliceCount);
+            setStatus('ready');
+          } catch {
+            // Sidecar missing or unreadable — fall back to decoding locally so
+            // a bad sidecar degrades to "slower" rather than "no waveform".
+            if (!cancelled && activeTrackRef.current === key) runLocalAnalysis();
+          }
+        })();
+        return;
+      }
+
+      if (!analysisUrl) {
+        setBands(null); setDb(null); setHz(null); setModel(null); setSource(null); setResolution(null);
+        setStatus('unavailable');
+        return;
+      }
+
       setStatus('analyzing');
-      (async () => {
-        try {
-          const res = await fetch(bandsUrl, { signal: controller.signal, cache: 'force-cache' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const file = await res.json() as Partial<BandsSidecar>;
-          if (cancelled) return;
-          const parsed = parseBandsSidecar(file);
-          if (!parsed) throw new Error('malformed bands sidecar');
-          cache.set(key, parsed);
-          if (activeTrackRef.current !== key) return;
-          applyResult(parsed, sliceCount);
-          setStatus('ready');
-        } catch {
-          // Sidecar missing or unreadable — fall back to decoding locally so
-          // a bad sidecar degrades to "slower" rather than "no waveform".
-          if (!cancelled && activeTrackRef.current === key) runLocalAnalysis();
-        }
-      })();
-      return () => { cancelled = true; controller.abort(); };
+      setBands(null); setDb(null); setHz(null); setModel(null); setSource(null); setResolution(null);
+
+      runLocalAnalysis();
     }
-
-    const analysisUrl = resolveAnalysisUrl(audioUrl);
-    if (!analysisUrl) {
-      setBands(null); setDb(null); setHz(null);
-      setStatus('unavailable');
-      return;
-    }
-
-    setStatus('analyzing');
-    setBands(null); setDb(null); setHz(null);
-
-    runLocalAnalysis();
 
     // The original in-browser path: fetch the audio, decode it, run three
     // filtered renders. Kept as the fallback for tracks with no sidecar yet.
@@ -315,43 +348,20 @@ export function useSpectralPeaks(
         if (cancelled) return;
         if (decoded.duration > MAX_ANALYSIS_SECONDS) throw new Error('too long to analyse');
 
-        const [low, mid, high] = await Promise.all([
-          renderBand(decoded, (f) => {
-            f.type = 'lowpass';
-            f.frequency.value = LOW_CUTOFF_HZ;
-          }),
-          renderBand(decoded, (f) => {
-            f.type = 'bandpass';
-            f.frequency.value = MID_CENTER_HZ;
-            f.Q.value = 0.5;
-          }),
-          renderBand(decoded, (f) => {
-            f.type = 'highpass';
-            f.frequency.value = HIGH_CUTOFF_HZ;
-          }),
-        ]);
-        if (cancelled) return;
 
-        // Cache at a generous fixed resolution, then resample down to whatever
-        // the current lane needs — so a re-render at a different bar count
-        // never re-decodes.
-        // Resolution of the cached analysis. Raised from 512 once the waveform
-        // became a zoomed scrolling window: at 512, a 3-minute track gives one
-        // slice per ~0.36s, so a 14s window had ~39 slices stretched across
-        // ~350px and rendered as chunky blocks rather than a waveform. 4096
-        // gives ~22 slices/sec — roughly one per column at that zoom. Cost is
-        // an RMS pass per band (cheap); pitch stays at PITCH_SLICES.
-        const CACHE_SLICES = 4096;
-        // Level and pitch come from the UNFILTERED signal — the readout should
-        // report what you actually hear, not the energy of one band. Reuses the
-        // buffer we already decoded, so this costs no extra network or decode.
+        // The DEEP model: 441 columns/s of true peaks for the mix and three 4th-order
+        // bands (lib/visuals/waveform-model.ts). The legacy slice series the older
+        // consumers read (bands / db / hz) are derived from it, so there is one analysis.
         const mono = decoded.getChannelData(0);
-        const levelRms = sliceRms(mono, CACHE_SLICES);
+        const model = buildWaveformModel(mono, decoded.sampleRate, DEFAULT_COLUMNS_PER_SECOND);
+        const toSlices = modelToSlices;
+        const allSlices = toSlices(model.all);
         const result: AnalysisResult = {
-          low: sliceRms(low, CACHE_SLICES),
-          mid: sliceRms(mid, CACHE_SLICES),
-          high: sliceRms(high, CACHE_SLICES),
-          db: levelRms.map(rmsToDb),
+          low: toSlices(model.low),
+          mid: toSlices(model.mid),
+          high: toSlices(model.high),
+          // Level readout: the peak level of each slice, in dBFS.
+          db: allSlices.map((v) => rmsToDb(v * model.peak)),
           // Pitch is the expensive part (autocorrelation), so it runs at a
           // quarter resolution and is stretched — a readout does not need
           // sub-second pitch detail.
@@ -359,6 +369,9 @@ export function useSpectralPeaks(
             detectPitchSeries(mono, decoded.sampleRate, PITCH_SLICES),
             CACHE_SLICES,
           ),
+          model,
+          source: 'analysis',
+          resolution: DEFAULT_COLUMNS_PER_SECOND,
         };
         cache.set(cacheKey, result);
 
@@ -369,17 +382,52 @@ export function useSpectralPeaks(
         if (cancelled) return;
         failed.add(cacheKey);
         if (activeTrackRef.current !== cacheKey) return;
-        setBands(null); setDb(null); setHz(null);
+        setBands(null); setDb(null); setHz(null); setModel(null); setSource(null); setResolution(null);
         setStatus('unavailable');
       }
       })();
+    }
+
+    // ── First choice: the server-built model file ───────────────────────────
+    if (modelFileUrl && fileKey && !noModelFile.has(fileKey)) {
+      setStatus('analyzing');
+      (async () => {
+        try {
+          const res = await fetch(modelFileUrl, { signal: controller.signal, cache: 'force-cache' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const file = decodeWaveformFile(await res.arrayBuffer());
+          if (!file) throw new Error('malformed wave file');
+          if (cancelled) return;
+          const { model: fileModel, readout } = file;
+          const result: AnalysisResult = {
+            low: modelToSlices(fileModel.low),
+            mid: modelToSlices(fileModel.mid),
+            high: modelToSlices(fileModel.high),
+            db: readout.db,
+            hz: readout.hz,
+            model: fileModel,
+            source: 'model-file',
+            resolution: fileModel.columnsPerSecond,
+          };
+          cache.set(fileKey, result);
+          if (activeTrackRef.current !== key) return;
+          applyResult(result, sliceCount);
+          setStatus('ready');
+        } catch {
+          if (cancelled) return;
+          noModelFile.add(fileKey);
+          if (activeTrackRef.current === key) startSidecarOrLocal();
+        }
+      })();
+    } else {
+      startSidecarOrLocal();
     }
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [trackId, audioUrl, sliceCount]);
+  }, [trackId, audioUrl, sliceCount, publicFallback, bandsUrl, modelFileUrl]);
 
-  return { bands, db, hz, status };
+  return { bands, model, source, resolution, db, hz, status };
 }

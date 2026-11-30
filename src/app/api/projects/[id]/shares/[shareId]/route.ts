@@ -2,12 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   isSupabaseConfigured,
   deleteRow,
-  update,
   createServiceClient,
 } from '@/lib/db';
 import { createClient as createServerClient } from '@/lib/supabase/server';
-import { readBody } from '@/lib/validate';
-import { ProjectSharePatchBodySchema } from '@/lib/contracts';
+import { handleProjectSharePatch } from '@/lib/share/project-share-patch';
 import { errorMessage } from '@/lib/errors';
 
 export const runtime = 'nodejs';
@@ -70,38 +68,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string; shareId: string }> }) {
   const { shareId } = await params;
-  const parsed = await readBody(req, ProjectSharePatchBodySchema);
-  if (!parsed.ok) return parsed.res;
-  const body = parsed.data;
-
-  // Whitelisted patch — token / created_by / plays are never client-controllable.
-  const patch: Record<string, unknown> = {};
-  if (typeof body.allow_downloads === 'boolean') patch.allow_downloads = body.allow_downloads;
-  if (body.role) patch.role = body.role;
-  if (typeof body.label === 'string') patch.label = body.label.trim() || null;
-  if (typeof body.invited_email === 'string') patch.invited_email = body.invited_email.trim() || null;
-  if (body.revoke === true) patch.revoked_at = new Date().toISOString();
-
-  if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'No editable fields in body' }, { status: 400 });
-  }
-
-  try {
-    if (isSupabaseConfigured()) {
-      const gate = await requireShareOwner(shareId);
-      if (!gate.ok) return gate.res;
-      const { data, error } = await gate.admin
-        .from('project_shares')
-        .update(patch)
-        .eq('id', shareId)
-        .select('id, project_id, token, role, allow_downloads, expires_at, invited_email, label, plays, revoked_at, created_at')
-        .single();
-      if (error) throw error;
-      return NextResponse.json({ share: data });
-    }
-    const updated = update('project_shares', shareId, patch);
-    return NextResponse.json({ share: updated });
-  } catch (error) {
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 });
-  }
+  return handleProjectSharePatch(req, shareId, async () => {
+    if (!isSupabaseConfigured()) return { ok: true, admin: null };
+    const gate = await requireShareOwner(shareId);
+    return gate.ok ? { ok: true, admin: gate.admin } : { ok: false, res: gate.res };
+  });
 }

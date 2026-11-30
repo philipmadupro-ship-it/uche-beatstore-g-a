@@ -5,12 +5,14 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import {
-  Play, Pause, SkipBack, SkipForward, Download, Volume2, VolumeX,
-  Music, Lock, Loader2, Shield, MessageSquare, Send, Eye, Edit3,
-  ChevronUp, ChevronDown, Check, X as XIcon, Pencil,
+  Play, Pause, SkipBack, SkipForward, Download,
+  Music, Lock, Loader2, Shield, MessageSquare, Send, Eye, Pencil,
+  ChevronUp, ChevronDown, Check, X as XIcon,
 } from 'lucide-react';
 import { publicAudioSrc } from '@/lib/audio/url';
 import { useWaveSurfer } from '@/hooks/useWaveSurfer';
+import { useVolumeState } from '@/hooks/useVolumeState';
+import { VolumeControl } from '@/components/player/VolumeControl';
 import { PlayerCanvas } from '@/components/player/PlayerCanvas';
 import { toast } from '@/hooks/useToast';
 import { ClientShareVariant } from '@/components/share/variants/ClientShareVariant';
@@ -20,6 +22,9 @@ import { ProducerShareVariant } from '@/components/share/variants/ProducerShareV
 import { RapperShareVariant } from '@/components/share/variants/RapperShareVariant';
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
+import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
+import { downloadFilename } from '@/lib/share/download-filename';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 import type { PublicArtworkTheme } from '@/lib/artwork/public-theme';
 
@@ -36,6 +41,8 @@ interface ShareInfo {
   // True when the producer flipped "For sale" on this share —
   // surfaces Buy Lease / Buy Exclusive on the client variant.
   sales_enabled?: boolean;
+  // Full track (default) or the 75 s preview only (mig 121, lib/share/playback).
+  full_playback?: boolean;
 }
 
 // Owner's creator profile — bio / hero / license / social fields shown
@@ -68,6 +75,8 @@ interface ShareTrack {
   bpm: number | null;
   key: string | null;
   scale: string | null;
+  created_at?: string | null;
+  track_tags?: { tag: string; category: string | null }[];
 }
 
 interface ShareProject {
@@ -197,8 +206,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   // currentTime / duration / ready come from useWaveSurfer below.
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.8);
-  const [muted, setMuted] = useState(false);
+  const { volume, muted, output: outputVol, silent, setVolume, toggleMute } = useVolumeState();
 
   const waveRef = useRef<HTMLDivElement>(null);
 
@@ -208,6 +216,12 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   //    DAW conditional can starve the inline hook of a URL when active.
   //    Only meaningful when share?.role === 'editor'.
   const [editing, setEditing] = useState(false);
+  // Commenter / editor recipients open the collaboration view (comments,
+  // region pins, the editor) from their variant's ShareActions, and can go
+  // back. Viewers never need it: everything they may do is in ShareActions.
+  const [workspace, setWorkspace] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingAll, setDownloadingAll] = useState(false);
 
   // DAW chrome activates when an editor switches into edit mode. In that
   // case PlayerCanvas owns the WaveSurfer instance — we starve the inline
@@ -220,6 +234,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   // cancel on track switch, and exposes imperative play/pause/seek.
   const {
     ready,
+    playing: enginePlaying,
     currentTime,
     duration,
     play: wsPlay,
@@ -229,9 +244,17 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   } = useWaveSurfer({
     container: waveRef,
     url: (activeTrack && !useDawCanvas) ? publicAudioSrc(activeTrack.audio_url) : null,
+    // The variant and the collaboration view each mount their own container;
+    // rebuild the player when the recipient switches between them.
+    resetKey: workspace ? 'workspace' : 'variant',
     peaksUrl: activeTrack?.peaks_url ?? null,
     height: 56,
-    initialVolume: 0.8,
+    // Opaque colours: WaveSurfer paints the played layer by filling the bars
+    // `source-in`, which keeps the bars' own alpha, so a translucent waveColor
+    // made the played part exactly as faint as the rest (no visible progress).
+    waveColor: '#3A3A38',
+    progressColor: '#FFFFFF',
+    initialVolume: outputVol,
     onFinish: () => {
       // Auto-advance to next track when the current one ends.
       setActiveIndex((i) => (i < tracks.length - 1 ? (setIsPlaying(true), i + 1) : (setIsPlaying(false), i)));
@@ -373,11 +396,21 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
     else wsPause();
   }, [isPlaying, ready, wsPlay, wsPause]);
 
+  // A click on an idle row's waveform selects that track and starts it at the
+  // clicked point: the fraction waits here until the new track has loaded.
+  const pendingSeekRef = useRef<{ trackId: string; fraction: number } | null>(null);
+  useEffect(() => {
+    const pending = pendingSeekRef.current;
+    if (!ready || !pending || pending.trackId !== activeTrack?.id) return;
+    pendingSeekRef.current = null;
+    seek(pending.fraction);
+  }, [ready, activeTrack?.id, seek]);
+
   // Volume + mute sync.
   useEffect(() => {
     if (!ready) return;
-    wsSetVolume(muted ? 0 : volume);
-  }, [volume, muted, ready, wsSetVolume]);
+    wsSetVolume(outputVol);
+  }, [outputVol, ready, wsSetVolume]);
 
   // ── controls ────────────────────────────────────────────────────────
   const togglePlay = () => setIsPlaying((p) => !p);
@@ -388,16 +421,15 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
     else { setActiveIndex(i); setIsPlaying(true); }
   };
 
-  const downloadTrack = async (t: ShareTrack) => {
-    // Route through /api/share/[token]/download — the endpoint decides
-    // whether to grant based on share.allow_downloads OR a matching
-    // license_purchases row keyed by purchaseSessionId. We always pass
-    // session_id when we have one; the server ignores it for free shares.
+  const downloadTrack = async (t: { id: string; title: string }) => {
+    // Route through /api/share/[token]/download: the endpoint decides whether
+    // to grant, from share.allow_downloads OR a license_purchases row keyed by
+    // purchaseSessionId. The password travels as a header, which is why this
+    // is a fetch and not a plain <a href>.
     const url = new URL(`/api/share/${token}/download`, window.location.origin);
     url.searchParams.set('track_id', t.id);
     if (purchaseSessionId) url.searchParams.set('session_id', purchaseSessionId);
-    const ext = (t.audio_url.match(/\.(mp3|wav|flac|aiff|aif|m4a|ogg)(?:\?|$)/i)?.[1] || 'mp3').toLowerCase();
-    const filename = `${t.title || 'track'}.${ext}`;
+    setDownloadingId(t.id);
     try {
       const response = await fetch(url.toString(), {
         headers: passwordRef.current ? { 'x-share-password': passwordRef.current } : {},
@@ -409,13 +441,19 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
       const objectUrl = URL.createObjectURL(await response.blob());
       const a = document.createElement('a');
       a.href = objectUrl;
-      a.download = filename;
+      // The server names the file from the master (WAV stays .wav). Guessing
+      // from audio_url failed: it is a signed stream URL with no extension.
+      a.download = downloadFilename(response.headers.get('content-disposition'), t.title);
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(objectUrl);
     } catch (downloadError) {
-      setError(downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+      // A toast, not setError: `error` replaces the whole page, so one failed
+      // download used to wipe the share out for the rest of the visit.
+      toast.error('Download failed', downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -649,13 +687,101 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   // tracks, license card, social links. Producer / rapper / friend
   // variants continue through to the historical layout below (still
   // the default for now; we'll specialise each variant in follow-ups).
-  if (share?.recipient_kind === 'client' && displayProject) {
+  // Every option the producer set, honoured in every variant (ShareActions).
+  // One zip of the whole share. Without a password it is a plain navigation, so
+  // the browser streams the archive straight to disk; a locked share has to send
+  // the password header, which means fetching it (and holding it) in the page.
+  const downloadAll = async () => {
+    const url = `/api/share/${token}/download-all`;
+    const pw = passwordRef.current;
+    if (!pw) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    setDownloadingAll(true);
+    try {
+      const response = await fetch(url, { headers: { 'x-share-password': pw } });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || 'Download unavailable');
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = downloadFilename(response.headers.get('content-disposition'), 'share');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(objectUrl);
+    } catch (downloadError) {
+      toast.error('Download failed', downloadError instanceof Error ? downloadError.message : 'Download unavailable');
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
+
+  const rowDownload = share
+    ? { allowed: share.allow_downloads === true, onDownload: downloadTrack, downloadingId }
+    : undefined;
+
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: passwordRef.current, trackIds: tracks.map((t) => t.id) }
+    : null;
+
+  const transportValue: ShareTransport = {
+    track: activeTrack,
+    index: activeIndex,
+    count: tracks.length,
+    currentTime,
+    duration,
+    playing: enginePlaying,
+    buffering: isPlaying && !enginePlaying,
+    toggle: togglePlay,
+    prev: prevTrack,
+    next: nextTrack,
+    seekToFraction: (fraction: number) => seek(Math.max(0, Math.min(1, fraction))),
+    playAt: (trackId: string, fraction: number) => {
+      const idx = tracks.findIndex((x) => x.id === trackId);
+      if (idx < 0) return;
+      if (idx === activeIndex) {
+        seek(Math.max(0, Math.min(1, fraction)));
+        setIsPlaying(true);
+        return;
+      }
+      pendingSeekRef.current = { trackId, fraction };
+      setActiveIndex(idx);
+      setIsPlaying(true);
+    },
+  };
+  // What the header shows of the producer's options. The downloads themselves
+  // are on each row; the server's gate still decides.
+  const shareOptions = {
+    allowDownloads: share?.allow_downloads === true,
+    fullPlayback: share?.full_playback !== false,
+    collaboration: !share || share.role === 'viewer' ? null : {
+      role: share.role,
+      commentCount: comments.length,
+      onOpen: () => { setIsPlaying(false); setWorkspace(true); },
+    },
+  };
+
+
+  if (!workspace && share?.recipient_kind === 'client' && displayProject) {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
-        <div ref={waveRef} className="hidden" />
         <ClientShareVariant
           project={displayProject}
+          options={shareOptions}
+          rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
           tracks={tracks}
           creator={creator}
           licenses={licenses}
@@ -680,16 +806,24 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           waveRef={waveRef}
           onSeek={(seconds) => seek(seconds)}
         />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
-  if (share?.recipient_kind === 'producer' && displayProject) {
+  if (!workspace && share?.recipient_kind === 'producer' && displayProject) {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
+      {/* The page's ONE audio engine draws its waveform inside the variant's
+          vinyl, so the disc, the waveform and the sound share a single clock.
+          (The variant used to mount a second, separate player there.) */}
       <ProducerShareVariant
         project={displayProject}
+        options={shareOptions}
+        waveRef={waveRef}
+        rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
         tracks={tracks}
         creator={creator}
         playingId={activeTrack?.id ?? null}
@@ -706,16 +840,24 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
-  if (share?.recipient_kind === 'rapper' && displayProject) {
+  if (!workspace && share?.recipient_kind === 'rapper' && displayProject) {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
+      {/* The page's ONE audio engine draws its waveform inside the variant's
+          vinyl, so the disc, the waveform and the sound share a single clock.
+          (The variant used to mount a second, separate player there.) */}
       <RapperShareVariant
         project={displayProject}
+        options={shareOptions}
+        waveRef={waveRef}
+        rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
         tracks={tracks}
         creator={creator}
         playingId={activeTrack?.id ?? null}
@@ -732,16 +874,24 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
-  if (share?.recipient_kind === 'friend' && displayProject) {
+  if (!workspace && share?.recipient_kind === 'friend' && displayProject) {
     return (
-      <>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
+      {/* The page's ONE audio engine draws its waveform inside the variant's
+          vinyl, so the disc, the waveform and the sound share a single clock.
+          (The variant used to mount a second, separate player there.) */}
       <FriendShareVariant
         project={displayProject}
+        options={shareOptions}
+        waveRef={waveRef}
+        rowDownload={rowDownload}
+          onDownloadAll={downloadAll}
+          downloadingAll={downloadingAll}
         tracks={tracks}
         creator={creator}
         playingId={activeTrack?.id ?? null}
@@ -758,7 +908,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
@@ -776,6 +926,15 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           <span className="text-[11px] font-medium tracking-[0.2em] uppercase text-white/80 truncate">U2C Beatstore</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {workspace && (
+            <button
+              type="button"
+              onClick={() => { setIsPlaying(false); setEditing(false); setWorkspace(false); }}
+              className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 hover:text-white border border-white/10 hover:border-white/20 bg-white/[0.06] hover:bg-white/[0.10] rounded-lg px-3 py-1.5 transition-colors"
+            >
+              Back
+            </button>
+          )}
           {share && <RoleBadge role={share.role} />}
         </div>
       </header>
@@ -919,15 +1078,15 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
               {/* Track-level transport stays visible in DAW mode too —
                   PlayerCanvas only owns intra-track play/pause; switching
                   tracks is still the share-page's responsibility. */}
-              <button onClick={prevTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === 0}>
+              <button aria-label="Previous track" onClick={prevTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === 0}>
                 <SkipBack size={14} fill="currentColor" />
               </button>
               {!useDawCanvas && (
-                <button onClick={togglePlay} className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center">
+                <button aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay} className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center">
                   {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
                 </button>
               )}
-              <button onClick={nextTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === tracks.length - 1}>
+              <button aria-label="Next track" onClick={nextTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === tracks.length - 1}>
                 <SkipForward size={14} fill="currentColor" />
               </button>
 
@@ -941,17 +1100,11 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
                   </div>
                   <span className="text-[10px] font-mono text-white/40 tabular-nums">{fmt(duration)}</span>
 
-                  <div className="flex items-center gap-2 pl-3 border-l border-white/10">
-                    <button onClick={() => setMuted((m) => !m)} className="text-white/40 hover:text-white" aria-label={muted ? 'Unmute' : 'Mute'}>
-                      {muted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                    </button>
-                    <input
-                      type="range" min="0" max="1" step="0.01" value={muted ? 0 : volume}
-                      onChange={(e) => { setMuted(false); setVolume(parseFloat(e.target.value)); }}
-                      aria-label="Volume"
-                      className="hidden sm:block w-20 cursor-pointer"
-                    />
-                  </div>
+                  <VolumeControl
+                    volume={volume} muted={muted} silent={silent}
+                    onVolumeChange={setVolume} onToggleMute={toggleMute}
+                    className="pl-3 border-l border-white/10"
+                  />
                 </>
               )}
 
@@ -1177,7 +1330,7 @@ function RoleBadge({ role }: { role: ShareInfo['role'] }) {
   const map = {
     viewer:    { icon: Eye,           label: 'View only' },
     commenter: { icon: MessageSquare, label: 'Commenter' },
-    editor:    { icon: Edit3,         label: 'Editor' },
+    editor:    { icon: Pencil,         label: 'Editor' },
   } as const;
   const { icon: Icon, label } = map[role];
   return (

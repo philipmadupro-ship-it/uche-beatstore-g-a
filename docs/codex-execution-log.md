@@ -8505,3 +8505,1437 @@ landed before trusting the result.
 Verified by rendering `/store` against the fixture and measuring computed `fontSize` on every
 leaf text node: 8 distinct sizes, all on the scale (8, 9, 10, 11, 14, 16, 20, 24), two beat
 cards present, layout intact. Plus `tsc`, `next build`, `vitest` (2092).
+
+## 2026-09-26 - Storefront at scale: 72-beat browser load test (INFRA-01)
+
+A real-browser scale suite, `e2e/storefront-scale.spec.ts` (`ENABLE_LOCAL_STORE=true npm run e2e:scale`), over a generated 72-beat fixture (`e2e/fixtures/generate-scale-db.mjs`): first load, genre / BPM-drag / free filters, full scroll, 5 plays, 390px viewport, and 50 concurrent `/api/store` calls. It is opt-in (`E2E_SCALE=1`), so `npm run e2e` and CI still run the 2-beat smoke fixture.
+
+Measurement note: audio is served by a local server the spec starts, with real cache headers, and counted there. **Any `page.route` disables Chromium's HTTP cache for the whole page**, which first made every cache hit look like a re-download.
+
+Three defects it found, fixed:
+
+- **Wishlist identity churn → background preview storm.** `useWishlist()` returned a new `Set` every render. `/store`'s `filtered` memo depends on it, so it recomputed on every render, and `usePreviewPrefetch(filtered)` re-queued another 30 previews each time. Five plays downloaded 42 extra previews; the catalogue drained in the background. The Set and `has` are now memoised. Before 42 → after 0.
+- **BPM / price sliders → one catalogue request per tick,** plus a duplicate catalogue fetch on every visit when the slider-init effect wrote the full range into the query key. The range now reaches the query through a 250ms debounce, and `lib/store/range-query.ts` omits bounds at the sentinel or the facets edge. Drag of 30 steps: before 30 requests → after 1. Per visit: before 2 → after 1.
+- **Local-store `/api/store` omitted `tracks[].tags`,** so the client genre/mood pass emptied the grid on any genre filter. This was local/e2e only; the Supabase path already attached tags.
+
+Concurrency, 50 requests against `next dev`: p50 673 → 391 ms, p95 981 → 645 ms, 0 errors both times.
+
+Follow-up, same PR: **the range sliders no longer initialise from whatever range is known first.** `/store` copied `bpmRange` / `priceRange` into slider state as soon as tracks landed. If `/api/store/facets` had not arrived yet, that range came from the first 80 beats. On a larger catalogue it then became a real filter, sent as `bpmMin=71`, which hid beats outside the first page. For example, the fixture's only 70 BPM beat could not be found even by searching its name. The init effects are gone: sliders stay at their sentinels until moved and always resolve against the current range, and `resetFilters` returns them to the sentinels. The fixture is now 96 beats, more than one page. The regression test delays facets by 2.5s: before the fix it sent 2 narrowing requests, after it sends 0.
+
+## 2026-09-26 - Public pages no longer call session-gated artwork endpoints
+
+Buyers got a 401 from `/api/tags/colors`, and could also hit `/api/profile`, on the storefront. There were two causes:
+
+- **`ArtworkThemeProvider` rendered no context while `theme` was null,** i.e. while a public page was loading its data. `useTagColors` and `useBrandArtwork` read "no context" as "dashboard" and fetched. A provider now always supplies context: null resolves to `EMPTY_ARTWORK_THEME`, the curated defaults a buyer got after the 401 anyway. This covers all nine public pages. No provider at all still means dashboard, which still fetches.
+- **The store layout's `PlayerBar` and `CartDrawer` sat outside every page's provider.** They are now wrapped in `PublicArtworkThemeProvider`, which reads the public `/api/store/theme` once per store session.
+
+Tests: `ArtworkThemeProvider.test.tsx` (jsdom) fails before the fix and passes after, and also checks that the dashboard path still fetches. The scale e2e now asserts zero calls to either endpoint, replacing the once-per-session allowance.
+
+## 2026-09-27 - Project bundle + Now Playing: the ways out (STORE-08)
+
+Three escape paths from a project bundle and its Now Playing waveform, each reproduced in a
+browser before the fix (`e2e/project-bundle-escape.spec.ts` fails 3 of 5 on the old code):
+
+- **No explicit way out of `/store/projects/[id]`.** It was the only store detail page without
+  a "Back to store" link, so a buyer arriving from a shared link had nothing but the browser.
+  `GlassPage` takes an optional `back` prop; only the bundle page passes it.
+- **Browser Back left Now Playing covering the next page.** The overlay lives in the store
+  layout's `PlayerBar`, which survives client navigation, and its state was a plain boolean.
+  It now stores the pathname it was opened on (`lib/ui/route-bound-overlay.ts`) and forgets it
+  when the route moves — deriving "closed" alone was not enough, Forward then reopened it.
+- **Focus snapped back to Close several times a second.** `useDialogBehavior` depended on
+  `onClose`, and callers pass an inline arrow; `PlayerBar` re-renders on every playback tick, so
+  the effect tore down (focus → opener) and re-ran (focus → first control) continuously. A
+  keyboard user could not reach the waveform scrubber. `onClose` is now read through a ref.
+  This fixes the same latent bug in every other caller of the hook.
+
+The e2e stubs `/api/store/projects/<id>` (the local fixture store has no projects) and serves a
+generated WAV so playback actually ticks; headless Chromium needs the autoplay flag and
+sometimes still lands on the player's "tap play" fallback, which the spec handles by pressing
+the overlay's Play button.
+
+**Follow-up, same PR: the "Tap play" prompt was the engine interrupting itself.** Instrumenting
+`play()` / `load()` / `pause()` in the browser showed every rejection was `AbortError`, never
+`NotAllowedError`. `SimpleAudioEngine` treated any rejection as a blocked autoplay: it showed
+"Tap play to start this preview.", set `isPlaying` false, and the resulting `pause()` aborted
+the retry as well. Two causes of the abort:
+
+- `a.src !== instant` never matched a relative source, because `a.src` is always absolute. The
+  store's own preview route (`/api/store/preview/[id]`) is relative, so every re-run of the
+  source effect reloaded. That included React's dev double-invoke, and the reload aborted the
+  `play()` that had just started.
+- The background swap to a cached preview blob calls `load()` before sound starts. This is the
+  production path for a returning buyer.
+
+`lib/audio/play-rejection.ts` now classifies each rejection: `AbortError` is ignored because the
+newer request owns the outcome, `NotAllowedError` is a real block and still asks for a tap, and
+anything else stops the spinner and leaves reporting to the element's `error` event. `holdsSource`
+compares against the `src` attribute. The e2e drops both workarounds (the autoplay flag and the
+Play-button press) and gains "one tap on Preview plays, with no Tap play prompt", which fails on
+the old engine.
+## 2026-09-27 - Newly listed beats missing from /store page one (STORE-03)
+
+A beat uploaded and listed after the producer had reordered the storefront did not show on `/store`. The write path was fine: `/api/upload/complete` inserts the row under the producer's `user_id`, the Store Editor toggle PATCHes `store_listed: true` through `TrackPatchBodySchema` / `updateOwned`, and `/api/store` filters `store_listed = true` scoped to the resolved owner.
+
+The read path's page selection was the first incorrect point. For the default "Newest first" sort, the Supabase branch ordered by `store_sort_order ASC NULLS LAST` and only then by `created_at`. Reordering (Store Editor drag or arrows, or the library's store reorder) writes a sort order to every listed beat. A later upload has `NULL`, so SQL put it after all of them, and on a catalogue over one 80-beat page it was never on page one. The browser then re-sorts each page by `created_at` (`lib/store/filters.ts`), so the manual order never decided what buyers saw within a page. It only decided which beats made the page. The local-store branch never had the rule, which is why the local-store scale tests could not see it.
+
+Fix: `lib/store/newest.ts` holds one rule (`created_at DESC, id ASC`) as both a comparator and PostgREST order columns, used by the Supabase branch (both select variants), the local branch and the browser. The `id` key makes paging total. `src/app/api/store/newly-listed.test.ts` drives the Supabase branch through an in-memory PostgREST fake, with 100 reordered beats plus one fresh upload. It fails before the fix (the fresh beat is absent from page one) and passes after. It also asserts each listed beat appears exactly once across pages, with drafts and other owners excluded.
+
+Not changed: `/api/store` still sends `s-maxage=300, stale-while-revalidate=86400`, so on production a newly listed beat can take up to ~5 minutes, plus one stale response, to reach CDN-cached visitors.
+
+### Follow-up, same PR: the producer's order now reaches /store, and mobile list titles are back
+
+- **Featured sort (new default).** The Store Editor's drag / arrow order wrote `store_sort_order`, but nothing on `/store` honoured it: the server picked pages by it and the browser re-sorted them by date. `lib/store/newest.ts#compareFeatured` / `FEATURED_ORDER_COLUMNS` is now the storefront default (`sort` omitted from the URL). It is shared by SQL, the local store, the browser and the Store Editor's listed rows, so the editor shows exactly what buyers see. Beats with no position come **first**, newest first, so a new listing is never pushed off page one (STORE-03); dragging it in the editor places it. "Newest first" remains a sort option. The pre-033 fallback query has no position column and orders by newest instead.
+- **Mobile list rows** were fixed on `main` by #12 while this PR was open (price buttons drop to a second row, both kept). This PR's narrower version, which hid Exclusive on phones, was dropped in the merge in favour of #12, along with its duplicate e2e case.
+
+## 2026-09-27 - Bundle previews: tracks in a featured bundle are previewable
+
+Found by trying the merged STORE-08 build on production. One-tap playback worked on a listed beat
+with a preview file. But almost every Preview on a project bundle was silent: **125 of the 131
+tracks across the 4 featured bundles returned 404** from `/api/store/preview/[id]`, and the player
+reported `NotSupportedError` because it was handed a JSON body. Two defects compounded:
+
+- **The preview and peaks routes served only `store_listed = true`.** A featured bundle is public
+  (`/store/projects/[id]` lists its tracks and offers Preview), but its tracks are usually not
+  listed on their own. The access rule, in `lib/store/public-preview-access.ts`, is now: listed, OR
+  in a featured bundle that the track's owner also owns. Either way the owner must be the producer.
+  The owner match matters because `project_tracks` is a plain junction, and a bundle must not
+  publish someone else's track just by linking it.
+- **The bundle route never selected `preview_url`,** so `redactPublicTrackMedia` could not hand
+  out the public preview derivative and every bundle track went through the proxy. The `/store`
+  catalogue already selected it.
+
+What is streamed does not change: the preview derivative, or a non-private `audio_url`, never an
+`r2://` master (`publicPreviewSource`, tested). Listed tracks short-circuit before the two extra
+queries, and responses keep their CDN cache headers.
+
+The route tests needed their mock to honour `.eq()` the way PostgREST does. The first version
+ignored the old route's in-query `store_listed` filter, so the tests failed the wrong way round
+against the old code. With the fix, on the old routes exactly the two "bundle track is served"
+tests fail, and every refusal passes on both. `peaks/[id]/route.test.ts` is updated for the new
+gate shape (single `.eq`, plus the producer lookup).
+
+Not code: three listed tracks (ALIENS, BE alright, PUSH IT YN) have no generated preview
+derivative and a private master, so they still 404 by design until previews are generated.
+## 2026-09-27 - Listed beats with no preview clip (404 on /store play)
+
+Found in production: 3 of 6 listed beats (the 3 newest) had `preview_url = NULL` and a private `r2://` master, so `/api/store/preview/[id]` 404'd. They appeared in the catalogue but played nothing.
+
+Causes, all in code:
+- **ffmpeg was never traced into the upload routes.** `outputFileTracingIncludes` covered `analyze` and `backfill-previews` only. Upload processing runs inside `/api/upload/complete`, `/api/upload` and `/api/cron/process-uploads`, so on Vercel it had no binary.
+- **Upload processing had no fallback.** `uploadPublicPreview` returned null without ffmpeg, while analyze and the backfill byte-truncate mp3/wav. It also never set `preview_status`.
+- **With ffmpeg, `uploadPublicPreview` published the WHOLE track** as the "preview" (a full-length 96k transcode), not the 75 s clip the other paths make.
+- **The nightly backfill's failures were invisible:** per-track reasons went to Vercel logs only. The GitHub 15-minute workflow was also inert (repo secrets `CRON_SECRET` / `APP_URL` unset).
+
+Fix: `lib/audio/preview-clip.ts` is the single rule (75 s ffmpeg MP3, else byte-truncated mp3/wav, else null), used by `uploadPublicPreview` and therefore every upload path, and by the backfill. `lib/audio/preview-backfill.ts` is the cron's loop, now shared. `POST /api/tracks/previews/backfill` (producer-only, ffmpeg traced) runs it on the producer's listed beats and returns per-beat reasons. The Store Editor shows "won't play (no preview)" in Needs attention (`isUnplayableOnStore`, counted in `/api/tracks/store-summary`) and has a "Generate missing previews" button under Previews & waveforms. `frequent-crons.yml` is unchanged; it skips every run until the `CRON_SECRET` / `APP_URL` repo secrets exist.
+
+## 2026-09-27 - ffmpeg on Vercel: locate it robustly, and say why when it fails
+
+After PR #17 every listed beat played, but the three repaired clips were 20–29 MB byte-truncated WAVs. The ~1 MB MP3 path had not run, which means ffmpeg failed in production, and nothing recorded why: `checkFfmpeg` discarded stderr and swallowed spawn errors.
+
+Candidate causes, all addressed in `lib/audio/ffmpeg-locate.ts` (pure, tested):
+- the only binary path was `./node_modules/...`, **relative to the working directory**, which a serverless function does not promise is the project root. Candidates are now absolute: `FFMPEG_BIN`, `<cwd>/node_modules/ffmpeg-static/ffmpeg`, `/var/task/node_modules/ffmpeg-static/ffmpeg`, then `ffmpeg` on PATH;
+- a binary that exists but lost its execute bit in packaging (`EACCES`/`EPERM`) is copied to `/tmp` and chmod 755'd, which is the standard serverless workaround;
+- every attempt's error, including stderr on a non-zero exit, is kept and returned by `ffmpegStatus()`.
+
+Verified against the real binary: with cwd `/tmp` and a mode-644 copy it fell through to the `/tmp` copy and produced a real MP3. The reason is now visible to the producer in `/api/audio/diagnostics` (`ffmpeg`) and in the Store Editor's "Generate missing previews" result. When ffmpeg runs, that button also re-makes listed beats' WAV preview clips as MP3.
+
+## 2026-09-27 - Preview backfill reaches bundle tracks; failures stop starving the queue
+
+After bundle previews were fixed (the stream route now serves featured-bundle tracks), 67 bundle
+tracks still 404'd on production. They have no preview clip, only a private master. Two causes:
+
+- **The backfill only looked at listed tracks.** The nightly cron's default scope and the Store
+  Editor's "Generate missing previews" button both filtered on `store_listed = true`. Both now also
+  take tracks in a featured bundle (`bundlePreviewCandidates` in
+  `lib/store/public-preview-access.ts`). The owner rule is the one the stream route applies: the
+  bundle's owner must own the track and be the producer. `scope=all` is unchanged.
+- **A failed clip was re-picked first, forever.** `runPreviewBackfill` never recorded a failure,
+  and `pickPreviewBatch` sorts oldest first, so the same unfixable masters led every batch. A
+  small batch (the drain's, or eight a night) never reached the tracks behind them. A clip that
+  can't be made is now marked `preview_status = 'failed'` and ranked last. It is still retried
+  once nothing else is waiting. Every consumer tests `!== 'ready'`, so `failed` still means
+  "needs a preview" everywhere, and no migration is needed because the column is free text.
+
+`.github/workflows/drain-previews.yml` is a manual job. It calls the cron two tracks at a time
+(ffmpeg takes about 5-20 s per track against a 60 s route limit) until a call processes nothing.
+**It needs the `CRON_SECRET` and `APP_URL` repo secrets, which are not set.** `frequent-crons` has
+logged "secret not set; skipping" on every run, so the time-sensitive crons have never run from
+GitHub either.
+
+## 2026-09-27 - Player: mute is its own flag, not a volume of zero (LIB-03)
+
+Mute was encoded as `volume === 0` in `usePlayer`, with the pre-mute level in a `useRef` inside
+`PlayerBar` that the keyboard `m` shortcut shared. Mute and volume were one value: muting wiped
+the level and dropped the slider to zero, and since only `volume` was persisted, a reload while
+muted lost the level and unmute came back at the 0.8 default.
+
+`usePlayer` now holds `muted` beside `volume` (both persisted, `toggleMute` / `setMuted`), and
+the rules are pure in `lib/audio/player-volume.ts`: muting keeps the level; raising the level
+while muted unmutes; unmuting a zero level restores the default; engines output
+`outputVolume({ volume, muted }, duck, norm)`. `SimpleAudioEngine`, `WavePlayer` (WaveSurfer and
+its `<audio>` fallback) and `VoiceTagPlayer` read it, so the voice tag is silenced by mute too.
+Persist version 1 migrates a v0 `volume: 0` to muted at 0.8. No playback field
+(`isPlaying`, `currentTrack`, `progress`) is read or written by any volume/mute action.
+
+## 2026-09-28 - Library ⋯ menus open Lyrics Studio (LIB-01)
+
+None of the Library ⋯ menus reached the lyrics editor. The only way in was the details drawer's card, which links to `/library/[id]#lyrics`, and that landed at the top of the page. The track page fetches on the client and shows a spinner first, so `#lyrics` did not exist when the router looked for it.
+
+- `lib/library/lyrics-link.ts` holds the one href (`lyricsStudioHref`) and `focusLyricsSection`. The track page calls it once per track after the section mounts. It scrolls the section into view and moves focus there, so keyboard users land in the editor as well.
+- List (`TrackCard`) and grid (`TrackGridCard`) menus gain **Lyrics Studio** (`L`) after View details, shown only when the caller passes `onOpenLyrics`. Only the library passes it; project and playlist rows are unchanged.
+- Portfolio had no ⋯ menu. `MusicPortfolio` takes an optional `trackMenuSections`, which the storefront never passes. The library supplies Lyrics Studio + Share, because the details drawer is not mounted in that mode.
+- Grid's hover-only trigger now also shows on `focus-within`. Before, Tab landed on an invisible button.
+- The label is "Lyrics Studio", not "Open in Lyrics Studio". The longer label truncated in the 200–224px menus, since Akira Expanded is very wide.
+
+Tests: `lib/library/lyrics-link.test.ts`, `components/tracks/track-menu-lyrics.test.tsx`. Six of them fail against the old components.
+
+## 2026-09-28 - Library ⋯ menus also send a track to the studio
+
+This follows LIB-01. `/studio?track=<id>` already preselected a track, and the drawer's "Send to studio" and the track page's Studio button both linked to it. No ⋯ menu did.
+
+- `lib/library/studio-link.ts#studioHref` is now the one builder. The drawer and the track page use it instead of their hand-built template strings, and it encodes the id.
+- List, grid and portfolio menus gain **Send to studio** (`S`) right after Lyrics Studio. Like lyrics, it only shows when the caller passes `onOpenStudio`, and only the Library page does.
+- The list and grid row menus are now 248px wide (list was 224, grid 200). In Akira Expanded, 200px cut off "Send to studio", and 224px cut off "Delete from library" by 8px and "Remove from project" (project/playlist rows) by 19px. Measured in Chromium: nothing in any row menu is cut off at 1440px or 390px.
+
+## 2026-09-28 - Library hero cover escaped its tile
+
+The `/library` hero's cover tile had `overflow-hidden` but no positioning. Its cover is a next/image
+`fill` (absolute, inset 0), which resolves against the nearest positioned ancestor and is not clipped
+by a static parent's overflow, so any R2 or same-origin cover escaped the 100/132px tile and covered
+the whole hero row, title and buttons included. Every other `ArtworkFallback`/`CoverImage` caller
+already had a `relative` parent; this one did not. Fix: `relative` on the tile.
+
+Covers next/image can't optimise (pasted URLs on other hosts, blob:/data:) go through `CoverImage`'s
+plain `<img>`, which had no size, so `object-cover` had nothing to act on: a portrait cover showed
+its top-left corner, a landscape one left the tile half empty. It is now `block h-full w-full`, in
+flow rather than absolute so a parent without `relative` still contains it. The hero backdrop's
+`url()` is quoted, and the tile passes a real `sizes` hint.
+
+`e2e/library-hero-cover.spec.ts` checks square / portrait / landscape / missing covers on both
+image branches at 1440 / 820 / 390px (image box equals tile, `object-fit: cover`, centred, title not
+painted over). `/library` is auth-gated when Supabase env is set, so it skips in CI; run it against
+local-store dev with no Supabase env. `CoverImage.test.tsx` pins the plain-img classes in CI.
+
+## 2026-09-28 - Project and playlist covers: same containment rule
+
+The "Recently opened" chips on `/projects` and `/playlists` had the Library hero's bug: a
+`w-8 h-8 overflow-hidden` wrapper with no positioning, so the next/image `fill` cover escaped the
+32px chip and covered the whole page. Both are `relative` now. The grid cards (`MediaCard`), folder
+cards and the detail-page covers (`CoverEditor`) were already positioned; the detail covers still
+showed only the top of a portrait cover (or left half the box empty for a landscape one) when the
+cover skipped the optimizer, which the `CoverImage` fill fix above resolves.
+
+`e2e/collection-covers.spec.ts` covers the grid card, the chip and the detail cover for both kinds,
+square / portrait / landscape / missing, both image branches, at 1440 / 820 / 390px (84 tests).
+With the fixes reverted, 16 of the 28 desktop cases fail.
+
+The cover specs no longer skip in CI. `e2e/fixtures/stub-supabase.ts` listens on the stub URL the
+e2e job already configures (`127.0.0.1:54321`) and answers `/auth/v1/user` plus the
+`creator_profiles` producer check, and the specs set the matching `sb-127-auth-token` cookie, so the
+proxy lets the dashboard render. Data still comes from per-test `/api/*` stubs.
+
+## 2026-09-28 - Three more escaped covers: share cart, share modal, collapsed player
+
+Same missing-`relative` bug in three more cover boxes: the share-link cart drawer's line item
+(`components/share/CartDrawer`; the storefront's `components/store/CartDrawer` was already fine), the
+cover in `ContentShareModal`, and the collapsed player pill in `PlayerBar`. Each now has `relative`.
+Production evidence for the chip version of this bug: `/projects` rendered a huge blurred grey panel,
+which was a 32px cover image stretched across the page.
+
+`e2e/shared-covers.spec.ts` (63 tests) covers all three at 1440 / 820 / 390px. With `relative` removed,
+every next/image case fails; the plain-img cases still pass, because the in-flow `<img>` from the
+CoverImage fix cannot escape. The shared assertions moved to `e2e/fixtures/cover-assert.ts`. They take
+both rects in one frame after the box stops moving, because a drawer that is still sliding in moved
+~28px between two separate `boundingBox()` reads.
+
+Checked and left alone: `store/[id]/share` passes `src={null}`, so it never renders an image, and
+`PlayerBar`'s Now Playing backdrop sits in an `absolute inset-0` parent on purpose.
+
+## 2026-09-28 - Profile saves no longer fail after picking a photo (PROFILE-01)
+
+Clicking the photo on `/profile` read the file with `FileReader.readAsDataURL` and put the `data:` URL into `hero_image_url`. `CreatorProfilePatchSchema` caps that column at 2000 characters, so `POST /api/profile` answered 400 `hero_image_url: Too big…` and nothing was written. That included the bio, prices and socials in the same save. A reload then showed the old values.
+
+- The photo now goes through the existing `/api/upload/image` path (`uploadImageFile`), and only its URL goes into the form. Replacing an unsaved upload discards the previous object. Save is disabled while an upload is in flight. The tile is now a real `<button>`, so it is keyboard-reachable.
+- `lib/profile/save-body.ts` builds the request body. It also refuses to send inline image data, such as a pasted `data:` URL, with a message saying to upload instead. The server would otherwise reject the entire profile over that one field.
+- The contract, route, write path and RLS are unchanged. Ownership still comes from the session in `updateCreatorProfile`, never from the body.
+
+Tests: `lib/profile/save-body.test.ts`, `app/api/profile/route.test.ts`.
+
+## 2026-09-28 - Order history and buyer account on one identity (BUYER-03)
+
+A guest checkout is stored under the lowercased email: the Stripe webhook normalises `buyer_email` once before writing `license_purchases` / `project_access_links`, and mig 110 repaired older rows. The 24h account link signs a lowercased email too. The persistent account did not follow that rule. `/api/store/account/me` and the `session=1` branch of `/api/store/me` read `auth.users.email` and used it as-is, so an account whose stored email had any capitals (an OAuth provider's casing, a user created by an admin) found none of its own orders and started a second favourites/history/playlist library beside the one the token link showed.
+
+- `lib/store/buyer-purchases.ts` is now the one place for both steps. `sessionBuyerEmail` returns the normalised session email, and `loadBuyerPurchases` normalises again and runs the purchase query. The token route and the session route were copy-pasted copies of that query; both now call the helper, so they cannot drift apart.
+- A failed purchase query now returns a 500 (generic `publicError`). Before, both routes ignored `.error`, so a DB failure showed a paying buyer "No purchases yet".
+- `/store/orders` needs no change. It is already a sign-in funnel into `/store/account/me`.
+
+`src/app/api/store/account/account-routes.test.ts` (9 tests) runs against a fake DB that really filters on `eq`. It covers casing, session and token returning identical payloads, cross-buyer isolation, 401 with no session and 400 on a bad token (both with no DB read), 500 on a query failure, and library reads keyed on the canonical email. 5 of the 9 fail with the source changes reverted.
+
+## 2026-09-28 - Login redirect keeps a deep link's query
+
+When a signed-out visitor hit a protected page, `src/proxy.ts` set `next` to the pathname alone and left the original query on `/login`. So `/studio?track=<id>` became `/login?track=<id>&next=/studio`, and signing in opened an empty studio. Any other deep link with a query (library sort/filter) lost it the same way.
+
+`next` is now `pathname + search`, and the login URL keeps no other params. Nothing downstream needed changing. The password path does `window.location.assign(next)`, OAuth URL-encodes `next` into the callback, and both keep their existing same-origin-path check, which a path with a query still passes. Tests in `src/proxy.test.ts` cover this; two of them fail on the old code.
+
+## 2026-09-28 — BUYER-02: buyer favourites / history / playlists persist correctly
+
+Root cause (first incorrect layer: the client→API favourite contract). `useWishlist.toggle` mirrored a heart with `toggle_favorite`, which flips whatever row the server holds, and nothing ever read `buyer_favorites` back into the wishlist. On any device whose local wishlist had not seen a heart (second device, cleared browser, after sign-out/in) the beat showed empty; tapping it to save it deleted the account's favourite. Reproduced against the old route: an existing row + `toggle_favorite` → `{ favorited: false }` and a `buyer_favorites` delete.
+
+Also on the same path: `/store` grid/list plays were logged twice (`trackStoreEvent('preview_play')` already calls `logPlay`, and `handlePlay` called it again); a legacy delivery token outranked the signed-in session, so hearts/plays went to the token's email; writes accepted any track uuid, and GET then returned that track's title/cover/key — an unlisted beat's metadata for anyone with its id; session/token emails were not run through `normalizeEmail`.
+
+Fix: `set_favorite` (idempotent, explicit state) + `reconcileFavorites` merge on the next /store navigation per identity (guest hearts pushed up, never dropped); session outranks token; sign-out clears identity and the local wishlist; `store_listed` gate on every write that adds a track (removals are never gated); duplicate `logPlay` removed. No schema change. Tests: route (listing gate, set semantics, session email canonicalisation, GET scoping), buyer-session (precedence, set body, null-vs-empty favourites), wishlist account-sync regression, pure `favorites-sync`.
+
+Follow-up, same PR: `/api/store/me` GET now filters the track join to listed-or-purchased (`visibleBuyerLibraryTracks` + `license_purchases.track_ids` for this email), so rows written before the write gate can't read an unlisted beat's metadata; they render as "Beat unavailable". `add_to_playlist` / `remove_from_playlist` had no caller: `/store/[id]` gets an `AddToPlaylistMenu` (ActionMenu; checked rows remove, "New playlist with this beat" names it after the beat), and `/store/account/me` lists each playlist's beats with a remove button. Playlist delete on `/me` uses `confirmToast` instead of native `confirm()`.
+
+Second follow-up: bundle buyers — GET also counts `project_tracks` of every `project_access_links` project for this email as purchased (same set bundle delivery hands out), so an unlisted beat from a bought bundle no longer shows "Beat unavailable". Playlist order — remove renumbers the remaining rows to 0…n-1 (`compactPlaylistPositions`, only changed rows written) and add appends at max + 1 rather than the row count, which collided with an occupied slot whenever an older list already had a gap.
+
+## 2026-09-28 - Sections cards get Lyrics Studio and Send to studio
+
+The Library's Sections (browse) rows were the last track surface with no ⋯ menu. `MiniTrackCard` was a private function inside `app/(dashboard)/library/page.tsx`, so it could not be tested. It moved unchanged to `components/library/MiniTrackCard.tsx`. The only addition is an `ActionMenu` with **Lyrics Studio** (`L`) and **Send to studio** (`S`), wired from the page's existing `handleOpenLyrics` / `handleOpenStudio` through `HomeRow`.
+
+- The trigger sits at `z-10`, above the cover-sized play button. Its wrapper stops the click, so choosing an item neither plays the track nor opens the details drawer.
+- It is revealed on hover like the grid card, and also on `focus-within` and on `@media (hover: none)`. On a touch tablet there is no hover to reveal it. Phones never show Sections, which is forced to "All" below the mobile breakpoint.
+- Tests: `components/library/MiniTrackCard.test.tsx`.
+
+## 2026-09-28 - Expiry semantics per flow: buyer account, legacy link, orders, project access, shares (BUYER-06)
+
+Traced every expiry that touches a buyer or a share recipient before changing any of them. Each lifetime was already set per flow. Two places reported or applied one flow's clock to another.
+
+| Flow | Lifetime | Where | Changed? |
+|---|---|---|---|
+| Persistent buyer account (`/store/account/me`) | Supabase session, refreshed in `src/proxy.ts`; `@supabase/ssr` cookies keep their defaults | auth | client precedence fixed |
+| Legacy account link (`/store/account/[token]`) | 24h HMAC (`lib/buyer-tokens.ts`) | stateless | no |
+| Order lookup recovery (`/api/store/orders`) | same 24h token, bound to the email | stateless | no |
+| Project bundle access (`project_access_links.expires_at`) | NULL = permanent; set to now() only by refund/dispute (mig 117) | webhook | no |
+| Track-license delivery (`/store/download?session_id`) | permanent; R2 signed URL minted per click (1h) | `license_purchases.status` | no |
+| Share links (`share_links.expires_at`) | producer-chosen N days, or never (contract caps 365 / 3650) | producer | email copy fixed |
+
+- **Stale legacy token shadowed the persistent account.** `lib/buyer-session.ts#dispatch` sent the localStorage token whenever one existed and used the session only as a fallback. The 24h delivery link stores that token, so after it expired a signed-in buyer's next favourite or play went out with the dead token and was dropped. BUYER-02 (#27) landed the same fix, `buyerIdentityQuery` (session first), while this PR was open. The merge keeps that implementation, plus this PR's two tests: the session wins over a stale token, and a rejected session clears only its own marker.
+- **Follow-up emails claimed every link expired in 30 days.** `NudgeModal` re-sends an existing share without `expiresDays`, and `/api/email` fell back to `30`. So a never-expiring link, one with two days left and one already dead were all described as "Link expires in 30 days". The route now reads `expires_at` / `revoked_at` / `allow_downloads` from the share row. The lookup is owner-filtered on the service client after `requireProducer`. The template prints the absolute date (`shareExpiryText`, UTC). The route refuses with 409 to email a revoked or expired link and returns 404 for a token the producer does not own. The request's `expiresDays` is used only in local-store dev mode.
+
+Tests: `app/api/email/expiry.test.ts` (6, all fail on the old route), `lib/email/beat-send-template.test.ts`, and 2 new cases in `lib/buyer-session.test.ts`.
+
+### BUYER-06 follow-ups (same PR)
+
+These three were found during the trace and fixed after the user asked for them:
+
+- **Refunded or revoked purchases linked to a 403.** `lib/store/buyer-purchases.ts` now sets `access_revoked` using the rules the download routes enforce: `license_purchases.download_unlocked` and `isProjectAccessActive`. Revoked rows stay in the account history but have no `download_url`, and both account pages show "Access revoked".
+- **Nudging a project send built a `/share/` URL.** Project sends store a `project_shares` token. `lib/share/email-share.ts` resolves the token in either table, with ownership checked through `share_links.user_id` or through the project's `user_id`. It returns the right page (`/projects/share/<token>`), the email kind, the expiry and the downloads flag.
+- **Follow ignored the signed-in session.** `/api/store/follow` now resolves identity from the session first (canonical email via `sessionBuyerEmail`), then the legacy token, then a body email.
+
+Tests: 2 cases in `account-routes.test.ts`, 3 project-share cases in `app/api/email/expiry.test.ts`, and a new `app/api/store/follow/route.test.ts` (5). Each new behaviour fails on the previous code.
+
+### BUYER-06 follow-ups, round 2 (same PR)
+
+- **Order recovery exposed revoked bundle tokens.** `/api/store/orders` now returns `token: null, access_revoked: true` for a refunded or disputed bundle. `/api/store/orders/resend` answers 410 instead of re-emailing that link. Both use `isProjectAccessActive`.
+- **Follow accepted any typed email as identity.** Anyone could subscribe a stranger to drop announcements (`cron/announce-drops` emails every follower), or unfollow them. The body `email` is no longer an identity. A follow now needs the buyer's session or a valid link token; without either the route returns `needsSignIn`. No client ever sent an email.
+
+Tests: `orders/route.test.ts` (+1), new `orders/resend/route.test.ts` (2), and `follow/route.test.ts` (+3 abuse cases). Each fails on the previous code.
+
+## 2026-09-28 - Filename parser never silently guesses (AUDIO-04)
+
+`parseTitleMetadata` stopped at the first match for BPM and key. `beat 90 140.wav` became 90 BPM, `beat Am Fm.wav` became A minor, `Cold 140bpm 70bpm.wav` became 140. Two-letter words were read as keys: `BB gun` became B♭, `AB test` A♭, `db mix` D♭. `A Major Problem` became A major. `mergeFeatures` treats the filename as the highest-precedence source, so each of these was written to `tracks` above Essentia and the server detector, and it was also cut out of the title.
+
+- The parser now collects every candidate before it applies anything. `fields.bpm` / `fields.key` hold `{ value, source: 'filename', confidence, status, candidates, reason }`. A field whose candidates disagree, or whose only reading could be a word, is `needs_confirmation`. Its top-level value stays null, so the detector's reading stands in all three upload paths (`/api/upload`, `/api/upload/complete`, `lib/upload/processing`) without touching them. Its text also stays in the title. Readings that agree still apply: `F minor Fm`, enharmonic `Gb`/`F#m`, `140 140`.
+- Confidence: a marked tempo or key is `high`, a bare tempo is `medium`, and an unconfirmed field is `low`.
+- The uploads tray shows a flag for an unconfirmed field, e.g. "BPM 90 or 140? — not read from the filename; set it in the track details" (`describeUncertainTitleMetadata`).
+- No schema, route, contract or RLS change. `mergeFeatures` is unchanged.
+
+Tests: `lib/upload/title-metadata.test.ts` (+20: clear / empty / conflicting / word-collision / context), `lib/audio/merge.test.ts` (new: an uncertain filename does not outrank the detector), `components/upload/UploadsTray.test.tsx` (+3). With the old parser, 23 of them fail.
+
+## 2026-09-28 - Essentia actually runs; filename vs analyser disagreements surfaced (AUDIO-04, part 2)
+
+Follow-up to the entry above. `describeUncertainTitleMetadata` from that entry is gone, superseded by `lib/upload/filename-check.ts`.
+
+**Essentia had never run client-side.** In essentia.js 0.1.3, `EssentiaWASM` is the instantiated WASM module, and the algorithms live on `new Essentia(EssentiaWASM)`. The worker `importScripts`-ed the core file from jsDelivr (not in the CSP) and looked for a global it never defines. The main-thread fallback looked for `EssentiaWASM.EssentiaWASM` and called `RhythmExtractor2013` on the raw module. Both threw, the errors were swallowed, and every upload sent duration only, so BPM/key always came from the server heuristics. `essentia.d.ts` declared the wrong shape, so tsc never objected. Separately, the extractors assume 44.1 kHz. A browser decodes at the device rate, and at 48 kHz a 140 BPM F-minor beat reads 128.6 BPM C major (reproduced in Node and in Chromium).
+
+- `lib/audio/essentia-extract.ts` is the one extraction (middle 60 s, bounds, null over a guess). It also returns Essentia's confidence: `bpmConfidence` 0–5.32 and `keyStrength` 0–1.
+- `analyze.client.ts` decodes through `OfflineAudioContext(…, 44100)` and downmixes all channels, not just channel 0. It runs Essentia in `essentia.worker.js`, falling back to the main thread. Loudness is left to the server: an excerpt cannot give integrated loudness.
+- The worker is classic JS. Turbopack copied a `new URL('./essentia.worker.ts')` target to `static/media` verbatim instead of bundling it (tried with and without `{ type: 'module' }`). The two official UMD builds are emitted the same way and loaded same-origin.
+- Verified in Chromium (Playwright, `next start`, under the enforced /store CSP): the worker returns 140 BPM, F minor, strength 0.77 in ~1.7 s off the main thread. A 48 kHz WAV decoded at 44.1 kHz reads 140 / F minor; the same audio passed raw at 48 kHz reads 128.7 / C major. No CSP violations.
+
+**Client analysis is validated.** `/api/upload`, `/api/upload/complete` and `/api/tracks/[id]/analyze` all cast the browser's payload to a type and wrote it. `lib/contracts/client-analysis.ts` validates each field and drops a bad one (logged), so the server fills it and the upload never fails over it. A key without a scale is dropped.
+
+**Filename vs analyser.** The filename still wins, but a disagreement is no longer silent. `lib/audio/metadata-agreement.ts` classifies each field as agree / tempo_multiple / relative_key / conflict. `lib/upload/filename-check.ts` turns that into tray rows with one-click PATCHes (`components/upload/FilenameChecks.tsx`). For an ambiguous name, the candidate the analyser backs is marked. `lib/upload/processing.ts` writes bpm and key/scale compare-and-set, so the background pass keeps anything the producer set after upload. Server-side conflicts are logged.
+
+**Parser.** `Bb 140` now reads a key: the digit check measured from the end of a match that had swallowed the space. A `♭`/`♯` at the end of a name now reads, using an alphanumeric lookahead instead of `\b`. Capital-note lower-case-b (`Bb`, `Eb`) counts as notation; `BB`/`AB`/`db`/`bb` are still flagged. `F#m7` is no longer read as F#.
+
+**basic-pitch: evaluated, not added.** v1.0.1, Apache-2.0, last published 2025-08. It pins `@tensorflow/tfjs` ^3 (266 MB installed); the model is 904 KB. On the F-minor triad it transcribed F / A♭ / C correctly, plus an F2 artefact, in 19.2 s for 10 s of audio (tfjs CPU backend in Node). It emits notes, not tempo or key, so it adds nothing to BPM/key that Essentia's `KeyExtractor` does not already do, at a large cost. It fits an audio-to-MIDI feature, which the app does not have.
+
+**Licence:** essentia.js is AGPL-3.0 and ships to browsers. That was already true before this change. It is flagged here, not resolved.
+
+Tests (new): `essentia-extract.test.ts` (real package), `essentia-worker.test.ts` (real worker file vs. shared extractor), `metadata-agreement.test.ts`, `filename-check.test.ts`, `client-analysis.test.ts`. Also `compareAndSet` in `processing.test.ts`, an invalid-features case in the analyze route test, 5 tray tests, and parser tests for the missed readings. Out of scope: `lib/audio/chords.client.ts` has the same broken CDN loader.
+
+## 2026-09-28 - Project and playlist track menus: Lyrics Studio and Send to studio
+
+`TrackCard` has had both items since LIB-01, but they show only when the caller passes `onOpenLyrics` / `onOpenStudio`, and only the Library did. The project page (through `ProjectTrackList`, which forwards them as optional props because the parent owns every row action) and the playlist page now pass both, built with the same `lyricsStudioHref` / `studioHref` helpers.
+
+- `components/projects/ProjectTrackList.test.tsx` pins the forwarding. One case fails on the old component.
+- `e2e/track-menu-destinations.spec.ts` drives the real `/projects/[id]` and `/playlists/[id]` pages through the stub-Supabase sign-in. For each page it chooses both items and checks the destination. Lyrics Studio is followed to the track page, which must focus `#lyrics` in the viewport, so it covers the LIB-01 hash fix end to end. With the page wiring reverted, all 4 cases fail.
+- Measured on the real pages at 1440px and 390px: no menu label is cut off, and the menu stays in the viewport.
+
+## 2026-09-29 - Chord detection loader fixed (AUDIO-04 follow-up)
+
+`lib/audio/chords.client.ts` carried its own inline worker with the same broken loader BPM/key had before AUDIO-04. It `importScripts`-ed essentia.js from jsDelivr, which is not in the CSP, looked for an `EssentiaWASM` global that file never defines, and called it as a factory. Every detection threw inside the worker and resolved `[]`. Two more bugs sat behind the loader:
+
+- **Sample rate.** The audio was decoded at the device rate (usually 48 kHz) and that rate was passed to `SpectralPeaks`, while `HPCP` defaults to 44.1 kHz, so the two disagreed about every bin. Decoding now goes through the shared `decodeMono44k` (`OfflineAudioContext` at 44.1 kHz, all channels downmixed).
+- **`FrameGenerator` drops silent frames.** Measured with the real package: 7 s of audio with a 3 s break gives 90 frames instead of 149. Chord times come from the frame index, so every chord after a break was stamped early by the length of the break. An all-silent signal gave zero frames and threw. `chord-extract.ts#frameOffsets` now frames in JS.
+
+What changed:
+- The algorithm (4096/2048 frames, HPCP, 1 s buckets, 24 triad templates, 0.45 floor) moved to `lib/audio/chord-extract.ts`. It is unchanged except that a silent bucket is now `N` instead of being skipped. Skipping it made the chord before a break read as ringing through the silence.
+- `essentia.worker.js` gained a `chords` task (default is still `features`). `essentia-worker-client.ts` holds the one worker, the same-origin URLs and the decode, and `analyze.client.ts` now uses it too.
+
+Verified with the real package: I–vi–IV–V in C reads `C, Am, F, G`, which also confirms the HPCP A-rooted bin rotation. A 3-minute track takes ~3.3 s in Node.
+
+Verified in Chromium (`next start`, enforced /store CSP): a 48 kHz WAV of C / 3 s silence / Am, decoded at 44.1 kHz and run through the built worker, returns `C@0, N@3.02, Am@5.02` in 550 ms. There were no CSP violations. The features task still works on the same worker.
+
+Tests: `chord-extract.test.ts` covers the real package: progression, timing, silent break, silence, a clip shorter than one frame, classification and segmentation. The worker drift test now covers the chords task, and it fails when the worker's copy reverts to skipping silent buckets.
+
+**Not wired:** no UI calls `detectChordsFromUrl`, before or after this change. The analyze route accepts a `chords` payload and nothing renders `tracks.chords`.
+
+## 2026-09-29 - CRM audit fixes (Artist Relationship Workspace, phase 0)
+
+The three bugs the Artist Relationship Workspace plan found in its audit. No migrations, no RLS change.
+
+**A project sent outside a campaign wrote no `beat_sends` row.** `SendBeatModal`'s project mode created a `project_shares` row and called the invite route. Only when a campaign was attached did it also call `/api/campaigns/[id]/targets`, which is the only place that wrote `beat_sends`. A direct send therefore never reached the contact's timeline (`lib/contacts/activity.ts` derives sends from `beat_sends`) or the nudge queue, and the Resend webhook, which matches on `beat_sends.email_resend_id`, had nothing to stamp the open or click on.
+- `lib/crm/project-send.ts#buildProjectSendRow` is the one row builder. The campaign path now uses it too.
+- The invite route takes an optional `contact_id` (Zod: `ProjectShareInviteBodySchema`). With it, after the email is sent, the route checks the contact belongs to the caller, reads the project's tracks in order, inserts the row and returns `beatSendId`. It is best-effort: the email has already gone, so a failure is logged and the invite still reports success.
+- The modal passes `contact_id` only when no campaign is attached, so a campaign send is not recorded twice. `ContentShareModal` re-sends invites without it, unchanged.
+
+**Share-page comments notified nobody.** `/api/projects/share/[token]/comments` saved the comment and returned. It now writes a `share_comment` notification to the share's owner (`projectShareOwnerId`), built by `lib/notifications/share-comment.ts`. The title names the author and project. The body names the track, the pinned region (`0:42–0:58`) and a 140-char excerpt. The track title is looked up only among the owner's tracks, because the id comes from the guest. The row never carries the share token. It reaches the bell, its realtime subscription and desktop alerts with no further change. TopBar gives the kind a speech-bubble icon. Failure is logged and the comment is still saved.
+
+**`plays` on share links counts page opens.** Both `/api/share/[token]` and `/api/projects/share/[token]` increment it on every page load. `/links` (metric tile, header meta, card and row captions, detail popup) and `ContentShareModal` now say "opens", through `lib/links/share-link.ts#shareOpensLabel`. The column is unchanged.
+
+Tests: `lib/crm/project-send.test.ts`, `lib/notifications/share-comment.test.ts`, `shareOpensLabel` in `lib/links/share-link.test.ts`, and new route tests for the invite route (5) and the share comments route (4). 7 of those 9 route cases fail against the old routes; the other 2 pin unchanged behaviour (no row without `contact_id`, no notification for a refused view-only comment).
+
+Not changed: `/links`' "Downloads" tile counts links that allow downloads, not downloads.
+
+## 2026-09-29 - Artist Relationship Workspace, phase 1 (migrations 122–126)
+
+Builds phase 1 of the Artist Relationship Workspace plan. A contact linked to a project, or given a portal, becomes an artist workspace. Each artist gets one permanent private portal. Decisions are stored per artist and beat. Engagement and the relationship stage are worked out from activity. Rules are in CLAUDE.md "Artist workspace + portal"; product behaviour is in AGENTS.md "Producer: work with an artist".
+
+**Migrations (numbered 122–126, not the planned 121–125).** `121_share_full_playback.sql` already exists on the unmerged branch `claude/lucid-ride-5j0gql`.
+- 122 `project_contacts` (artist ↔ project, carrying the portal permissions)
+- 123 `contact_track_states`, plus a one-time copy of `beat_sends.status` (newest send wins; sent/opened not copied; `ON CONFLICT DO NOTHING`)
+- 124 `tracks.beat_track_id`, `track_collaborators.contact_id`, `contacts.avatar_url`
+- 125 `artist_portals`
+- 126 `project_shares.contact_id`, backfilled from `invited_email`
+
+Every new table is owner-only under RLS (writes also need `is_producer()`), and has a `SECURITY DEFINER` same-owner trigger. None is applied on Supabase yet (MIGRATIONS.md).
+
+**Pure logic** (Vitest):
+- `lib/contacts/{decisions,track-engagement,relationship}.ts`
+- `lib/artist-portal/{new-items,view,digest}.ts`
+- `lib/notifications/artist-reaction.ts`
+- New timeline sources in `lib/contacts/activity.ts`: project linked, and beats added since the link, grouped per project and day. Plus stored `portal_opened`, `track_downloaded`, `decision_changed` and `artist_notified` rows. A notify suppresses the derived "Sent X" for the same `beat_sends` row.
+
+**Routes:**
+- Producer: `/api/contacts/[id]/{workspace,decisions,portal,notify}`, `/api/projects/[id]/contacts` (+ `/[contactId]`, `/[contactId]/share`) and `/api/tracks/[id]/people`. `beat_track_id` is added to the track PATCH contract.
+- Public, allowlisted: `/api/portal/[token]` (+ `reaction`, `play`, `download/[trackId]`).
+- `artist_portal` is a new `resolveShareToken` kind. The signed preview and peaks routes serve portal audio with no copy of their own.
+- `/api/contacts/[id]/activity` reads the new timeline sources.
+- `/api/privacy/erase` erases the portal, artist-written reactions and portal visits before anonymising the contact.
+
+**UI:**
+- `/contacts/[id]` in workspace mode has tabs Overview · Projects · Beats · Songs · Activity · Notes, and the identity card shows the stage, portal status, Notify · N new, Copy link and revoke/reissue. Other contacts get a "Start workspace" button.
+- The project page has an Artists strip (Share / Notify / Add artist), with a decision pill per artist under each track row. `ProjectTrackList` gained an optional `rowAddon` slot.
+- The track drawer has People / Songs built on this / Built on.
+- `/artist/[token]` is the portal page: password gate, projects, Beats/Songs library, the share page's `WavePlayer`, Interested/Pass and downloads. Checked at 1280 and 390px.
+
+**Found by the redaction test:** `loadPublicArtworkTheme` returns profile URLs as stored, so a logo saved as `r2://` reached the portal JSON. The portal now passes the theme through `toPortalArtworkTheme`. The storefront and share pages use the same loader and were not changed here.
+
+**Verified against a real database, not only mocks.** `scripts/local-db/` replays 001–126 twice through `scripts/apply-migrations.sh` into Postgres 16. It serves them through PostgREST 12 with RLS, a Supabase-shaped gateway and a fake Resend. Against that stack:
+- RLS and trigger probes: anon, a buyer, the producer and cross-owner writes, 10 cases.
+- An API smoke run of every route: 42 checks.
+- `e2e/artist-workspace.spec.ts`, 6 flows, run three times: start workspace → share → the artist plays and taps Interested → the producer sees it, gets a notification and moves decisions → a later beat is NEW and counted by Notify → a song is built on a beat, the drawer's People lists the artist, the artist downloads, the portal is revoked → a signed-in buyer gets 403 on producer routes.
+
+The spec is excluded from the default e2e run, which still reports 183 passed / 8 skipped. The unit suite is 3014 passing.
+
+**Not in phase 1:** project files (`project_assets`), portal comments, the Artists card view in `/contacts`, search labels, a digest cron, a credit → contact picker (the column exists), and avatar upload (the column exists).
+## 2026-09-29 - Chord detection blends basic-pitch into Essentia HPCP (AUDIO-06)
+
+**Comparison.** Synthetic progressions (clean triads, overtone-rich tones with drums, inversions + 7ths + melody, a noisy trap loop, 1 s changes) were too easy: HPCP and basic-pitch (0.3 activation floor) both scored 100%. Real audio separated them. 40 GuitarSet comping takes (CC-BY-4.0, acoustic guitar, 8 per style, fetched by HTTP range from Zenodo), lead-sheet ("instructed") chords reduced to major/minor triads; dim/hdim/aug/sus seconds and seconds where no chord covers 70% are unscored; 997 scored one-second buckets:
+
+| method | all | bossa | funk | jazz | rock | singer-songwriter |
+|---|---|---|---|---|---|---|
+| Essentia HPCP (AUDIO-05) | 52.7% | 45 | 33 | 38 | 76 | 70 |
+| basic-pitch, raw activations | 0% | | | | | |
+| basic-pitch, activations > 0.3 | 72.3% | 68 | 57 | 58 | 93 | 86 |
+| basic-pitch > 0.3, keys below E3 ×2 | 75.5% | 73 | 61 | 66 | 93 | 85 |
+| blend 75% basic-pitch (bass ×2) + 25% HPCP | **77.2%** | 81 | 58 | 68 | 92 | 86 |
+
+Raw activations fail because the model spreads a little probability over all 88 keys, which outweighs the played notes once summed over a second. Weights were chosen on this set (three weights × three bass factors), so treat the last row as optimistic by a point or two. The blend's advantage over basic-pitch with bass ×3 alone (76.4%) is small; HPCP stays in mostly as a fallback.
+
+**Speed.** basic-pitch on tfjs CPU in Node: ~1.3× slower than realtime. In Chromium under the enforced CSP: WebGL hung compiling shaders (no GPU here); CPU ~1.6× slower than realtime; **WASM ~9× faster than realtime** (131 s for 1207 s of audio in Node; 22 s take end to end in 4 s in the browser, model load included).
+
+**Integration.**
+- `lib/audio/basic-pitch.ts` reimplements `BasicPitch.evaluateModel` with the same constants and windowing. The package leaks every window's tensors and cannot run on the WASM backend at all: its `prepareData` calls `tf.zeros`, and tfjs-backend-wasm 3.21's `Fill` kernel throws "Unknown dtype undefined". `basic-pitch.test.ts` holds our frames equal to the package's own output (run on CPU) and asserts no tensors leak.
+- **On top of #33.** #33 (merged first) moved chords into the shared `essentia.worker.js` as a `chords` task behind `essentia-worker-client.ts`. That layout stays; this change replaces its HPCP loop and adds the basic-pitch stage to that task. Three HPCP defects #33 kept are fixed in both copies: a Hann window with an absolute peak threshold of 0 smeared the chroma (a pure C-E-G read A/A#/G# at ~0.6; with light noise every bin sat near 0.5 and I–vi–IV–V came back as one chord) — now `blackmanharris62` and a floor 40 dB below the frame's loudest bin; HPCP threw on a silent frame's empty peak list — silent frames now contribute nothing; frames were bucketed by their START, so a frame reaching into the next second lent it this one's chord — now by centre, and a bucket mostly silent in HPCP is "N". Every WASM vector is freed per frame.
+- `lib/audio/chord-extract.ts` now builds per-second buckets from each source (`hpcpBuckets`, `noteBuckets`) and labels them in `chordsFromBuckets`: each source is unit-normalised and blended 25/75; a second only one source heard uses that source; no note frames means HPCP alone.
+- The `chords` task in `essentia.worker.js` carries copies of both and loads `tf.min.js` + `tf-backend-wasm.min.js` with `importScripts`, the three WASM binaries through `setWasmPaths` (a file map, since the bundler hashes names) and the model through `tf.io.fromMemory` (model.json's relative weights path would not survive hashing). `tf.min.js`'s regenerator polyfill evals via `Function(...)` when assigning its global throws; declaring `self.regeneratorRuntime` first avoids it, so the CSP is unchanged. If anything in the basic-pitch path fails, the worker returns HPCP alone with `engine: 'essentia'` and the reason.
+- `chords.client.ts` decodes twice (44.1 kHz for HPCP via `decodeMono44k`, 22.05 kHz for basic-pitch) and adds `detectChordsWithEngine`; `runEssentiaTask('chords', …)` takes the basic-pitch payload and returns `{ chords, engine }`. The worker is shared and long-lived, so the model loads once per page.
+- Dependencies (exact pins): `@spotify/basic-pitch@1.0.1` (Apache-2.0; used for its model files and as the test reference), `@tensorflow/tfjs@3.21.0`, `@tensorflow/tfjs-backend-wasm@3.21.0`. Only static assets reach the browser, and only when chord detection runs (~2.9 MB). tfjs 3's `@types/webgl2` / `@types/offscreencanvas` clash with lib.dom, so `tsconfig.json` sets `"types": ["node"]`; tests load tfjs via `createRequire` because its typings pull in `@webgpu/types`.
+
+**Verified.** `chord-extract.test.ts` (bucket, bass and blend rules), `basic-pitch.test.ts` (real model: equals the package, no leak, hears C then G), `chords-worker.test.ts` (`essentia.worker.js`'s chords task in a `vm` sandbox with the real tfjs UMD + WASM backend + model equals the TS pipeline; HPCP-only fallback when the model cannot load). Chromium via Playwright against `next start` on a temporary `/store` page (CSP enforced): `engine: essentia+basic-pitch`, a 48 kHz synthetic I–vi–IV–V → `C Am F G` at 0/2/4/6 s, and GuitarSet `00_Rock1-130-A` → `A@0 D@7 A@11 E@15 D@17 A@19` against the annotation's 0 / 7.4 / 11.1 / 14.8 / 16.6 / 18.5; no console errors and no request to another origin. Re-run after merging #33, through the shared worker: same results; a second detection on the same page took 1.2 s against 2.1 s (model cached). A jazz take (`00_Jazz1-130-D`, lead sheet D / G / D / A / G / D at 0 / 7.4 / 11.1 / 14.8 / 16.6 / 18.5) read D@0 G@7 Am@11 D@12 Am@14 A@15 Dm@17 D@19: the changes land, with one-second Am errors and a Dm where the lead sheet has a G voicing with added tones.
+
+## 2026-09-29 - Artist workspace audit fixes: project sends, share comments, link opens
+
+Three gaps found while auditing the CRM for the artist-workspace plan. No schema change.
+
+- **Direct project sends left no trace.** `SendBeatModal` in project mode wrote a `beat_sends` row only when the send was part of a campaign (`/api/campaigns/[id]/targets`). Sent straight to a contact, the invite went out and nothing was recorded: the send never reached the contact's timeline or the nudge queue, and the Resend webhook had no `email_resend_id` to attach opens and clicks to. `/api/projects/[id]/shares/[shareId]/invite` now takes an optional `contact_id` (owner-checked before the email is sent) and records the send. The modal passes it only outside a campaign, so a campaign send is still recorded once, by the targets route. Both routes build the row with `lib/crm/project-send.ts`. Recording is best-effort after the email has gone out (`sendRecorded: false`, logged).
+- **Share-page comments notified nobody.** `POST /api/projects/share/[token]/comments` now inserts a `share_comment` notification for the project owner (`lib/notifications/share-comment.ts`), so it reaches the bell and desktop notifications. A failed notification never fails the comment. TopBar gives the kind its own icon.
+- **"Plays" on `/links` were page opens.** Both `share_links.plays` and `project_shares.plays` go up once per share-page GET, not per track played. `/links` now labels the number "opens". The column keeps its name.
+
+Tests: `lib/crm/project-send.test.ts`, `lib/notifications/share-comment.test.ts`, new `invite/route.test.ts` (5) and `share/[token]/comments/route.test.ts` (3).
+
+## 2026-09-29 - Detect chords → MIDI in the track drawer
+
+The chord detector (#33 loader fix, AUDIO-06 basic-pitch blend) had no caller. The track details drawer (the Library's right-hand panel) now has **Detect chords** in its Asset Intelligence section (`components/tracks/drawer/TrackChordsPanel.tsx`).
+
+- Runs `detectChordsFromUrl`, shows a busy state (spinner gated on `useReducedMotion`), renders the timeline without `N` rows, and POSTs `{ chords }` to `/api/tracks/[id]/analyze` (the existing chord-only branch). A failed save is a warning toast; the MIDI download still works from the in-memory result. An empty / all-`N` result says "No confident chords found" and offers no download.
+- Saved chords: migration 078 (`tracks.chords`) is inside the applied baseline. The library list's column list doesn't include `chords` and this doesn't add it (up to 2000 entries per row, for every track in the vault); the panel fetches `GET /api/tracks/[id]` instead when the row it was handed lacks the key.
+- `lib/audio/chord-midi.ts`: `chordsToMidiNotes` (each chord ends at the next; the last at the track duration, or one bar if unknown; `N` and unrecognised labels are rests; root-position triads with roots G3–F#4) and `writeMidiFile` (format 0, track name, tempo, 4/4, note-offs before note-ons at a shared tick so a common tone re-strikes). No MIDI dependency added.
+- Tests: `chord-midi.test.ts` parses the written bytes back (header, track length, tempo bytes, VLQ, deltas, C–Am–F–G round trip, empty, all-`N`, single chord); `TrackChordsPanel.test.tsx` (jsdom) covers busy state, timeline, save payload, download bytes/filename, empty result, failed save, and loading saved chords.
+
+
+## 2026-09-29 - Every share option honoured on every share page (SHARE-01)
+
+Production report: a project shared with a friend, downloads on. The friend could not download, and every beat stopped at 1:15.
+
+Root causes, each confirmed in a browser against the old code (`e2e/share-options.spec.ts`):
+- **No downloads anywhere.** `recipient_kind` is `NOT NULL DEFAULT 'client'`, so every share renders one of four variants. None had a download control. The working button lived in a default layout no share reached.
+- **Silent Play in the project page's producer / rapper / friend variants.** Only the client variant mounted the player container. `useWaveSurfer` returned early, and `play()` was called 0 times after picking a track.
+- **1:15 everywhere.** The share stream preferred `tracks.preview_url`. PR #17 (2026-09-27) generated a 75 s clip for every beat for the storefront, so from then on every share was clipped. Nothing on the share controlled it.
+- A failed download called `setError`, which replaces the whole page.
+
+Changes:
+- `components/share/ShareActions` (downloads, playback label, collaboration entry) is rendered by every variant through a new `actions` slot. All variants mount the player container. `useWaveSurfer` takes `resetKey` so the player rebinds when a commenter/editor switches to the collaboration view and back.
+- Per-share playback (`full_playback`, migration 121): full track by default, or the 1:15 preview. `lib/share/playback.ts` holds the rules, `lib/share/playback-url.ts` the signed URL. Full never hands out the CDN clip. Create/edit routes (`/api/share`, `/api/share/[token]`, the three `/shares` create routes, both project-share PATCH routes, `/api/links`) accept it through `writeWithPlayback`, and it is set in ContentShareModal, QuickShareModal, SendBeatModal and the `/links` menu and popup via `components/share/PlaybackChoice`.
+- Share media grants: 15 min → 4 h, so a long session on a full track keeps playing after seeks. Revocation and expiry are still checked per request.
+- Downloads save under the server's Content-Disposition name (`lib/share/download-filename.ts`), so WAV masters are no longer saved as .mp3. Errors are toasts.
+
+Not changed: the email route from earlier in this conversation (`lib/share/email-share.ts`) was re-checked. It requires `share_links.user_id` = producer, and `/api/share` sets it on insert.
+
+Tests: `lib/share/playback.test.ts` (15), `lib/share/download-filename.test.ts` (6), grant TTL cases, and `e2e/share-options.spec.ts` (28, all fail on the old code).
+
+## 2026-09-29 - Artist Relationship Workspace, phase 2
+
+Builds on phase 1 (migrations 122–126). Migrations **127–129**; the branch also merges `origin/main` (#34 SHARE-01, #35 the phase 0 fixes from another branch — main's versions kept, #36 chords).
+
+- **Project files** (127 `project_assets`): project page Files section (drop or add, rename in place, kind, per-file "In portal", delete with confirm), workspace Files tab (project files + the artist's track WAVs/stems, with "downloaded" per artist), portal Files tab (open / download). Private bucket only; extension allowlist decides the MIME; ≤4 MB through the app, larger via presigned PUT + register, and register only accepts a key this project's presign minted. New files count toward Notify and appear in the digest ("File: Lyrics").
+- **Portal comments** (128 `project_comments.contact_id`): per-beat threads (optionally pinned to the playhead) and per-project notes in the portal; `portal_comment` notification + timeline row; the producer answers from the workspace's Activity tab (and replies from the project comments panel stay in the thread). Share pages filter portal threads out; `can_comment` gates posting.
+- **Daily digest** (129 `artist_portals.auto_digest`, `/api/cron/artist-digest` 17:00 UTC): opt-in per artist from the portal ⋯ menu; sends through `sendPortalDigest`, at most once per 20 h, idempotent.
+- **Artists card view** on /contacts (`/api/contacts/artists`, pure `summarizeArtist`), **per-artist totals** (played / downloads, 90 days) in the workspace header, **search** labels (song → artist, files, artists; palette contacts now open the contact), **credit → contact** linking in the track drawer's credits, **contact photo** upload.
+- Fixes found on the way: Notify / Artists strip / digest counted archived portal projects (membership already excluded them); an INSERT into a missing table comes back from PostgREST as an empty 404, so the assets POST now probes with a read before storing anything; erasure also removes the artist's portal comments.
+- Ops: `scripts/ops/bundle-migrations.sh` + `supabase/apply/pending.sql` (112–129 for the SQL editor; 112 in a same-effect form without its TEMP table, which the editor drops between statements) + `supabase/apply/verify.sql`; `docs/prompts/apply-migrations.md` is the runbook / agent prompt.
+
+Verification: migrations replayed twice on local Postgres 16 + PostgREST 12, bundle applied twice on a production-shaped database (13/13 applied, re-run a no-op), RLS/trigger probes, every route re-checked with 127–129 removed (reads degrade, writes 503 naming the migration). `e2e/artist-workspace-phase2.spec.ts` (5 flows) + the phase 1 spec: 11/11 on three fresh databases. Unit tests 3,101, tsc, lint, CI-style build and the store-dynamic check pass.
+## 2026-09-29 - Store Editor loads the whole catalogue, not the newest 100 (STORE-02)
+
+**Reproduced** with 250 stubbed beats behind `/api/tracks`'s real paging contract, the 30 listed ones being the oldest (all on API page three). On `/store-editor` → Beat Listing, the header said "30 listed · 250 total" and the list showed none of them. They appeared only after pressing "Load next 100 beats" twice.
+
+**Root cause.** `loadTrackPage` fetched one `paged=1&lean=1&limit=100` page (newest first) and stopped. The 100 is `/api/tracks`'s per-request ceiling (`parsePositiveInt(…, 50, 100)`), a server protection and not a product rule, but the editor treated it as the list. Everything downstream saw only that page:
+- **Reorder corrupted `/store` order.** Drag and Move up/down write `store_sort_order` 0..n for `allTracks.filter(store_listed)`, the *loaded* listed beats only. Unloaded listed beats kept their old positions and collided with the new ones, so `/store` showed an order nobody chose.
+- **Search** went to the server (`q=`) and *replaced* the list with the matches, so a reorder during a search renumbered only the matches.
+- The Needs-attention filter, the storefront preview and the license-link prices all covered the loaded page only.
+
+**Fix.**
+- `lib/store-editor/track-catalogue.ts#fetchAllTrackPages` follows `nextCursor` to the end, 100 rows per request. It de-duplicates by id, stops on a cursor that does not advance, stops at 200 pages (20,000 beats), and reports `complete`. The editor fills in page by page and is not blocked on the walk. The client-side render window (80 rows, "Load more beats") is unchanged.
+- Search is client-side over the whole catalogue (title / key / BPM, the fields the row filter already used). The server search also matched `description`, which the lean rows do not carry.
+- Reordering waits for `complete`. Before that it shows a toast instead of renumbering a subset.
+- License-link loading now covers every listed beat, 8 requests at a time (`mapWithConcurrency`) instead of all at once.
+- `/api/tracks` orders by `created_at DESC, id ASC`. Without the `id` tiebreak, beats sharing a timestamp (bulk upload) could be skipped or repeated across offset pages.
+
+**Tests.** `track-catalogue.test.ts` (250 → 3 requests, exact multiple, empty, progress, dedupe, stuck cursor, page cap, failure, bounded concurrency). `e2e/store-editor-catalogue.spec.ts` at 1440px and 390px: all 30 page-three listed beats render, no "Load next 100" control, search finds beat 150 without a request, and Move down PATCHes `/api/tracks/reorder` with all 30 listed beats and distinct positions. With the old page it fails at the first assertion.
+
+## 2026-09-29 - /api/tracks is owner-only again (STORE-02 follow-up)
+
+Found while fixing STORE-02. `/api/tracks` reads with the service role, which bypasses RLS, so it has to apply the owner rule itself. Migration 097 made `tracks` RLS owner-only and retired the legacy `user_id IS NULL` allowance. The route put it back in both of its branches:
+- **Bounded branch** (`paged` / `limit` / `cursor` / `q` / `lean`, used by the library, Store Editor and pickers): `.or('user_id.eq.X,user_id.is.null')`.
+- **Legacy unbounded branch**: `scopedList('tracks')`, whose `includeNullOwner` defaults to `true`, the same filter.
+
+Any producer was therefore shown every orphan track. Those rows were not editable, because the owned-row helpers 403 them, so each one was a row whose toggles failed.
+
+Fix: the bounded query uses `.eq('user_id', owner)` and both `scopedList` calls pass `includeNullOwner: false`. `scopedList`'s default is unchanged, because calendar and smart-playlists still rely on it; see "Not changed".
+
+Tests: `route.owner-filter.test.ts` drives the Supabase branch through a query-builder fake that records every filter. It covers the bounded list, the bounded list with search and `store_listed`, and the unbounded list. All three fail on the old route.
+
+**Data note.** No migration adopts orphan tracks (111 did so for contacts only). If production has `tracks` rows with `user_id IS NULL`, they stop appearing in the dashboard. The RLS already hid them from every non-service read. Check with `SELECT count(*) FROM tracks WHERE user_id IS NULL;` and adopt them in a migration if any matter.
+
+**Not changed** (same pattern, other routes): `api/activity`, `api/events`, `api/tracks/[id]/similar`, `api/tracks/tags`, `api/tracks/tags/bulk`, `api/store` (catalogue, playlists, projects), `api/store/facets`, and the `scopedList` default used by `api/calendar` and `api/smart-playlists`.
+
+## 2026-09-29 - Content sections render on /store (STORE-07)
+
+**Reproduced.** A layout with a `text` and a `canvas` section, injected into the real `/api/store` response: both render in the builder, and neither appears on `/store` at 1440 or 390. `renderStoreSection` in `src/app/store/page.tsx` handled only the built-in kinds and returned `null` for `text` / `image` / `video` / `links` / `canvas`.
+
+**Fix.**
+- `/store` hands content kinds (`isContentSection`) to the builder's own `SectionRenderer` with a new `live` prop and no `editBlocks`. When `live` is set, empty sections render nothing (`hasLiveContent`) instead of the inspector hint, the text section body placeholder is gone, and the CTA and social links are real links (CTA href through `safeLinkHref`; no `javascript:`).
+- The render breakpoint is `renderBreakpointFor(section, viewer)`, not the viewer's breakpoint as-is. The renderer returns null for a hidden breakpoint, and the viewer reads `desktop` until hydration. Visibility stays CSS (`visibilityClasses`).
+- Theme: `effectiveStoreTheme` (`lib/store/appearance.ts`, new) layers the profile's accent and text colour under any Design theme colour left at the default. Both the builder canvas and `/store` use it.
+- CSP: video embeds are YouTube and Vimeo only, rewritten by `lib/store-editor/video-embed.ts` to `youtube-nocookie.com` / `player.vimeo.com`, and those origins are now in `frame-src` (read from the same module). Images are https or site-relative (`safeImageSrc`). The builder applies the same filters, so the preview no longer shows media that production `/store` would block. The inspector field now reads "YouTube or Vimeo link".
+- `links` builds hrefs through `lib/store/social-links.ts`, using the same URL shapes as the hero.
+
+**Tests.** `content-sections.test.ts`, `video-embed.test.ts` (including an assertion that every emitted origin is in `frame-src`), `appearance.test.ts`, `social-links.test.ts`, and three new live-mode cases in `SectionRenderer.test.tsx`. `e2e/store-content-sections.spec.ts` at 1440 and 390 checks the text section (heading, body, CTA link), the canvas block inside its frame, no horizontal overflow, and a phone-only section hidden by CSS. Both e2e cases fail with the old `page.tsx`. `check-store-dynamic.mjs` still passes.
+
+## 2026-09-29 - Store Editor load/save safety, one storefront appearance rule (STORE-03)
+
+Follow-ups found while writing the STORE-02 spec.
+
+- **A failed side-request could wipe the profile.** The Store Editor fetched six endpoints with `Promise.all` and parsed all six bodies with a second `Promise.all`. One non-JSON body (in the e2e environment, `/api/promo-codes` and `/api/licenses`) rejected the lot. The form stayed on `EMPTY_PROFILE`, and the next **Save changes** PATCHed those blanks over the saved bio, socials and prices. `lib/store-editor/initial-load.ts` now loads each source on its own (`loadSource` never throws: a non-2xx, a non-object body and a network error are all `ok: false`). `saveScope` says what Save may write. The profile PATCH needs the profile to have loaded, and the featured-playlist and featured-project writes need their lists. Save is disabled (and refuses in the handler) when the profile did not load. One toast names whatever else failed.
+- **Font options.** `/profile` offered `modern` and `minimal`, which the storefront never mapped, so both drew the default face. Both editors now offer the same three (`STORE_FONT_STYLES`: default / serif / mono), and a saved legacy value reads as `default`.
+- **One appearance rule** (`lib/store/appearance.ts#resolveStoreAppearance`). STORE-06 (#38) had landed `lib/store/typography.ts#storefrontThemeStyle` for the same three fields; on merge it became the CSS half (it now calls the resolver and takes the layout theme), and its hex check for text moved into the resolver. `/store`, `/store/producer/[slug]`, the Content-mode preview and the Design canvas all resolve accent, text colour and font the same way. A Design theme colour wins only when it differs from the stock theme. Every saved layout carries a full theme, so a producer who only reordered sections keeps their profile accent. The producer page now applies the text colour (it only applied the font), and its API returns `store_layout` from a separate query, as `/api/store` does. The theme panel gained a **Text** swatch. There was no control for theme text before.
+- **Cache delay is stated, not fixed.** `/api/store` stays `s-maxage=30, stale-while-revalidate=60`. The save toast now says a change is live within about a minute and a half.
+- **`next dev` no longer edits AGENTS.md.** Next 16.3 appends a managed agent-rules block whenever it detects an AI agent; `agentRules: false` in `next.config.ts` turns that off.
+
+Not changed here: `/store` rendering the `text` / `image` / `video` / `links` / `canvas` sections. STORE-07 (#42) did that; a parallel implementation on this branch was reverted in favour of it on merge, and `lib/store/appearance.ts` keeps one `effectiveStoreTheme` for both.
+
+Tests: `initial-load.test.ts` (11), `appearance.test.ts` (10), `e2e/store-editor-load.spec.ts` (2; both fail on the old page). Browser check against `next dev`: a themed layout gives `/store` the theme accent and text, and the producer page the profile text colour and font.
+
+## 2026-09-29 - Project playback through one player (STORE-07)
+
+Task: a project with several tracks should play like a music player — play / pause / seek / switch, navigate away and back — with the player bar and the page never fighting or doubling audio.
+
+Reproduced in Chromium against the old code (stubbed bundle + access payloads, real pages and player):
+- **Delivery page played nothing.** `/store/projects/access/[token]` drives `usePlayer` (Play all, every row), but `StoreLayoutClient` treated it as transactional and did not mount `PlayerBar`, which owns `SimpleAudioEngine`. After Play all: zero `<audio>` elements in the document, the button read "Pause", and `MediaSessionBridge` told the OS it was playing.
+- **Leaving the layout lied, and coming back auto-played from 0:00.** Bundle → Buy bundle → `/store/checkout` unmounts the player; the detached `<audio>` stops, but the store kept `isPlaying: true`. Back mounted a fresh element that started the track by itself from the top (≈9 s in → 0 s).
+- Browsing inside the store (bundle → producer → Back) was already one continuous stream; kept as a guard.
+
+Changes:
+- `StoreLayoutClient`: only checkout/download hide the player. The delivery page mounts `PlayerBar` (and gets the bar's bottom padding) but still no cart, install button or voice tag — it is a listening surface for something already bought, not a shopping one.
+- `SimpleAudioEngine`: on a real unmount (its element is disconnected — StrictMode's rehearsal unmount leaves it attached and must not pause the first track) it sets `isPlaying/isBuffering` false. A new engine resumes the current track at the store's `progress` (set before metadata, so it becomes the default start position; reapplied after the background offline/preview blob swap). `progress` is reset by every track change, so a stale position can't land on another track.
+- `VoiceTagPlayer`: its tag is a detached `new Audio()`, so unmounting never stopped it; the unmount cleanup now pauses it.
+
+No API, contract, schema or storage change. The delivery page's stream is the existing token-gated `/api/store/projects/access/[token]/download?format=mp3` URL the page already rendered as a download link (Range-capable; `<audio>` ignores the attachment disposition).
+
+Tests: `SimpleAudioEngine.test.tsx` (+3: unmount marks paused; remount resumes at position without auto-play; a track picked while unmounted starts at 0 — first two fail on the old engine). `e2e/project-playback.spec.ts` (4: delivery page play all / pause / keyboard seek / next with one element; in-store navigation continuity; checkout → Back pauses honestly and resumes at position; 390 px delivery page) — three fail on the old code. The WAV stub serves Range requests: Chromium cannot seek a resource served without them and restarts at 0.
+
+### Follow-up: dashboard → share page in the same tab
+
+Checked in Chromium against `next build && next start` and the dev server, signed in through the stub Supabase. Every dashboard entry point to a share page (`/links`, BeatLog, contact history, analytics) opens it in a NEW tab, so in one tab this is always a full page load (a pasted URL); the client-side unmount path above never runs here.
+- Going there: the dashboard's audio is gone with the page; the share page's WaveSurfer is the only media element playing (counted by hooking `HTMLMediaElement.prototype.play`, since WaveSurfer's element is never in the document).
+- Back: not restored from the back/forward cache (`pageshow.persisted` false in production too), so the dashboard reloads, paused, and the bar says Play. Nothing starts by itself.
+- **Defect found:** the track's position was lost — about 3 s in before leaving, 0:00 after Back — because `usePlayer` did not persist `progress`. It now does (alongside `currentTrack`; `isPlaying` still never), so the fresh engine resumes there.
+
+Tests: `usePlayer.test.ts` (+2: progress persisted but not `isPlaying`; restored paused after reload). `e2e/project-playback.spec.ts` +1 (dashboard → share → Back; skipped without the stub Supabase URL, like the other dashboard specs); it fails on the old store at the position check. The two resume tests now check the paused element's position BEFORE pressing Play — the first version of the new test passed on the old code because a track restarted from 0:00 reaches the old position within the poll window.
+
+### Follow-up: resume position on store previews (found verifying #40 on production)
+
+Verified #40 on production (`uche-beatstore-g-a.vercel.app`, real "Beat Pack" bundle, real R2 previews; the delivery page with only its access API stubbed, since no real purchase token was available). 16/16 behaviour checks passed, but two numbers were wrong: left checkout at ≈8.9 s, came back at 21.3 s; reloaded at ≈23.4 s, came back at 55.9 s. Both ≈ ×2.39 = 179 / 74.9 — the preview clip is 74.9 s, the track's `duration_seconds` 179 s. The fraction saved was of the clip; the resume converted it back with `duration_seconds`, because a fresh element has no metadata yet and `seekSeconds` falls back to the stored duration. Only store previews were affected (dashboard playback is the full track). The e2e fixture served audio exactly as long as `duration_seconds`, so it could not see this, and its check was only a lower bound.
+
+- `SimpleAudioEngine` resumes with the element's own duration: immediately if metadata is there, else on `loadedmetadata`. The pending resume is keyed to its track id and cleared only once applied, so StrictMode's rehearsal cleanup cannot consume it and a track picked meanwhile never inherits it. The background cached-blob swap (which rewinds on `load()`) re-arms the position it had.
+- Tests: `SimpleAudioEngine.test.tsx` — resume waits for metadata; a 75 s preview of a 179 s beat resumes at 9 s, not 21.48 s (the old engine's answer, matching production). `e2e/project-playback.spec.ts` — the bundle page's tracks now claim 3× their clip length, as production's do, and both resume checks bound the position within ±1 s of where playback actually stopped (read from the persisted progress). The old engine fails it: stopped ≈4.9 s, came back at 14.7 s.
+
+## 2026-09-29 - Artist workspace, phase 3: messages, requests, email sign-in, live portal, songs on several beats
+
+Migrations 130–132 (pending on production; `supabase/apply/pending.sql` holds exactly them).
+
+- **Messages + requests** (130, `lib/artist-messages/`): one thread per artist beside the per-beat comments. Portal Messages tab (message, or "Ask for something" with an optional project); workspace Messages tab with open requests (Done / Decline / Reopen), Seen / Emailed markers and an overview callout. Email is a fallback: skipped while the artist is on the portal (10 min) and while an emailed message is unread (6 h). Notifications, timeline kinds and erasure extended.
+- **Email sign-in** (131, `lib/artist-portal/sign-in.ts`): per-portal switch in the workspace menu; sign-in link emailed to the contact's own address; stateless HMAC code (15 min) → 30-day httpOnly cookie, bound to portal id + token + email.
+- **Live portal** (`lib/artist-portal/pulse.ts`, `/pulse`, `hooks/useVisiblePoll`): fingerprints polled while visible; comments/messages refresh quietly, library changes offer "Show".
+- **Songs on several beats** (132, `lib/tracks/song-beats*.ts`, `PUT /api/tracks/[id]/beats`): drawer list with Make main / Remove; the single PATCH mirrors into the table; portal and workspace name all beats.
+
+Bugs found by the real-database run and fixed: PostgREST rejects `or=` on a PATCH ("column does not exist") — the sign-in throttle is a compare-and-set instead; the portal's `?signin=` redemption raced React's double mount effect in dev; a HEAD count on a missing table reads as an empty 404, so the workspace's message counts use a GET; an INSERT into a missing table (portal message) needed the read-first probe. Phase 1 spec: waited for the play request instead of its response (flaked on a cold compile).
+
+Tests: unit (messages 13, sign-in 8, pulse 4, song-beats 7, useVisiblePoll 2); `e2e/artist-workspace-phase3.spec.ts` 5 flows; all 16 real-DB flows pass; routes re-checked with 130–132 dropped.
+
+## 2026-09-29 - Artists apart from contacts, search inside projects, grouped credits
+
+Owner request after phase 3: separate familiar artists from the rest of the contacts, search inside projects, and fewer names per credit on a track.
+
+- `/contacts`: Artists · N | Other contacts · M | Beat log. The table and all its counts run over `splitContacts(...).others` (`lib/contacts/audience.ts`); the Artists view gains a search (name, project, stage). First visit opens on Artists when any exist; the choice is remembered per device.
+- Projects: `/api/projects` returns `track_titles` + `artist_names`; `projectSearchMatch` (every word, accent-insensitive, whole-phrase field preferred) drives the list filter and the card's "why it matched" line. ⌘K adds projects via a matching track or artist.
+- Credits: `groupCredits` (one person = linked contact, else normalised name) + `visibleCredits` (3, never folds a single one). Remove/link act on the person.
+
+Tests: audience (2), project search (4), credits (5 + 1 jsdom); real-DB flow 6 in `e2e/artist-workspace-phase3.spec.ts` — 17/17 real-DB flows pass. Also fixed two 12px sizes the type-scale guard caught (they were in the phase 3 commit).
+
+## 2026-09-29 - Linked material (step 1 of the roles/linking plan)
+
+Owner request: link a song to its beat, a beat to its loops, and so on, then download or send the set together; one zip. Migration 132 stays as it is.
+
+- Migration 133: `track_links` (instrumental / loop / topline / version, one per pair) + track types `loop`, `topline`. No DO blocks; verify.sql checks that exactly one type check survives.
+- `lib/tracks/links.ts`: `mergeLinks` reads `song_beats` (relation `beat`) and `track_links` as one list, both directions, labelled per side; `suggestRelation`; zip naming + README. `links-store.ts` writes `beat` through song-beats-store so the main beat stays in step.
+- `/api/tracks/[id]/links` (GET/POST/DELETE), `/api/tracks/[id]/links/zip` (streamed, `lib/tracks/zip-stream.ts`, fflate added as a direct dependency).
+- Drawer **Linked** panel: inline search-and-click linking (a Dropdown menu inside the drawer rendered off-screen — found by the e2e), Download all · zip, Share all, Send to….
+- Loop/Topline added to every type list (upload, drawer, library filter, analytics, quick share, add-from-library).
+
+Tests: links (7), zip-stream (2, unzipped and compared); `e2e/linked-material.spec.ts` 3 flows on the real database (zip compared byte for byte, share row checked); degradation with 133 dropped: GET works, non-beat links 503, zip works.
+
+## 2026-09-30 - Contact roles (step 2 of the roles/linking plan)
+
+Owner request: artists, producers and labels each get their own tab in contacts with the features that fit (producers → loops, labels → toplines and packs); a contact has a main role and can add one more.
+
+- Migration 134: `contacts.secondary_category`.
+- `lib/contacts/roles.ts`: category → group (artist / producer / label / other), `contactGroups` (main first, one extra, workspace contacts with no specific role are artists), `splitByRole`, `otherRoleBadge`, `ROLE_SENDS`, `sentByType`.
+- /contacts: Artists · Producers · Labels & A&R · Other contacts · Beat log; the table and its stats run over the tab's people. Producers / Labels open with `RoleSummaryStrip` (`/api/contacts/roles`), with "Show all N" (the first version cut at 9 and hid a producer who had never been sent anything — caught by the e2e). Artists without a workspace are listed under the cards.
+- `SendBeatModal`: `initialMode` + `typeFilter` (a clearable "Loops only" chip).
+- Contact page: `ContactRoleFields` (Role + Also) replaces the free-text Category field.
+
+Tests: roles (7); `e2e/contact-roles.spec.ts` 3 flows; all 23 real-DB flows pass.
+
+## 2026-09-29 - Store Editor video section: link reachable, real size control (STORE-08)
+
+Producer report: in Design, a video section's size couldn't be changed and a URL couldn't be pasted.
+
+**Reproduced** at 1366×768. The inspector (`SectionInspector`) had `overflow-y-auto` but no bounded height. Its `<aside>` wasn't a scroll container, so the inspector grew to its content height (626px) inside a 526px panel, and the builder frame's `overflow-hidden` clipped the rest. The video link was the last control, drawn at y=842 against a panel bottom of 768: unreachable by mouse or wheel. Paste itself was fine. The only size control was Width (Narrow 720px / Wide 1400px / Full), and Wide and Full look the same at store widths. The inspector also offered a Columns row that no content section reads.
+
+- The aside is `overflow-hidden` and the inspector `h-full`, so the panel scrolls.
+- For text, image and video, the content fields come first. For image and video that means the link, then a new **Size** slider, then Heading. The layout controls follow.
+- **Size** is `content.mediaSize`, a percentage of the section's content width (25–100, step 5, default 100), positioned by the section's Align. `mediaSizePercent` and `mediaAlignMargins` in `lib/store-editor/content-sections.ts` hold the rule. `SectionRenderer` applies it to image and video, so the canvas and `/store` agree. Missing or malformed values read as 100%, so existing layouts are unchanged.
+- `columns` is removed from `sectionCapabilities` for text / image / video / links / canvas: none of them reads it. Two existing tests asserted text supported it and were updated. A copied style no longer carries columns onto a text section.
+- The link inputs are `type="url"`.
+
+Tests: `content-sections.test.ts` (size clamp and default, align margins); `layout.test.ts` (no Columns on content kinds); `SectionRenderer.test.tsx` (live video at 60% right-aligned; unset image at 100%); `e2e/store-editor-video-section.spec.ts` at 1366×768 (link on screen without scrolling, a real ⌘V/Ctrl+V paste, the no-cookie embed on the canvas, no Columns, the slider halves the drawn width, the panel wheel-scrolls, `mediaSize: 50` in the autosaved layout). The e2e fails on the old code at the first assertion (link at 842 > 768).
+
+## 2026-09-29 - Design layouts were never saved: `/api/profile` dropped `store_layout` (STORE-08, part 2)
+
+Reported: "the video doesn't appear on the final store". CSP and rendering were fine (prod `/store` `frame-src` already lists `youtube-nocookie.com` and `player.vimeo.com`; STORE-07 renders content sections). Prod `/api/store` returned `creator.store_layout: null`.
+
+Root cause: `POST/PATCH /api/profile` builds its row from a destructured whitelist and `pickProvidedProfileFields` keeps only those keys. `CreatorProfilePatchSchema` has accepted `store_layout` since it was added, but the route never named it, so it was discarded and the route still answered 200 with the profile. The builder trusted the status, showed "saved", and nothing arranged in Design ever reached the database. `git log -S store_layout -- src/app/api/profile/route.ts` is empty: it was never there. A schema-vs-route diff found no other dropped field.
+
+Changes:
+- `src/app/api/profile/route.ts` names `store_layout` (null clears it; absent leaves it alone).
+- `lib/store-editor/layout-save.ts#layoutSaveProblem`: the builder's `persistStoreLayout` now fails the save when the returned row does not hold the sent section ids in order, so a silent drop can never read as saved again. Ids, not bytes: `jsonb` reorders keys.
+- `e2e/store-layout-persistence.spec.ts`: Design → video → autosave through the real route into the local store → row read back → reload shows it in the builder → `/store` renders the `youtube-nocookie` iframe at the chosen size. Verified it fails without the route change (200, no layout). `store-editor-video-section.spec.ts`'s stub now echoes the layout like the real route.
+- `supabase/MIGRATIONS.md`: 113 marked applied; the prod `store_layout` key can only come from its own select, which fails without the column.
+
+Note for the producer: layouts arranged before this deploy were never on the server. Store Editor → Design → History (IndexedDB, per browser) may hold snapshots of them to restore; restoring autosaves. `/store` is edge-cached for up to ~90 s after a save.
+
+In this sandbox the embed itself shows Chromium's error page: `ERR_CERT_AUTHORITY_INVALID` from the sandbox's TLS proxy, reproduced on a blank page with no CSP. Not an app issue.
+
+
+## 2026-09-30 - Fixes from testing, Labels like Artists, portals shaped by role (step 3, mig 135)
+
+Producer feedback after testing steps 1–2.
+
+**Linked panel search showed nothing.** Not reproducible locally with real keystrokes: the API and input were fine. The likely cause is that search only matched title, description, key and BPM. A producer typing "loop" or "topline" to find their loops got nothing unless a title said it. The panel also showed nothing at all until something was typed, and a failed request looked the same as no match.
+- `lib/tracks/links.ts#linkSearchParams`: a type word ("loop", "loops", "topline", "inst"…) searches the type, and anything else searches titles. With nothing typed, it lists the 40 most recent tracks.
+- `rankCandidates` puts the types that fit this track first (a song: beats, instrumentals, toplines, loops).
+- The panel always lists candidates ("Recent · click to link" / "Matches"). It says when loading fails, and an empty search names what to try.
+- The panel moved below Asset Intelligence. The relation Dropdown ("Auto") and the chord buttons are now 28px tall.
+
+**/contacts header.**
+- The tab bar was inside `PageHeader`'s `actions`, which squeezed the description into a one-word column and pushed the tabs off the edge. The tabs now have their own row, scrolling sideways on a phone.
+- The description is shorter: "Artists, producers, labels, and everyone you send music to."
+
+**Labels & A&R works like Artists.**
+- Workspace cards (`ArtistsCardView kind="label"`) are followed by the labels without a workspace (`RoleSummaryStrip` with `excludeIds` + `heading`), with their sends. There is no table.
+- The workspace cards are now split by role. Before, a label with a workspace also showed as an Artists card and counted in the Artists tab.
+
+**Portals shaped by role** (`lib/artist-portal/audience.ts`, mig 135 `project_contacts.pitch_note`). There is still one portal per contact, and the main role picks its shape:
+- **Producer:** loops first and "Loops & beats". Each row has **Ask for stems**: a normal portal request, so it reaches the producer's open requests and notifications. The button reads "Stems ready · ask" when `stems_status = 'done'`.
+- **Label:** toplines first, projects shown as "Packs", and each pack opens with the pitch written for that label. The pitch is edited inline on the workspace Projects tab and stored per link, not per project.
+- **Artist:** unchanged.
+- Only wording and order change. Membership, downloads and comments are untouched.
+- `portal.audience`, `project.pitchNote` and `track.hasStems` are explicit view fields, and the redaction test's field lists were updated.
+- Pitch notes are read in their own query, so the portal and the workspace work before 135 is applied. Saving a pitch then answers 503 naming 135.
+
+Tests:
+- `links.test.ts`: the picker query and ranking.
+- `audience.test.ts`.
+- Portal route test: artist default, and label order + pitch.
+- `e2e/portal-roles.spec.ts` (real DB):
+  - producer: order, Ask for stems → open request in the workspace;
+  - label: pitch written in the workspace → shown on the pack; Packs; order;
+  - artist: unchanged.
+- `npm run e2e:real-db`: 26/26.
+
+Bundle: `supabase/apply/pending.sql` = 130–135, run locally, verify all `applied`.
+
+## 2026-09-30 - Library "See all" keeps the row's filter (STORE-11)
+
+**Reproduced** (Chromium, `/library` Browse, 1440 and 820 wide, stubbed tracks with a decoy per row): every track row's "See all →" (WIP, MAQ, Finished, each genre, In your store, Top rated) opened All tracks with all 8 tracks and the Filters button reading "no filters". Focus also fell to `<body>`, because the clicked row unmounts with Browse.
+
+**Root cause:** `onSeeAll={() => setBrowseMode('all')}` was one closure for every row. It never read the row's `cfg.filter`, and All tracks is driven by the separate `filters` state, so the row's criteria were dropped at the click. Nothing downstream lost it; it was never sent.
+
+Changes:
+- `lib/library/home-row-filters.ts#filtersForHomeRow` (pure, Vitest-covered) translates a row's `HomeRowFilter` into `LibraryFilters` using existing facets only: genres, statuses, single `type`, `storeListed` -> triage stage `listed`, `notStoreListed` -> the other stages, `minRating` -> rating `atLeast`. The clicked row's criteria replace the same dimension of the current filters; every other filter the producer set is kept. A test re-states row membership and filter membership independently for every default row and asserts they select the same tracks, so a new `HomeRowFilter` field the translator forgets fails there.
+- `library/page.tsx`: `handleSeeAll` applies it, clears the highlighted smart playlist (its filters no longer match), switches mode, and moves focus to the "All tracks" toggle. Both mode toggles gain `aria-pressed`. `HomeRow` gets a `data-testid`.
+- Not changed: playlists / projects rows (real links to their own pages), the "Recently played" row (has no See all), the API, schema and RLS.
+
+Tests: `home-row-filters.test.ts` (21); `e2e/library-see-all.spec.ts` (20: each of the 8 rows x 2 viewports shows exactly its members, keyboard focus lands on the All tracks toggle, a hand-picked genre filter survives a See all on another row). All 10 desktop cases fail on the old code (7 extra tracks shown; focus on body). Below 640px Browse rows are not rendered (mobile is All tracks only), so there is no See all there.
+
+Known and left alone: `sortBy` is not carried (All tracks has its own sort and no "plays" sort); filters and browse mode are component state, not in the URL, so a refresh returns to Browse with no filters (as before this change); Browse rows apply only genre / state / type from the shared filters, so a BPM or key filter narrows All tracks but not the rows.
+
+### Follow-up: the four gaps left by STORE-11 (sort, URL, row filters, multi-type)
+
+The first pass listed four things it did not fix. All four are now fixed.
+
+- **Sort carried.** All tracks gains **Most played** (`plays`, from the same `/api/analytics` counts the rows already used; never-played tracks keep newest-first among themselves). See all sets the sort as well as the filters: `sortForHomeRow` (`lib/library/sort-modes.ts`) maps newest -> recent, plays -> plays, rating -> rating, alphabetical -> title, and no `sortBy` -> recent (what an unsorted row renders). The sort mode list is one const shared by the dropdown, the URL codec and See all.
+- **View state in the URL.** Browse/All, the whole Filters menu and the sort round-trip through the query string (`lib/library/view-state.ts`; `?view=all&status=needs_work&sort=rating`). Only non-defaults are written, so an untouched library has a clean URL; multi-value facets repeat the key (no delimiter a genre name could contain); decoding drops anything the filters could never match (unknown type/stage/status/sort, non-numeric bpm) rather than rendering an empty library. The page reads it once on mount and mirrors state with `history.replaceState` (no history entries, no `useSearchParams`, so no Suspense boundary). The mirror effect is gated on a `urlReady` STATE flag, not a ref: a ref would let it run in the same commit as the read and write the default state over the URL it was about to apply. Phones always show All tracks, so they never write `view`. Search text and page number are deliberately not in the URL. A restored filtered URL opens the filter panel so the filters are on screen.
+- **Rows honour every filter.** The rows applied only genre / state / type, so a BPM, key, scale, rating, stage or offline filter narrowed All tracks and left the rows untouched. Both views now call one predicate, `matchesLibraryFilters` (`lib/library/filter-tracks.ts`). (Free-text search is still the toolbar's and is applied by All tracks only; "Recently played" comes from player history and is unfiltered.)
+- **Multi-type.** `LibraryFilters.type` (single) became `types` (a set): the Type menu is multi-select (with an "All" item that clears), each selected type is its own chip, and a Browse row spanning several types now carries them all. Saved smart playlists still work: `deserializeFilters` reads the legacy `type: 'beat'` / `'all'` and the older `typeFilter` sibling into the set, and only `types` is written.
+
+Still true: when a row and the current filters both define genres, the row's genres replace the producer's (an OR-set cannot express "has Drill AND Trap"), so See all can show a superset of what a doubly-narrowed row showed.
+
+Tests: `filter-tracks.test.ts`, `view-state.test.ts`, extended `home-row-filters.test.ts` (unit); `e2e/library-see-all.spec.ts` now 34 cases (adds: In your store opens Most played biggest-first, Top rated opens Rating, reload keeps filter + mode + sort, clean URL, garbage URL ignored, rows honour a BPM filter, Type multi-select + reload). The BPM-rows case fails if the rows go back to their own predicate.
+
+## 2026-09-30 - Creator links resolve to real destinations on every public surface (PROFILE-02)
+
+Reported: the producer's social / website / email links should be direct destinations, safely.
+
+**Reproduced** on `/store/producer/[slug]` (API stubbed with the shapes a producer actually pastes; 1280 and 390 px). `creator_profiles` stores these as free text (`/api/profile` only caps length), and six public surfaces interpolated the raw value into `href`: `https://instagram.com/uche` became `instagram.com/https://instagram.com/uche`; a bare `open.spotify.com/…` became a relative link into our own site; `javascript:…` in a URL field was emitted verbatim; a `mailto:` took whatever was stored (`?cc=`, `,`). The surfaces also disagreed with each other (`twitter.com` vs `x.com`).
+
+Root cause: the first wrong layer is read/render, not storage. The one validator that existed (`webUrl`, in `lib/store/social-links.ts`) only fed the storefront `links` content section.
+
+Changes (no schema, API or contract change; validation at read time also covers rows already stored):
+- `lib/store/social-links.ts#resolveCreatorLink(kind, raw)` — instagram / x handles accept `handle`, `@handle` or a pasted profile URL and are validated against each network's handle rules; website / Spotify / SoundCloud accept http(s) or a bare domain, and refuse other schemes, protocol-relative, `user:pass@host` and dotless hosts; email must be a plain address. Anything else resolves to null and the caller renders nothing. `storeSocialLinks` now goes through it.
+- All surfaces use it: `ArtistBioBlock`, `ProducerProfile` (bundle / playlist / delivery pages), `/store/producer/[slug]`, `/store/[id]`, the client share variant (its "Get in touch" heading no longer shows with zero pills), and the access page's contact link. X is `x.com` everywhere.
+
+Tests: `social-links.test.ts` (resolver: shapes, hostile schemes, userinfo, mailto injection, empties); `creator-link-guard.test.ts` (source guard: fails on any raw handle/URL/mailto interpolation — names 17+ sites on the old code); `components/store/creator-links.test.tsx` (hero + ProducerProfile hrefs); `e2e/creator-links.spec.ts` (producer page at 1280 and 390: every link clicked and its popup URL checked, `javascript:` renders nothing and nothing executes, no Links panel when nothing is usable — fails on the old page).
+
+Not changed: the profile editor still accepts any text (a save-time "this isn't a link" hint would be the follow-up); handles keep Instagram's / X's own character rules, so a handle those networks would reject shows no link.
+
+## 2026-10-01 - Upload round trips, one player under the share vinyl, Download on the row (SHARE-02)
+
+Reported: ten WAVs (~200–300 MB) took ~10 minutes to upload; the vinyl and waveform on a share page were not one player; Download should be on the beat; share track rows should look like the library's.
+
+**Upload.** Not reproduced: no timing was taken, and 300 MB in 10 minutes (~0.5 MB/s) may simply be the producer's uplink, in which case no code makes it faster. What the code did show: every 8 MiB chunk made two JSON calls (sign, confirm), each with a session lookup and a Supabase auth check, and `DropZone` ran up to 6 whole-file decodes in the same tab as the transfer. Changes: `POST /api/upload/part` accepts `partNumbers` and signs a file's chunks in one request (the manager asks once per file, falls back to per-chunk signing on any failure, and drops a cached URL when its chunk fails so the retry signs fresh); analysis concurrency 6 -> 2. Chunk size, parallelism, `/complete` and resume are unchanged on purpose.
+
+**Share vinyl.** `ShareWaveformVinyl` only drew the page's waveform when given `waveRef`; producer / rapper / friend never passed it, so it mounted a second `WavePlayer` (global `usePlayer`) while the sound and the disc ran off the page's `useWaveSurfer`. The variants now take `waveRef` and the page no longer mounts the hidden duplicate container for them.
+
+**Rows.** `components/share/ShareTrackRow` replaces the hand-drawn lists in all four variants (client included) and is laid out like the library's All tracks row: bordered row, 48px cover with the play glyph, semibold title, BPM | key | type line, a Time column, and a Download button on the row when the share allows it (a sibling of Play, not nested). Narrow lists (the producer sidebar) pass `compact`: no Time column, the length rides the meta line. The client variant keeps its split (cover plays, title opens the licence drawer) and passes its price/licence pill as `trailing`. `ShareActions` keeps its block (playback label, downloads-off notice, collaboration entry).
+
+Tests: part route batch cases; `ShareTrackRow.test.tsx`; `e2e/share-options.spec.ts` +9 (disc spins and there is one vinyl waveform; Download on the row; no row download when off) — 37 passing.
+
+**Store.** `/store` now follows the same row and card anatomy. `StoreListView`: each beat is its own bordered row (48px cover with the play glyph, semibold title, BPM | key | type line) instead of dividers inside one panel; the Time and Buy columns are wider (76px / 272px) because two prices were running into the length. `BeatCard`: cover with hover play + BPM/key badges, title and type BELOW the art (it was overlaid on a scrim), buy strip under the meta; wishlist heart, Sold/Free tag and the momentum line are the store's additions. `BandcampRemixCard` (remix type) is unchanged. E2E hooks kept: `[id^="beat-"]`, `li ... p.truncate.font-semibold`, the "Lease" label.
+
+Not done: any measured before/after of upload time. Prompt: `docs/prompts/upload-speed-and-share-player.md`.
+
+## 2026-09-30 - Save-time warning for links the storefront will not show (PROFILE-02 follow-up)
+
+PR #48 made the storefront refuse unusable handles / URLs / emails instead of rendering dead links. The other half: the producer only found out when a visitor could not click. The profile is still stored exactly as typed (a half-filled form must not lose its other fields), but saving now says which links are hidden.
+
+- `lib/store/social-links.ts`: `unusableCreatorLinks(fields)` (labels of filled fields that `resolveCreatorLink` rejects) and `unusableLinksWarning(fields)` (toast copy, or null). Same resolver as the storefront, so the warning cannot disagree with what renders.
+- `/profile` fires it after "Profile saved"; `/store-editor` fires it as soon as the profile PATCH succeeds, so it also shows when a later playlist/project update partly fails.
+
+Tests: `social-links.test.ts` (labels, silence for empty/valid, toast wording); `e2e/profile-link-warning.spec.ts` at 1280 and 390 px through the real page (save still posts the typed value; a pasted profile link, `@handle` and bare domain stay silent; fails without the change). The Store Editor call site is covered by the shared helper and `tsc`, not by its own e2e.
+
+## 2026-10-01 - Favorites and buyer accounts: the signed-in marker follows the auth cookie
+
+Reported: favorites and buyer accounts "don't show up" — hearts tapped while signed in did not save to the account or come back on another device.
+
+**Traced, not reproduced against a database.** `/api/store/me`, the `set_favorite` action, `buyer_favorites` (mig 060, applied) and `/api/store/account/me` all read correctly, and the unit suites around them passed. The break is on the client, in how a device knows a buyer is signed in. `buyerIdentityQuery()` returns the session identity only when a `localStorage` marker (`antigravity-buyer-session-mode`) is set, and the only place that ever set it was `/store/account/me`. The Supabase session lives in a cookie and outlives that flag: Safari purges `localStorage` after a week without a visit, a site-data clear removes it, and `dispatch` / `fetchBuyerLibrary` delete it on any 400, including one transient auth refresh. With the cookie alive and the marker gone, `setFavorite` returned `No buyer session` (swallowed — the heart still fills locally) and `syncWithAccount` found no identity and never pulled the account's hearts in. The buyer looked signed in everywhere except to the code that writes the favourites.
+
+Root cause: a second, weaker copy of "is a buyer signed in" kept in `localStorage` and written from one page, instead of reading the auth session that already exists.
+
+Changes (no schema, API or contract change):
+- `lib/buyer-session.ts#reconcileSessionMarker(hasSession)` — makes the marker agree with the session, returns whether it changed.
+- `StoreLayoutClient` reads `auth.getSession()` (a local cookie read, no network) on every store navigation and reconciles the marker before `syncWithAccount` runs. A transient 400 that cleared the marker is now repaired on the next navigation, and a signed-out device drops a stale marker.
+- A legacy delivery token still works, and the session still outranks it (`buyerIdentityQuery` unchanged).
+
+Tests: `buyer-session.test.ts` (3 new): a lost marker with a live session is restored and the next heart POSTs to `?session=1`; a gone session clears it; agreement reports no change.
+
+Not changed: the session is shared with the producer's dashboard login, so a producer browsing `/store` while signed in now syncs hearts under their own email and `upsertLeadContact` creates a lead for them (as opening `/store/account/me` already did). Skipping that needs the server to know the producer's email; left for a follow-up. `syncedIdentity` is keyed on the query string (`session=1`), not the user id, so switching accounts without signing out through `/store/account/me` would not re-sync until reload.
+
+## 2026-10-02 - Buyer download system: held exclusives, quiet failures, same-origin URLs (BUYER-05)
+
+Task: make the post-purchase download path (`/store/download` → `/api/store/delivery` → `/api/store/download-file`) demonstrably tied to purchase and permission.
+
+**Audited, already correct (tests added, no change needed):** unknown session → 404, missing params → 400, track outside the purchase → 403, refunded/disputed (`download_unlocked = false`) → 403, MP3-only tier cannot reach WAV/stems, a WAV master cannot be streamed through an MP3 entitlement, an expired/refunded project link → 403, and `download-file` already hid internal errors.
+
+**Reproduced and fixed** (route tests failed before the change):
+- **A double-sold exclusive stayed downloadable.** The webhook claims exclusivity with a conditional UPDATE; the loser's `license_purchases` row is flagged `needs_refund_review` but written with `download_unlocked = true`, and neither route read the flag. Both routes now ask `lib/store/purchase-access.ts#purchaseAccess`; a flagged row answers 403 with a "producer is reviewing this" message. The hold ends when the producer marks the sale reviewed on /sales (documented as "once you've refunded") or when the refund webhook clears `download_unlocked`. The /sales badge tooltip says so.
+- **`/api/store/delivery` returned `errorMessage(err)` on a 500**, i.e. DB/storage internals on a public route. `download-file` had been fixed already; delivery now logs the detail and returns a fixed sentence.
+- **`download-file` ignored a failed purchase lookup** and fell through to the project branch, answering 404 "Purchase not found" for a paid buyer on a transient (or missing-column) error. It now throws → 500.
+- **The page saved silently on failure.** An `<a download>` at a route that answers 403 JSON shows nothing on the page (Chrome files a failed download). `lib/store/download-failure.ts#probeDownload` asks the route for one byte (`Range: bytes=0-0`) first; a refusal toasts the route's own sentence (4xx only; a 5xx gets a fixed line), a pass saves.
+- **Download URLs are relative** (they were `NEXT_PUBLIC_APP_URL`-prefixed). The pre-check is a `fetch`, which a different origin (www vs apex, a preview alias) would block by CORS, and the file should come from the origin the buyer is on anyway.
+
+Tests: `purchase-access.test.ts`, `download-failure.test.ts`, route tests for both routes (+12), `page.test.tsx` (jsdom), `e2e/store-download.spec.ts` (1280 and 390 px, API stubbed, real browser download event and filename). Not run against a real database: both routes use the service client, so RLS does not apply to them; the authorization is the route code, which the route tests exercise.
+
+Not changed (see report): 
+
+Follow-up (same PR): `/api/store/projects/access/[token]/download` now logs the detail and returns a fixed "Download failed" on a 500 (new `route.test.ts`; also covers 404 for unknown/expired token).
+
+Follow-up (same PR): the flagged buyer's email. `runFulfillment` step 4 re-reads `needs_refund_review` and, when set, sends `lib/store/held-purchase-email.ts` ("Your purchase is being reviewed": payment received, exclusive sold at the same moment, producer will be in touch) instead of "your files are ready" — no download button, no license PDF attached. Same `deliverFulfillmentEmail` job key, so retries stay idempotent.
+
+**A hazard this exposed, fixed here:** the webhook decided "double sale" from a failed conditional claim alone. A re-delivered event re-runs fulfilment for a purchase that already claimed the track, the claim fails against itself, and the legitimate winner was flagged. Harmless while the flag was a badge; with the flag now holding downloads and triggering this email it would lock out the buyer who paid first. `lib/store/exclusive-claim.ts#trackHeldByAnotherBuyer` now requires another LIVE exclusive purchase of the track (unlocked and not itself flagged — the loser's row also names the track) before the flag is written; if that lookup errors it falls back to the old behaviour (flag). Tests: webhook loser and winner-retry cases (both failed on the old code), `exclusive-claim.test.ts`.
+
+Not changed: the license PDF is still generated and stored on a flagged row (just not emailed); `/api/sales/resend` and `/api/store/orders/resend` will still email the download link to a flagged buyer, which then shows the hold message.
+
+Follow-up (same PR): the partial-refund rule. `charge.refunded` fires for every refund, and the handler treated each as a full one: status `refunded`, downloads revoked, bundle link expired and, for an exclusive, the track re-listed (`exclusive_sold = false`) while the buyer still held the license. `lib/store/refund-rule.ts#refundAccessEffect` now decides: dispute → revoke; `refunded: true` or `amount_refunded >= amount` → revoke; a partial refund → keep. A kept partial refund changes nothing in the DB and writes a producer notification ("Partial refund — $10.00 of $300.00 … refund the rest in Stripe to revoke them"). An event whose shape cannot be read revokes, as before. The last of several partial refunds arrives with `refunded: true` and revokes then.
+
+Found alongside, same branch: refunding the LOSER of a double sale — the way a held purchase is resolved — re-listed the track for sale while the winner still held it exclusively. The re-list now skips any track another live exclusive purchase holds (`trackHeldByAnotherBuyer`).
+
+Tests: `refund-rule.test.ts`; webhook cases for partial (no writes but the notification), full-with-amounts, dispute, and loser refund (the partial and loser cases fail on the old handler). 
+
+Follow-up (same PR): download audit log and rate limit.
+
+**Audit log, no migration.** One `store_events` row (`event_type: 'download'`) per file granted or refused on a known purchase, written by `lib/store/download-audit.ts` from `/api/store/download-file` and the bundle-token download. `store_events` was built open ("new event types never need a migration"), already has producer-only read RLS and a salted IP hash, and the funnel/analytics readers ignore types they don't know. The public `/api/store/event` endpoint validates a closed enum that excludes `download` (tested through the real schema), so the log cannot be forged from a browser. A new table would also have needed a migration number: 136–138 are claimed by `claude/happy-bardeen-rnosf3` / `label-os/*` and 139 by #64. Metadata: purchase kind, purchase id, format, outcome, and for a refusal the reason (`revoked`, `under-review`, `expired`, `track-not-in-purchase`, `format-not-permitted`, `file-missing`). It deliberately omits the Stripe session id and bundle token (bearer credentials). The write is best-effort and awaited, so a failed insert is logged and never blocks a paid download. The page's one-byte pre-check sends `X-Download-Probe` and a resumed download asks for the middle of the file; neither counts (`shouldLogGrant`). Unknown sessions/tokens are not logged: no seller to attribute them to, and a flood of guesses is not an audit.
+
+**Rate limit, no migration.** The durable limiter already existed (`rateLimitDurable`, mig 074, in-memory fallback). `/api/store/download-file` and the bundle-token download share a per-IP bucket of 240/min; `/api/store/delivery` (which returns the buyer's email for a session id) gets 60/min. 429 + `Retry-After: 60`, checked before any lookup. The page shows the route's sentence.
+
+**Not built:** anything that READS the log. The rows are queryable by the producer (RLS), but /sales shows no "downloaded N times / last on" yet — that is the natural next step and needs a join on `metadata->>purchase_id`. Also not done: a per-purchase download cap, and retention for old `download` rows.
+
+Tests: `download-audit.test.ts` (rule, row shape, no credential, hashed IP, never throws, forgery guard), route tests for all three routes (11 fail on the old routes), page 429 case.
+
+Follow-up (same PR): a lease on a WAV master.
+
+**The defect.** A lease tier promises `['MP3']`. `delivery` only advertised the master's own format, and `download-file` (correctly, since the earlier security fix) refused a WAV to an MP3-only tier. For a track whose `audio_url` is a WAV — the common case — the buyer paid, the page said "No files available for download", and nothing could be fetched. Checkout had let the sale through. Reproduced as route tests (delivery listed nothing; download-file answered 403) and then end to end.
+
+**The fix, without a schema change.** The first design was a `tracks.mp3_url` column filled at upload and by the backfill cron. Dropped: the cron runs once a day on this plan (a WAV-mastered catalogue would stay unbuyable for weeks), a revert of a track version changes `audio_url` and would leave a stale MP3 on the row, and migration numbers 136–139 are already claimed by other branches. Instead the derivative's KEY is derived from the track id and a hash of `audio_url` (`mp3DeliverableKey`), so existence of the key is the whole state and a replaced master can never be served an old MP3. `lib/audio/mp3-deliverable.ts` is the pure orchestration with injected dependencies (every branch tested with fakes); `mp3-deliverable.server.ts` wires R2 + ffmpeg. `convert.ts#makeDeliveryMp3Buffer` is a 320 kbps stereo 44.1 kHz libmp3lame pass over the whole master (the 96 kbps 75 s public preview is a different thing and untouched).
+- `/api/store/delivery`: offers `mp3` for a tier that includes it on a transcodable non-MP3 master.
+- `/api/store/download-file?format=mp3`: serves the stored derivative, making it first if needed; if it was made but could not be stored the bytes are served directly; if it cannot be made, 503 + `Retry-After`, audit `file-missing`, one deduped `fulfillment_alert` to the producer. It never falls back to the master. `format=wav` is still refused to an MP3-only tier.
+- Upload processing makes it eagerly from the master already in memory (non-fatal). `next.config.ts` traces ffmpeg into `/api/store/download-file`; the route has `maxDuration = 120`.
+- Side effect, intended: exclusive and bundle tiers include MP3, so `format=mp3` now returns a real MP3 for them too (it used to return the WAV master named `.wav`).
+
+Tests: `mp3-deliverable.test.ts` (rules, key, reuse, create, store-failure, no-storage, cannot-make → null, upload-time), `convert-delivery.test.ts` (REAL ffmpeg over a generated WAV: valid stereo MP3, whole length, not a clip), route tests for delivery and download-file, and `mp3-integration.test.ts` — the real route, real `ensureTrackMp3` and real ffmpeg over a WAV on disk, DB stubbed: a lease receives a genuine MP3 and the WAV is refused (fails on the old routes).
+
+Not verified: ffmpeg actually running inside the Vercel function for `/api/store/download-file`. It is traced the same way as the upload routes, whose earlier "never traced" failure is documented in `lib/audio/preview-clip.ts`, and `/api/audio/diagnostics` reports it; but I could not run on Vercel. If it does not run there, the buyer sees "being prepared" and the producer is alerted, and the eager upload-time path is the fallback for new tracks. 
+
+Follow-up (same PR): the producer-visible "MP3 ready" indicator.
+
+The drawer's new **Delivery** section (`TrackDeliverySection`, after Linked) shows a pill — MP3 ready (mint) for an MP3 master or a stored derivative, "MP3 not made yet" for a convertible master with none, "No MP3 possible" for an unconvertible file, "No audio" — plus one sentence of explanation, and **Make MP3 now** for the pending case. `lib/audio/mp3-status.ts#mp3Status` is the single mapping (pure, tested; `derivativeExists` of null — unchecked — is never reported as ready). `GET /api/tracks/[id]/mp3` returns it (one storage lookup for the key `mp3DeliverableKey` names); `POST` runs the same `ensureTrackMp3` a buyer's first download would, answering 503 (not a false ready) if it cannot be made or stored and 409 when there is nothing to make. Both are owner-gated through `requireRowOwnership` and re-read the row with the owner filter, since the service client bypasses RLS; failures return fixed text, never internals. ffmpeg is traced into the new route in `next.config.ts`.
+
+**Per track, not on list rows — deliberately.** No column holds this state (that was the point of the no-migration design), so a list badge means one R2 lookup per visible row; a 300-row library would fire 300 requests to answer a question the producer asks about one track. If a list-level signal is wanted, the honest cheap one is static ("master is not an MP3") with no claim about whether the derivative exists.
+
+The section re-checks when `audio_url` changes (a version revert swaps the master, and the old derivative key no longer applies) and renders nothing in local mode (501). A failed check says "Could not check the MP3" with Retry rather than guessing.
+
+Tests: `mp3-status.test.ts`, route tests (signed out 401 / another producer's track 403 / missing 404 each read nothing; owner filter asserted; status; make success; 503 cannot make; 503 not stored; 409; no internal leak), `TrackDeliverySection.test.tsx` (ready, pending → make → ready, make fails, check fails + Retry, 501 hides, re-check on master change), and `e2e/track-delivery.spec.ts` in the real drawer at 1280 and 390 px (the library has no All tracks toggle on phones; the spec handles both).
+
+Follow-up (same PR): deleting superseded MP3s.
+
+**Where orphans come from.** The derivative's key hashes `audio_url`, so a changed master leaves the old MP3 behind. `audio_url` is written in exactly one place — the version-revert route — and a track delete is a bare DB delete. The MP3 feature has not reached production, so there is no existing backlog to sweep; three hooks cover the lifecycle:
+1. **A new derivative is stored** (`EnsureMp3Deps.prune`): every other `deliverables/<track>-*.mp3` is superseded.
+2. **A version revert** (`revert/route.ts`): prune everything except the key for the restored master (kept if it was already made).
+3. **A track delete** (`[id]/route.ts` DELETE, after ownership is proven and the row is gone): remove all of them. Masters, previews and peaks are not touched; they were never deleted on track delete and that is a wider storage-GC question this does not take on.
+
+**The selection is the safety boundary.** `supersededDeliverableKeys` returns a key only if it matches exactly `deliverables/<this track's uuid>-<12 hex>.mp3` and is not the current key; the track id must itself be a uuid before it is interpolated into the pattern. The adversarial test feeds it a master, another track's derivative, wrong extensions, `..` traversal, the bare prefix and an empty string and expects nothing back. `listPrivateKeys` (paginated) and `deletePrivateKeys` (batches of 1000, throws on a per-object S3 error) only touch the private bucket. Pruning is best-effort and never throws: a failed cleanup must not fail the download, revert or delete that triggered it; without R2 (local dev) it is a no-op.
+
+**Known small race, accepted.** A request that read the track before a revert can store the OLD master's key after the revert and prune the NEW one; the next request regenerates it. Nothing is served stale (the key is derived from the master it was made from).
+
+Tests: pure selection (adversarial), prune with fakes, ensure prunes only on a NEW derivative (not on exists / MP3 master / unstored; a failing prune doesn't lose the result), a lifecycle test over an in-memory object store (one MP3 per track through a master change, another track's untouched, delete removes only that track's, masters and stems intact), `private-keys.test.ts` (pagination, 1000-batching, error surfaced), and route tests for revert and DELETE (prune on success with the right arguments; none on a failed revert or a track the caller does not own) — the two hook tests fail without the hooks.
+
+Not verified: against real R2 (ListObjectsV2 / DeleteObjects). The S3 client is exercised with its `send` spied, so command shapes are asserted but not accepted by a live bucket; the token needs `s3:ListBucket` and `s3:DeleteObject` on the private bucket, which the upload and delete helpers already imply for delete but list is new.
+
+Follow-up (same PR): `charge.dispute.closed`.
+
+**The gap.** `charge.dispute.created` revokes access immediately (status `disputed`, `download_unlocked = false`, bundle link expired), and nothing ever undid it: a buyer whose dispute the producer WON — they paid, the bank sided with the seller — stayed locked out of files they own, until the producer hand-edited the database.
+
+**The rule** (`lib/store/dispute-rule.ts`, pure and tested). `won` and `warning_closed` restore; `lost` and `charge_refunded` stay revoked; anything else (an open status in a "closed" event, or a status Stripe adds later) does nothing — leaving access revoked is recoverable, restoring files on a sale we cannot classify is not.
+
+**The handler** (`/api/stripe/webhook`, new case):
+- **Track licenses:** `UPDATE … SET status='paid', download_unlocked=true WHERE stripe_payment_intent = … AND status = 'disputed'`. The status guard is the protection against a later full refund (which moved the row to `refunded`) being reversed. `needs_refund_review` is untouched, so a double-sold exclusive stays held after a won dispute.
+- **Bundles:** no status column, and both a refund and a dispute revoke by setting `expires_at = now()`, so the row cannot say which. Before un-expiring (`expires_at = null`, by payment intent and by checkout session, only rows currently expired) it retrieves the charge from Stripe: refunded, or Stripe unreachable → left revoked and logged. Setting null is a faithful undo because the webhook never writes `expires_at` at creation.
+- Notifies the producer: "Dispute won", "Dispute inquiry closed", or "Dispute lost" with whether downloads were restored; silent for `charge_refunded` (the refund event already notified). Bundle sales are now covered too (the created-notification only looked at `license_purchases`; the closed one falls back to `project_access_links`).
+- Every write is conditional, so a redelivered event is a no-op.
+
+**Required prod config:** the Stripe webhook endpoint must also be subscribed to `charge.dispute.closed` (Dashboard → Developers → Webhooks), or this never fires. `/api/stripe/diagnostics` now lists it as a required event and reports it missing.
+
+Tests: `dispute-rule.test.ts`; webhook cases for won (the WHERE clause asserted, not just the payload), warning_closed, lost, charge_refunded, unrecognised/absent statuses, no payment intent, bundle un-expire (both lookups, only-expired filter), bundle left revoked on a refunded charge and on a Stripe failure, "could not restore" wording, and idempotence. The restore cases fail on the old handler. The test harness now records the filters applied to each write so WHERE clauses can be asserted.
+
+Not verified against a real Stripe dispute: the event shape (`status`, `payment_intent`, `charge` on the dispute object) is from Stripe's documented Dispute object, and the tests construct it, not capture it. A Stripe CLI `stripe trigger charge.dispute.closed` against a test-mode endpoint would confirm.
+
+## 2026-10-02 - Buyer "My beats" workspace on /store/account/me (BUYER-01)
+
+Asked for: an artist/rapper-personalised buyer workspace reusing the Library's philosophy for owned and requested beats; acceptance "filter, sort, play and create project". Decisions taken with the owner: **create project = a buyer playlist**, **requested = offers only**, **personalised = derived from ownership**. No migration.
+
+**Reproduced** (stubbed APIs, 1280 and 390 px): the page listed purchases as one text line per order, favourites and history as links, and had no Play, no filter or sort, and no way to group beats except an empty-playlist name field. Offers (`buyer_offers`, mig 068) were never readable by the buyer. First wrong layer: the read model, not any write path.
+
+Changes:
+- `lib/store/buyer-workspace.ts` (pure, Vitest): merge purchases + bought-bundle tracks + offers into one row per beat. Owned beats win over requested; a revoked purchase owns nothing; metadata shows only for a listed or owned beat (a delisted, merely requested beat keeps the title the offer stored); built field by field, so no media URL can ride along. `filterBuyerBeats` / `sortBuyerBeats`, `ownedSound` + `describeOwnedSound` (the personalisation), `projectTrackIds`, `beatToPlayerTrack` (always the PUBLIC preview route, never a master).
+- `lib/store/buyer-beats.ts`: the queries. Reuses `loadBuyerPurchases`, so the buyer's orders and "My beats" cannot disagree on ownership.
+- `/api/store/me`: `GET ?view=beats` (a separate view so the wishlist sync that reads this route on every store navigation does not pay for it); `create_playlist` accepts `track_ids` (≤50, all checked before anything is written, rolled back if the rows fail); `add_to_playlist` now accepts a beat the buyer paid for even when it is delisted. Every read and write is keyed on the email the session/token proved, never the body.
+- `components/store/BuyerBeatsWorkspace` on `/store/account/me`.
+
+Tests: `buyer-workspace.test.ts`, `api/store/me/workspace.test.ts` (in-memory PostgREST stand-in that really filters: cross-buyer, token == session, revoked, expired bundle, no leak of media/private fields/offer messages, all-or-nothing project create, owned-but-delisted add), `BuyerBeatsWorkspace.test.tsx` (jsdom), `e2e/buyer-workspace.spec.ts` (1280 + 390; APIs stubbed).
+
+Not changed: a delisted owned beat cannot play here (the public preview route serves listed / featured-bundle beats only); the delivery page plays it. Offers are matched on the lowercased email the offer form stored, which is unverified at write time, so a buyer sees offers made under their address by anyone. The playlist section is still headed "My playlists".
+
+## 2026-10-02 - My beats follow-ups: owners can play a sold exclusive, offers can't be planted, "Projects", two 401s (BUYER-02)
+
+Built on the open BUYER-01 branch (PR #62). Four reported items.
+
+**1. A sold exclusive could not play in My beats.** Reproduced from the code path, then pinned with a route test over an in-memory PostgREST: an exclusive sale delists the track, `canStreamPublicly` (listed or featured-bundle only) said no, so `/api/store/preview/[id]` 404'd for the one person who paid, and `playable` was `store_listed === true`. Fix: `lib/store/owned-preview-access.ts#sessionOwnsTrack` is a second gate both the preview and peaks routes consult only AFTER the public one says no — Supabase session → `sessionBuyerEmail` → `loadBuyerOwnedTrackIds` (refunded / disputed / expired-bundle own nothing), and the track must still belong to the producer. It widens who may stream, not what: the source is still `publicPreviewSource` (never `r2://`, never `wav_url`). Owned responses are `private, no-store` + `Vary: Cookie` (and drop the peaks wildcard CORS header); the anonymous/listed path and its cache headers are byte-identical. `/api/store` is already on the api-gate allowlist, so a signed-in buyer is not 403'd (pinned in `api-gate.test.ts`). `BuyerBeat.playable` = listed or owned; new `BuyerBeat.listed` decides whether the title links to `/store/[id]`, which 404s for a delisted beat — `playable` had been doing both jobs. Cost: an owned-path request is one session read plus the purchase queries (`loadBuyerOwnedTrackIds`), once per Range request; fine for a 75 s clip, worth a short-lived cache if it ever shows.
+
+**2. Offers were matched on an unverified email.** `POST /api/store/offer` stored the body's `buyer_email`; `loadBuyerBeats` shows a signed-in buyer every offer under their address, so typing a victim's address planted a price/status/title in their My beats. Smallest option that stops it needs one bit of state the table doesn't have, so it is a migration: **139** `buyer_offers.buyer_email_verified boolean NOT NULL DEFAULT false` (136–138 are claimed by `origin/label-os/*`, so 139 avoids a numbering collision; the MIGRATIONS ledger, verify.sql and pending.sql are updated). With a session the route uses the session's email and ignores the body (stored verified); anonymous offers still work and still reach the producer (notification says "(unverified)") but are stored unverified; My beats reads verified only. Before 139: the insert retries without the column and My beats shows no offers (fail closed — showing them would reopen the hole). Existing rows default to unverified, so they leave buyers' My beats and stay on /sales. The offer modal tells an anonymous buyer to sign in first. Test (`offer/planting.test.ts`) wires the REAL offer route to the REAL `/api/store/me?view=beats` over one database: planted anonymous offer, signed-in attacker naming the victim, the victim's own offer, planted-beside-real, and the pre-139 path. It fails on the old code.
+
+**3. "My playlists" → "Projects".** `/store/account/me` heading, placeholder, empty state, delete confirmation, toasts and aria-labels; the BuyerBeatsWorkspace toast; AGENTS.md. Also the legacy `/store/account/[token]` page and the storefront's "Add to project" menu (trigger label, "Your projects", "New project with this beat", toasts, default name "My project"), because the same list shows under two names otherwise. Table, `/api/store/me` action names and the component file names keep "playlist". Not renamed: the producer's playlists (`/store/playlists/[id]`, featured playlists), which are a different thing.
+
+**4. The two 401s on /store/account/me are a real defect, not a stub artifact.** Reproduced with a Playwright script logging every response >= 400 under the e2e's stubbed session: `GET /api/tags/colors` and `GET /api/profile`, both `fetch`, both from the page itself. Cause: `BuyerBeatsWorkspace` / `BuyerLibraryTile` draw artwork through `ArtworkFallback`, whose `useTagColors` / `useBrandArtwork` read "no theme provider" as "I am the dashboard" and call those producer-only endpoints. `StoreLayoutClient` wraps only the player and cart in a provider, and the account pages had none (the token page has had the same bug since the tile was added). In production the calls are 401 signed out and 403 from the producer gate in `src/proxy.ts` for a signed-in buyer — the stub only changes which status the server answers with (`getUser()` can't reach stub.supabase.co). Fix: `src/app/store/account/layout.tsx` wraps its children in `PublicArtworkThemeProvider` (one cached call to the public `/api/store/theme`). Tests: `account/layout.test.tsx` (hooks call neither endpoint inside it, do outside it) and the e2e now collects failed `/api/*` responses and asserts none — it fails with `401 /api/profile`, `401 /api/tags/colors` when the layout is reverted. Probed `/store/orders`, `/store/type/*`, `/store/privacy`, `/store/account`: no failing API calls.
+
+Also: `lib/ui/type-scale.test.ts` was red on the BUYER-01 head (four `text-[12px]` in BuyerBeatsWorkspace); changed to the agreed 11px.
+
+Verification: `tsc --noEmit` clean; `vitest run` 348 files / 3414 tests; eslint clean on changed files; `next build` with the CI stub env + `check-store-dynamic`; `e2e/buyer-workspace.spec.ts` 8/8 at 1280 and 390 against `next dev -p 3457` with stub Supabase env. Not run: a real database or R2 (no preview bytes were streamed from a bucket), the `artist-workspace` real-db suite.
+
+## 2026-10-02 - Play a beat from the buyer account (BUYER-04)
+
+Reported: a buyer should be able to play an owned or requested beat from their account.
+
+**Reproduced by code trace** (no live Supabase in the session; browser run against a stubbed Supabase + stubbed data endpoints): signed in, `/store/account/me`. Every beat in Recently played, Favorites and the playlists was a `<Link>` to `/store/<id>`, and the purchased beats were text. Nothing on the page called `usePlayer`, although `StoreLayoutClient` already mounts the global `PlayerBar` there. Refresh, sign-out and viewport made no difference.
+
+**Root cause, two layers.** (1) The library payload is metadata only and no account component drove the player. (2) The only public audio route, `/api/store/preview/[id]`, serves a beat only if the store lists it or a featured bundle holds it; a bought exclusive is delisted on sale, so the beat the buyer paid most for would have played nothing even with a button.
+
+Changes (no schema change):
+- `lib/store/buyer-playback.ts` — summary -> player `Track` and queue (unavailable rows skipped, a beat once). Source is the buyer route below, never `preview_url` / `wav_url` / a master.
+- `GET /api/store/me/preview/[id]` — token or session identity (`lib/store/buyer-identity.ts`, extracted from `/api/store/me` so both resolve the same canonical email). Streams the SAME public preview clip. Allowed when the buyer owns the beat (`lib/store/buyer-ownership.ts`: an active license with `download_unlocked !== false`, or an unexpired bundle containing it) or the public route would serve it; otherwise 404. `cache-control: private`.
+- `/store/account/me` — play/pause on library tiles, playlist rows and each purchased beat, through the existing `usePlayer` / `PlayerBar`. The button is a sibling of the tile's link, never inside it. A revoked purchase offers no play. Pressing the playing beat pauses it; pressing another replaces the queue with the list it was pressed in.
+- `loadBuyerPurchases` items now carry cover / type / bpm / key / scale / duration (same `tracks` read, no extra query) so a purchased beat has a length in the bar.
+
+Tests: `buyer-playback.test.ts`; `api/store/me/preview/[id]/route.test.ts` (no identity, malformed id, owned-and-delisted, bundle, not-owned, refunded, expired bundle, listed, no-preview-never-master, email keying); `account/me/page.test.tsx` (real page + real player store; 6 of 7 fail on the old page); `e2e/buyer-account-playback.spec.ts` at 1280 and 390 (audio element plays, request goes to the buyer route as `session=1`, one audible element, pause, keyboard).
+
+Not changed: playing from the account does not write `buyer_listening_history` (`log_play` 404s a delisted beat, so an owned exclusive would never log); the legacy `/store/account/[token]` page has no playback; project-bundle rows still open the delivery page, which has Play all.
+
+## 2026-10-02 - BUYER-04 follow-ups (stacks on #60)
+
+Four small items left over from "Play a beat from the buyer account".
+
+- **Owned plays are logged.** `/api/store/me` `log_play` accepts a beat that is store-listed OR owned (`buyerOwnsTrack`), so an owned exclusive, delisted on sale, can enter `buyer_listening_history`. An unowned, unlisted beat still 404s. `set_favorite` and `add_to_playlist` keep the `store_listed` gate on purpose: favouriting or playlisting a delisted beat is not what this was for, and a test pins that ownership does not loosen them. The account page logs when a *different* beat starts (not on pause/resume, not on Next inside the queue), and is the only writer there — the store grid logs through `trackStoreEvent`, which these pages never call, so nothing double-counts.
+- **Legacy `/store/account/[token]` plays.** `hooks/useBuyerPlayback(identityQuery)` replaces the page-local `useAccountPlayback`; `session=1` on `/me`, `token=<encoded>` here. History, favourites and purchased beats play through the global player (`StoreLayoutClient` hides the bar only on checkout/download, so it is mounted at this path); revoked purchases offer no play. `logPlay(trackId, identityQuery?)` takes the page's identity: without it the session marker outranks the token and a play could land in another account's library. Not added: playlist track lists (that page only ever listed playlist names).
+- **Bundle rows.** Their button read "Open" with a download icon, though the page it opens leads with Play all. Now "Open to listen" with a play icon, on both account pages. No inline bundle playback.
+- **Lint.** Unused `err` in `/api/store/promo` removed (optional catch binding).
+
+Tests: `me/route.test.ts` (owned+delisted logs, unowned+unlisted 404, listed skips the ownership lookup, ownership does not loosen favourite/playlist); `account/me/page.test.tsx` and new `account/[token]/page.test.tsx` (log once per start, none on pause/resume, token identity wins over a session marker, revoked offers no play, bundle label); `e2e/buyer-account-playback.spec.ts` gains the token-page flow at 1280 and 390.
+
+Known quirk, unchanged: the token page re-encodes `params.token` with `encodeURIComponent`; real tokens are base64url so it is a no-op for them.
+
+
+## 2026-10-02 - Buyer "My beats" workspace on /store/account/me (BUYER-01)
+
+Asked for: an artist/rapper-personalised buyer workspace reusing the Library's philosophy for owned and requested beats; acceptance "filter, sort, play and create project". Decisions taken with the owner: **create project = a buyer playlist**, **requested = offers only**, **personalised = derived from ownership**. No migration.
+
+**Reproduced** (stubbed APIs, 1280 and 390 px): the page listed purchases as one text line per order, favourites and history as links, and had no Play, no filter or sort, and no way to group beats except an empty-playlist name field. Offers (`buyer_offers`, mig 068) were never readable by the buyer. First wrong layer: the read model, not any write path.
+
+Changes:
+- `lib/store/buyer-workspace.ts` (pure, Vitest): merge purchases + bought-bundle tracks + offers into one row per beat. Owned beats win over requested; a revoked purchase owns nothing; metadata shows only for a listed or owned beat (a delisted, merely requested beat keeps the title the offer stored); built field by field, so no media URL can ride along. `filterBuyerBeats` / `sortBuyerBeats`, `ownedSound` + `describeOwnedSound` (the personalisation), `projectTrackIds`, `beatToPlayerTrack` (always the PUBLIC preview route, never a master).
+- `lib/store/buyer-beats.ts`: the queries. Reuses `loadBuyerPurchases`, so the buyer's orders and "My beats" cannot disagree on ownership.
+- `/api/store/me`: `GET ?view=beats` (a separate view so the wishlist sync that reads this route on every store navigation does not pay for it); `create_playlist` accepts `track_ids` (≤50, all checked before anything is written, rolled back if the rows fail); `add_to_playlist` now accepts a beat the buyer paid for even when it is delisted. Every read and write is keyed on the email the session/token proved, never the body.
+- `components/store/BuyerBeatsWorkspace` on `/store/account/me`.
+
+Tests: `buyer-workspace.test.ts`, `api/store/me/workspace.test.ts` (in-memory PostgREST stand-in that really filters: cross-buyer, token == session, revoked, expired bundle, no leak of media/private fields/offer messages, all-or-nothing project create, owned-but-delisted add), `BuyerBeatsWorkspace.test.tsx` (jsdom), `e2e/buyer-workspace.spec.ts` (1280 + 390; APIs stubbed).
+
+Not changed: a delisted owned beat cannot play here (the public preview route serves listed / featured-bundle beats only); the delivery page plays it. Offers are matched on the lowercased email the offer form stored, which is unverified at write time, so a buyer sees offers made under their address by anyone. The playlist section is still headed "My playlists".
+
+Merge note (BUYER-02 ↔ #62/#63/BUYER-04): main gained BUYER-04 (#60), the follow-ups (#63) and #62 (squashed) while this PR was open. #62 as merged already makes an owned, delisted beat playable in My beats and plays it through `/api/store/me/preview/[id]` (session or token), and already carries the e2e cookie-name fix and the 11px fix. Resolved by taking main's behaviour where they overlap and keeping BUYER-02's non-overlapping parts: `BuyerBeat.listed` (the title is not a dead `/store/[id]` link), verified-only offers (mig 139), "Projects" copy, the account layout's theme provider, and the owner fallback on the public preview/peaks routes (now a second path nothing in the UI depends on; two ownership checks, `loadBuyerOwnedTrackIds` and `buyerOwnsTrack`, worth consolidating).
+
+## 2026-10-14 - Label OS phase 2 (LABEL-43..78): orchestrator log
+
+Orchestrator: session_01U1hEgSEMBP1MAk65kDjAcW. Backlog: `docs/bstudio-label-os/23-engineering-backlog-phase-2.md`. Every task PR merges into `claude/happy-bardeen-rnosf3`, never `main`; no migration is applied to Supabase.
+
+- 2026-10-14 23:33 UTC — #125 (docs 21–24) squash-merged into the Label OS branch, `e8ee54ab303691ad131eed7356e83df8894ca6fe`.
+- 2026-10-14 23:34 UTC — LABEL-43 (migrations 162–164) started, session_01XomWvrxzd67FGQzax9EyM4. LABEL-45 (migration 168, disjoint files) started in parallel, session_011ULZD1PDrEVrwr2TKj2iDr.
+- 2026-10-15 — both children stopped on the weekly usage limit (LABEL-43 before opening its PR; LABEL-45 with PR #127 green). Restarted with send_message on 2026-10-17 08:22 UTC after the reset.
+- 2026-10-17 08:23 UTC — **LABEL-45 Done**: #127 squash-merged, `7b899221bd4000d7cd291c04cc881fff51031bcf`. Migration 168 regenerates the six `search_tsv` columns (`_ . - @ /` become spaces, NFKC); query words keep combining marks; search pages past hidden rows (up to 5 extra pages) so scoped members are not starved. Gate: 3 checks green on `a588f63`, scope = search store/route/tests + 168 migration/check/rollback + MIGRATIONS row.
+- 2026-10-17 08:23 UTC — LABEL-46 (migration 169) started, session_016m8GmEqNtNDD9vyoWvzEkA, in parallel with LABEL-43.
+- 2026-10-17 08:58 UTC — **LABEL-46 Done**: #128 squash-merged, `3451405d7284236229a73c2491c5c2fdc6095429`. Migration 169 adds `org_overview_seen (org_id, user_id)` (own-row read, service-role writes, removed when the member leaves, cascades from the org), backfilled from `user_profiles.last_seen_overview_at`, which stays as the pre-169 fallback. Gate: 3 checks green on `dec9a9f`; real-DB e2e `label-org-activity` 8/8 and `label-org-overview` 4/4 run locally by the child on request.
+- 2026-10-17 09:26 UTC — **LABEL-43 Done**: #129 squash-merged, `b7ec46d321911a69564c32d8b340995405b53460`. 162 column-level SELECT on `split_sheets` (note / created_by / circulated_by / document_asset_id unreadable on a member's own JWT); 163 audit `activity_events` rows immutable for every role (only the org-row cascade and the actor's account deletion pass); 164 `org_members` / `user_profiles` reads follow `mayListMember` through two uncorrelated helpers. Gate: 3 checks green on `a8d609d` (after a base merge for 168/169), independent read-only review found no blocking issue, child ran db:local:check and e2e:real-db (156 passed). Its "Found, not fixed" items were added to LABEL-75.
+- 2026-10-17 09:26 UTC — LABEL-44 (165–167) started, session_012j7fJ6jDULUKjERyue5MW1; LABEL-47 (170, phase B) started in parallel, session_01WnnJSAeJEwE2UPKBg9gXZS (disjoint surfaces; both depend only on 43).
+- 2026-10-17 18:41 UTC — **LABEL-44 Done**: #131 squash-merged, `a45f185733a4dc28425c81f8f2eda0aa414d1aad`. 165 `playlist_tracks` same-owner / same-org trigger; 166 one artist contact per artist-kind org (trigger-kept `org_self_artist` + partial unique index, 409 `ONE_ARTIST`); 167 tracklist lock on non-draft releases + member update compare-and-set (`p_expect`, 409 `MEMBER_CHANGED`) + `labelos_release_item_update` so every tracklist write locks the release before the item. The independent review found a deadlock (item PATCH vs reorder/remove) in the first head; fixed in `2fd5974` (release locked first, 40P01/40001 → 409). Gate: 3 checks green on `2fd5974`. Both children hit the five-hour limit twice today (restarted 13:22 and 18:22). Readiness-vs-claim window and the stale-cache fallback were added to LABEL-73.
+- **Phase A (LABEL-43..46) complete.**
+- PR #130 (another session, `session_01LD1pc25B2tmqHwzKLSmbKQ`, self-serve "choose your account type at sign-up" + migration 189) is not part of the backlog; left unmerged pending the owner's decision (self-serve vs licensed-only).
+- 2026-10-17 18:55 UTC — status PR #126 squash-merged, `2db2106a118ebbf33928bd3176666b9ca61b5882`.
+- 2026-10-17 19:26 UTC — **LABEL-47 Done**: #132 squash-merged, `e03a073ebf996649ae268011c11ade7b8182d634`. Migration 170: `platform_admins` (operator list, no API write path; the owner adds themself by SQL at final merge) and `org_entitlements` (licence per licensee; no row = everything the face allows); `has_org_cap` and `labelos_accept_invitation` redefined (module check for `contracts.read` / `finance.read`, owner invitations only from an operator, seat cap under a lock). Faces: independent = kind `artist`, label = kind `label`. Console `/platform` + `/api/platform/*`, 404 for everyone but an operator. Gate: 3 checks green on `2813bc8` (after a base merge for #126); independent read-only review found nothing blocking; its two small findings fixed before merge (unlist still allowed after the store module is withdrawn; a wrong policy comment). Cap races and the 154 connection-accept cap bypass were added to LABEL-73. Four product questions (seat counting, artist cap, face ceilings, licence-change feed line) are open for the owner in #132.
+- 2026-10-17 19:26 UTC — LABEL-49 (migration 171) started before LABEL-48, session_01Aj5ecD2rnQ5pVQCtWZaq45: the wizard's Departments step needs 49's functions, and 49 does not wait on the #130 decision.
+- 2026-10-17 23:22 UTC — status PR #133 merged (`b237890`). LABEL-49's child hit the five-hour limit after 5 minutes; restarted.
+- 2026-10-17 23:30 UTC — **Owner rules:** sessions already on Opus stay on Opus; every new child session runs on Sonnet 5.5. Every PR is verified in a running app before merge: a fresh local stack with all migrations (Label OS on), and the Vercel preview (the orchestrator checks it with the automation bypass secret; the preview uses the production database, so Label OS pages must 404/degrade, never 500).
+- 2026-10-17 23:42 UTC — **Owner answers on LABEL-47's decisions:** seats as built; the artist cap counts artist-role contacts only (a project link alone is "just a link"); no module barred for either face (faces differ in layout, not functions, later per client); `org.entitlements_changed` in the feed is fine. New owner idea recorded as LABEL-79 (proposed), being planned in PR #135.
+- 2026-10-18 11:21 UTC — **LABEL-49 Done**: #134 squash-merged, `e56f4f7f70cf639b47d6d66dc1e9738ec0cf1269`. Migration 171 redefines `has_org_cap` (170's body, new constants only): functions `pr`, `executive`, `artistic_director`, `contracts` and a preset for `finance`; capabilities `finance.write/approve`, `pr.read/write`, `exec.read`, `creative.read/approve`, `contracts.write/sign` (one `contracts.*` namespace, no `contract.*`), each module-gated; a roster artist can hold none (mutation-checked in TS, the SQL mirror and real Postgres). Shared `ActionMenu` now caps its height to the room on its side (`placeMenu`). Gate: 3 checks green on `9c8bac6`; fresh local stack e2e 8/8 (`e2e/label-org-departments.spec.ts`); preview checked by the orchestrator (store/login 200 at 1440 and 390, no app errors, Label OS 404 with the flag off); independent review: nothing blocking. **Note for the final merge:** any member row that already lists the `finance` function gains catalog.read, business.read.internal, finance.write and tasks.write when 171 is applied (the preset was empty before).
+- 2026-10-18 11:22 UTC — LABEL-48 put on hold: PR #130 (owner's session) now builds sign-up, org setup and team accounts (doc 25, migrations 189–190), which overlaps LABEL-48 and part of LABEL-50. PR #135's portal-upload migration moved to 191 to avoid #130's 190. LABEL-51 (migration 172) started on Sonnet, session_01XUukitVZqRKtu4UX1W4myN.
+- 2026-10-18 11:32 UTC — status PR #136 merged (`3cd175d`). PR #135 (portal uploads) renumbered its migration to 191 (189–190 are #130's).
+- 2026-10-18 12:44 UTC — **LABEL-51 Done**: #137 squash-merged, `945f23984cfc458c4d5101455327742a0bde063c`. Owner-only `/o/<slug>/settings/organization` + `GET|PATCH /api/org/[orgId]/settings` for `legal_gate`, `marketing_gate`, `require_signed_master_split`, `attention_*` days and departments on/off within the licence. Migration 172: `labelos_audit_org_settings` (merge under a row lock + `org.settings_changed` audit event in one transaction, service_role only), and `labelos_org_asset_allowed` replaced so "Contracts off" also hides restricted contract / split-sheet files from a member's own JWT. Draft releases show a banner when a gate is skipped. Gate: 3 checks green on `851ad56`; fresh local stack e2e 14/14 (settings + release board); preview checked by the orchestrator (store/login 200 at 1440/390, no app errors, Label OS 404 with the flag off); independent review found nothing blocking, its two findings fixed before merge (the RLS path above; the release page no longer 500s on a failed settings read). `has_org_cap` and the stale-`from` audit item go to LABEL-73/75.
+- 2026-10-18 12:44 UTC — LABEL-52 (no migration) started on Sonnet, session_01939RXhTx8r5quF2Efoz9nF. LABEL-48 and LABEL-50 stay on hold for the owner's call on #130.
+
+- 2026-10-19 04:47 UTC — PR #139 (LABEL-52) gated: 3 checks green on `6a40738` and the preview checked by the orchestrator. The independent review found nothing blocking in the five rules but sent back three items: release titles were returned outside the viewer's artist scope; artwork reads fetched the whole object on every board/readiness load; the legal queue kept songs that could only answer 409 `decided_on_release`. Fixed in `69f1e5a`.
+- 2026-10-19 — **Owner answers:** PR #130 is the owner's own task (not a replacement for LABEL-48/50), and the orchestrator gates and merges it. LABEL-48 and LABEL-50 are blocked on #130 and build on it. An org created at sign-up keeps every module and option; default limits come later with plans and prices.
+- 2026-10-19 04:55 UTC — PR #130 gated. CI green and preview clean (flag off: `/setup`, `/account/password`, `/api/org/setup` 404). The independent security review sent back three gaps, fixed in `0bd1c2e`:
+  - the forced password change is now enforced on the server (proxy plus org-access, `labelos_my_password_pending`);
+  - a team account cannot create or join another org (409 `team_account`);
+  - reset, switch-off and the person's own change revoke sessions (`labelos_revoke_auth_sessions`, inside the audited transaction).
+  Also an admin can reset or switch off another admin only when the caller is an owner. **Final-apply note:** confirm `postgres` may DELETE from `auth.sessions` on production.
+- 2026-10-19 05:00 UTC — **#140 merged** (`c2b9972`), the owner's LABEL-51 follow-up, no migration. The skip banner also shows on delivered releases, stating only the current setting. Contracts & legal cannot be switched off while legal approval is required (422; Save is blocked with the reason). The contracts e2e includes a member's own-JWT restricted-file read. The release-board test 3 failure seen locally does not reproduce on a fresh stack (a long-lived, piecemeal-restarted dev server); watch test 7 for a cold-compile flake.
+- 2026-10-19 05:37 UTC — **LABEL-52 Done**: #139 squash-merged, `cb191e7eedf82d503fd24d308a3cafd4c25b5699` (after merging base `c2b9972`; 3 checks green on `ab6a835`; preview checked). The five rules:
+  - `seen` (the gate's `snapshotKey`, handed only to deciders) is required to approve;
+  - a non-owner/admin approves only an open request addressed to them;
+  - song-level legal approval answers 409 once the song is on a live release, and the queue leaves it out;
+  - the artwork must be square, RGB and at least `artwork_min_px` (3000), read from the file head with a ranged read, drafts only;
+  - restricted counts are shown only to whole-org staff.
+  No migration. The route-only race goes to LABEL-73; small items go to LABEL-74/76.
+- 2026-10-19 05:38 UTC — LABEL-53 (migration 173) started on Sonnet, session_01MdzVrfyDLcpCD7bVXTgphD.
+- 2026-10-19 06:05 UTC — **#130 merged** (`0f62ce2`), the owner's own task. It adds the account type at sign-up, `/setup` + `POST /api/org/setup` (migration 189 `labelos_setup_org`), team accounts (migration 190 `org_managed_accounts` + its functions; server-side forced password change; team accounts cannot create or join another org; reset and switch-off revoke sessions; only an owner may reset an admin) and the admin centre `/o/<slug>/settings`. Gate: 3 checks green on `87fc28f` (after merging `cb191e7`); preview checked (flag off: `/setup`, `/account/password` and `/api/org/setup` 404); real-db e2e 44/44 reported. 189 and 190 are not applied (final merge, after 170–172). **Final-apply note:** confirm `postgres` may DELETE from `auth.sessions` on production. LABEL-48 starts on top of it.
+- 2026-10-19 06:05 UTC — LABEL-48 started on Sonnet, session_01SDgRGH4VkVHresRGGoh7sW. It builds on #130's `/setup` and `labelos_setup_org`; migration 192 may be used only if needed (next free number outside the backlog). LABEL-50 follows it.
+- 2026-10-19 10:05 UTC — **Owner decision: Label OS goes live.**
+  - Integrate claude/happy-bardeen-rnosf3 into main and merge when green.
+  - Apply the migrations to the PRODUCTION database through one SQL-editor bundle.
+  - Switch `LABEL_OS_ENABLED` on in production.
+  - The producer account (the owner's outlook.com login) must not change.
+
+  The go-live session (session_01N5iuXW7Y4hWLMnH8xmr76n, branch `release/label-os-into-main`) does four things:
+  - merges main in;
+  - builds `supabase/apply/labelos-go-live.sql` (pending 130–135 and 139_buyer, Label OS 136–172 and 189–190, the producer as platform operator, a verify table);
+  - proves it idempotent on a database in the production state, and proves the code safe both before and after the bundle;
+  - writes `docs/bstudio-label-os/go-live.md`.
+
+  The phase-2 backlog continues on the Label OS branch.
+- 2026-10-19 — **LABEL-48 Done**: #143 squash-merged at the owner's request (`8e6fd7b`).
+  - The setup wizard extends #130's `/setup`. Migration 192 replaces 189's `labelos_setup_org` with a 4-argument version that validates settings in SQL (`labelos_validate_org_settings_patch`, shared with 172), and ships with 189.
+  - The done screen shows each team login's password once. A retry after a lost response says plainly what was not added.
+  - Gate: CI green on `060a962`; the orchestrator checked the preview (flag off: /setup and /api/org/setup 404); independent review found nothing blocking.
+- 2026-10-24 13:04 UTC — **LABEL-53 Done**: #142 squash-merged, `09e69a4`.
+  - Migration 173 adds the org-only recording metadata columns plus `metadata_updated_at`, the compare-and-set token.
+  - `PATCH /api/org/[orgId]/songs/[trackId]/metadata` gates each field by its own capability (ISRC needs `release.write`).
+  - `notes` and `master_owner` are omitted for viewers without `catalog.write` or `business.read.internal`, and always for role `artist`.
+  - The readiness "no ISRC" blocker links to the editor for `release.write`.
+  - The review's false 409 on a second save (Z vs +00:00) was fixed before merge.
+  - Follow-ups: no tray editor for org songs; no ISRC uniqueness within an org.
+- 2026-10-24 13:05 UTC — **Owner report: sign-out.** Main's `e2c0dd9` (another AI) added a sign-out only to the producer dashboard, so org members (marketing etc.) had none in the org shell, and on main a non-producer lands in the buyer account. The fix (sign-out for every org role, correct landing after sign-in, Playwright journeys) is added to the go-live session's scope.
+- 2026-10-24 13:05 UTC — LABEL-54 (migration 174) started, session_01VdMEG5FGhGT7BkditBEft4. LABEL-50 (no migration; 193 if needed) started, session_01J9Cs4e12d1Khurw8sTDw9P. Both on Sonnet.
+
+## 2026-10-18 - PORTAL-UP: contact uploads through the portal link
+
+Owner request from the LABEL-47 decision round. Extends the artist portal (one contact, already has files, password, revocation, sign-in) rather than project shares (anonymous holder, no files). Plan: `docs/portal-contact-uploads.md`; PR #135 into `claude/happy-bardeen-rnosf3`.
+
+- Migration 191 (not applied; 189–190 are #130's): `project_contacts.can_upload`, `project_assets.uploaded_by_contact_id`, same-owner + linked-contact trigger. 172–187 are backlog reservations.
+- Routes: `POST /api/portal/[token]/files` (+ `/presign`, opaque upload id, never a storage reference in or out). PATCH link accepts `can_upload` (503 naming 191 before it).
+- UI: workspace Uploads switch and password set/remove; portal "Send a file" on the Files tab; "From <contact>" on the project page and workspace Files.
+- Notify / NEW / pulse ignore a contact's own uploads for that contact. Erasure deletes them.
+- Tests: `uploads.test.ts`, `files/route.test.ts`, local check 191, `e2e/portal-uploads.spec.ts` (3/3 on the local real-DB stack; artist-workspace 1–3 + portal-roles re-run green).
+- 2026-10-25 04:50 UTC — **Security: next 16.3.8 → 16.4.3** (GHSA-2464-fhr4-w9xw critical RCE in the image optimizer with SVG, plus GHSA-673q-mjm6-r5xr and GHSA-p3m5-59mp-jv5r). CI's `npm audit --audit-level=critical` step was failing on every PR.
+  - #146 merged into main (`81af0d3`, deploys production; production `/store` and `/login` answer 200 afterwards).
+  - #147 merged into this branch (`6034329`).
+  - `eslint-config-next` stays 16.3.8: 16.4 pulls eslint-plugin-react-hooks 7.1, which reports 138 errors and needs its own code pass. High and moderate audit items remain informational (`npm audit fix` crashes on an npm bug).
+  - Gate: 3 checks green on both heads; preview checked on both (`/store` 200, `/library` 307, `/o` and `/api/org` 404 with the flag off).
+- 2026-10-25 — PORTAL-UP (#135, migration 191) was merged into this branch by its own session (`96e9d94`). 191 is not applied; it joins the go-live bundle.
+- 2026-10-25 04:41 UTC — LABEL-54 opened #148 (migration 174, head `7b2a369`). It chose a lock trigger over a snapshot for party identity once a sheet has left draft. `finance.read` now opens Parties for the payee fields. Role `artist` loses legal data on credits, splits and parties.
+- 2026-10-25 — **LABEL-50 Done**: #145 squash-merged (`837ab51`).
+  - One Team and roster window (`TeamRosterEditor`) serves setup wizard step 3 and `/o/<slug>/settings/members`. It adds members (invite or team login), roster artists and collaborators.
+  - Roster rows: "Invite to sign in" (role `artist`, scoped to the existing contact, no duplicate). Collaborator rows: "Invite to a project".
+  - New `GET /api/org/[orgId]/projects` (`share.external`, whole-org viewers only). No migration.
+  - Gate: CI green on `5b92a4f`; preview checked; independent review found nothing blocking, and its regression (no login for an existing roster artist) was fixed before merge.
+- 2026-10-26 — **LABEL-54 Done**: #148 squash-merged (`f7882dd`), migration 174 (not applied).
+  - Party payee data: `tax_id` needs `rights.write` or `finance.read`; `payment_instructions` needs `finance.read` only, so nobody can read them without the finance module (accepted per the spec).
+  - A lock trigger freezes a party's display name and linked account once a non-draft sheet names it. Deleting an auth user is still allowed.
+  - Editing self-correctable fields or relinking resets "confirmed by the person".
+  - Role `artist` loses legal data on credits, splits, parties, party search and readiness reasons (views and RLS).
+  - Gate: CI green on `73b39f8`; preview checked; independent review fixes applied before merge.
+- 2026-10-25 — LABEL-55 (migration 175) started on Sonnet, session_01B78NKcfVzPhjTMAuMGinJ2, PR #150. The next reserved number is 176 (LABEL-57).
+- 2026-10-25 — **Go-live PR #149** (release/label-os-into-main → main) reported.
+  - It contains the bundle `supabase/apply/labelos-go-live.sql` (130–173, 189–192), a production-state rehearsal, both-order safety and sign-out for every org role.
+  - It is under an independent review. 174+ ship as a second paste.
+- 2026-10-25 — **Owner report: library WAV uploads crawl (~20 KB/s) with "Chunk N retrying".**
+  - Cause, reproduced locally: `@aws-sdk/client-s3` 3.1022 presigns `UploadPart` URLs with `x-amz-checksum-crc32` + `x-amz-sdk-checksum-algorithm` (default `requestChecksumCalculation: WHEN_SUPPORTED`). R2 rejects each 8 MiB part after it is sent.
+  - Fix in progress (session_01AZYEkfBpQvzmvfQKBtdN31, branch `fix/upload-slow` → main): set `WHEN_REQUIRED` on the S3 client.
+- Follow-ups noted:
+  - `ui/Dropdown` (z-[200]) renders behind `ui/Modal` (`--z-modal` 240).
+  - Saved-view credit/split filter clauses still key on `rights.read`, so role `artist` can filter by credited names.
+  - eslint-plugin-react-hooks 7.1 needs a code pass.
+- 2026-10-26 — **Upload speed fix live** (#152 → main, `801a3b2`). The r2 S3Client now uses `requestChecksumCalculation`/`responseChecksumValidation: 'WHEN_REQUIRED'`. A presign test guards against the checksum params coming back. The tray's retry text shows the real HTTP status / S3 code and whether the upload is direct or proxied. Waiting on the owner's WAV test.
+- 2026-10-26 — **Label OS go-live merged into main**: #149, merge commit `584b212`.
+  - Gate:
+    - CI green on `a18ec79`; preview checked.
+    - Independent HARD review: safe to merge; bundle byte-identical to its generator; no write to existing producer rows.
+    - Cold rehearsal reported: 63/63 applied twice, fingerprints identical, guard refusals.
+  - Production already has `LABEL_OS_ENABLED=true` (`/o` and `/setup` redirect to login and `/api/org` answers 401 after the deploy). The owner still has to run the go-live.md pre-checks and paste `supabase/apply/labelos-go-live.sql` (130–173, 189–192). 174+ ship in a later rebuilt paste.
+- 2026-10-26 — **LABEL-55 Done**: #150 squash `99f7c49`, migration 175 (not applied).
+  - Adds a New release form, a master chooser (D4-filtered), a per-row master / explicit editor, and release distributor / territories / language.
+  - Single-release routes degrade without 175; writes naming the new fields answer 503 naming 175.
+  - The metadata approval snapshot includes the new fields.
+  - Gate: CI green on `958aca6`; preview checked; independent review fixes M1/M2/L1/L3 applied before merge.
+- 2026-10-26 — LABEL-56 started (session_01EsNbV2xZ8ChWsGtjbL7474, no migration) and LABEL-57 started (session_01DCscGqX56BBP54VFWPemjL, migration 176), both on Sonnet. Next reserved: 177 (LABEL-59).
+- Follow-ups noted:
+  - LABEL-34 export lacks distributor / territories / language.
+  - Deliver does not pre-fill the planned distributor.
+  - The New-release artist list uses main-role artists only.
+  - CI e2e `timeout-minutes` raised 15 → 25 in this status PR: runs take ~12–15 min and were cancelled at the limit (twice on #151, once on #149).
+- 2026-10-27 — **CI e2e timeout raised 15 → 25 min**, on this branch (#151, `98e33d1`) and on main (#153, `1064cef`). Runs take about 12–15 min and were cancelled at the limit without a failing test.
+- 2026-10-27 — **LABEL-56 decisions (orchestrator):** migration **193** approved, the next free number outside the backlog; next free is now 194. A song whose only releases are drafts stays `working` until a release is DELIVERED, not when its gates turn green, because the gates are derived in TS and cannot be mirrored in SQL. Cancelled releases are ignored. The TS rule and its SQL twin (`labelos_track_is_finished`) carry parity tests. Without 193 the old rule applies; 193 ships in the second paste.
+- 2026-10-27 — **LABEL-56 Done**: #156 squash `4f4f642`, migration 193 (not applied; second paste). It adds the delivered-release withdraw (audited, unlists, keeps the record, put-back if the audit fails) and makes cancel draft-only. A song stays `working` until a release is delivered. Gate: CI green on `444df1e`; preview checked; independent review (not blocking); its four items were fixed before merge: a stray `public/uploads` WAV, a truncated test block, the put-back message, and the best-effort `release.store_unlisted` listed as an accepted deviation.
+- 2026-10-27 — **LABEL-57 Done**: #154 squash `a852419`, migration 176 (not applied; second paste). It adds the contract model, 14 platform templates and the template editor. Gate: CI green on `3302a30`; preview checked; independent review (not blocking). Fixed before merge:
+  - M1: column grants keep `internal_note`, `void_reason`, `created_by` and `voided_by` off API JWTs; a party or roster artist could otherwise read the internal note through RLS. The 176 check proves it.
+  - L1: party delete answers 409 when a contract names the party.
+  - L2: org contact delete gives the right message for a contract artist.
+  - L3: POST answers 503 when 174 is also missing.
+- 2026-10-27 — LABEL-58 started (session_019AUhHbkT7VPBpTf7EocUCZ, no migration; reuses pdfkit) and LABEL-71 started (session_019AUhHcTrzenYfjeqYpuTqL, migration 186 as reserved). Both on Sonnet. Next reserved is still 177 (LABEL-59, after 58).
+- 2026-10-27 — **LABEL-58 Done**: #158 squash `0bcd988`, no migration. Adds the contract editor, a pdfkit PDF stored as a restricted `contract` asset, and an audited send.
+  - Gate: CI green on `0925bab`; preview checked; independent review (not blocking). Fixed before merge:
+    - the PDF is filed only in the contract artist's own project;
+    - a sent contract always serves its frozen sent copy;
+    - `contract.send_failed` is recorded when the send claim is lost;
+    - a partially saved PATCH records its event and answers 409;
+    - older draft copies are deleted when a new one is filed;
+    - GETs answer `schemaReady: false` without 176;
+    - the asset PATCH refuses to declassify contract or split-sheet files.
+  - `pdfkit` moved to `serverExternalPackages`. This also affects the Stripe webhook's best-effort licence PDF; check a real licence PDF after the next main integration.
+- 2026-10-28 — **LABEL-71 Done**: #159 squash `6eea56c`, migration 186 (not applied; second paste). Adds artist consent on store listing: any credited artist's no unlists, and it stays unlisted until that artist says yes; no-store caching on governed releases.
+  - Gate: CI green on `8db767b`; preview checked. The independent review was BLOCKING. H1: a `rights.write` member could link a party to their own account, confirm it themself and answer as the artist. The first fix (confirmation-only) still allowed self-confirm. The final rule: a party never answers; only a role-artist scoped member, or an artist org's owner.
+  - Accepted deviation: an admin can invite an address they control as role artist (label orgs). Known gap: credited artists in the producer org are unreachable.
+- 2026-10-28 — LABEL-59 resumed after the usage limit (#160, migration 177). LABEL-72 started (session_019AUhHf7cB5hZ5AzMkogSjr, no migration reserved; 194 on request). LABEL-60 waits for 59 (both touch contract signing).
+- 2026-11-01 — **LABEL-59 Done**: #160 squash `cd0d9d9`, **no migration — 177 is released** (a contract already names its song, so the link is derived). It adds:
+  - a contract → draft split sheet pre-fill (drafts only; an existing draft is replaced only on request);
+  - drift between a live sheet and a sent or signed contract, derived on read and warned on both pages;
+  - `assertCanSign` for LABEL-60.
+  - Gate: CI green on `4bce528`; preview checked; independent review (not blocking). Fixed before merge:
+    - L1: the contract page's drift covers only sheets the caller can see, so the other sheets' existence is not disclosed (D2);
+    - L2: one shared `driftDetailFor` rule for both routes.
+  - Also fixes the test helper `pdf-text.ts`, which dropped a final CR byte from a compressed stream. That made `contract-editor.test` fail on some dates; it broke #161's CI on 2026-10-28.
+  - Noted for LABEL-60: `canSignContract` accepts a signed master sheet that disagrees with the contract.
+- 2026-11-01 — LABEL-72 resumed after the weekly usage limit (#162, no migration). LABEL-60 started at the owner's request (session_019AUhHfrxtwvQbCJYPndU7q, migration 178), branched from LABEL-59 just before it merged. Next reserved: 179 (LABEL-62).
+- 2026-11-01 — LABEL-61 started (session_019AUhHecUE3Bs5jsSUugPNK, migration 179): finance schema, permissions and money helpers only. Next reserved: 180 (LABEL-62).
+- 2026-11-01 — **LABEL-72 Done**: #162 squash `4592fdf`, no migration.
+  - What it adds:
+    - teaser listing before the release date, preview clips only;
+    - `full` derived from the release date on every read;
+    - full playback and listen-only project members stream a 128 kbps MP3 derivative in the private bucket (`orgs/<org>/derivatives/`), never the master;
+    - each Range response is capped at 1 MiB;
+    - a durable per-IP limiter (120/min) on public full playback.
+  - Gate: CI green on `5fe78c0` (one re-run for an `ArInboxView` timing flake outside the PR); preview checked; independent review not blocking.
+  - Accepted: a release listed `full` before this change needs a re-list to get its derivative. None exist on production (158 is not applied).
+  - Follow-ups (low):
+    - `clientIp` trusts the first `x-forwarded-for` entry, which is safe only on Vercel;
+    - the limiter caps volume, not scraping;
+    - the first-listen cut for external members has no negative cache and no `maxDuration`, and reads the whole master into memory;
+    - HEAD spends the limiter;
+    - a reversed range gets 416.
+- 2026-11-01 — **LABEL-60 Done**: #166 squash `17e770e`, migration 178 (not applied; second paste).
+  - What it adds:
+    - in-app signatures bound to the SHA-256 of the frozen sent copy's stored bytes;
+    - append-only `contract_signatures`;
+    - countersign by owner, admin or a `contracts.write` member;
+    - external signing links, emailed to the party and never returned to the issuer;
+    - a certificate page, supersede, and contract expiry on the calendar feed.
+  - Gate: CI green on `a6315c3`; preview checked (`/sign` is 404 with the flag off). The independent review was BLOCKING:
+    - H1: a `rights.write` member could link a party to their own account, self-confirm and sign as the artist. Fixed: `parties.user_linked_by` is recorded; signing needs a link made by someone else plus the party's own confirmation; the confirm route refuses the self-linker.
+    - M1: the issuer received the raw link token. Fixed: the link is emailed, no token is in any response, and the certificate names the issuer.
+    - Also fixed: L1 (void revokes links), L3 (scope in the GET view), L4 (no DELETE of a non-draft contract), L5 (the sent copy is re-hashed before it is served).
+    - L2 kept: the drift gate stays in Node; documented.
+  - Accepted residual: a member can link a second account they control, because there is no invitation-accept flow for party links yet. Existing party links have no recorded linker and must be re-linked before anyone can sign through them.
+- 2026-11-02 — **LABEL-61 Done**: #165 squash `b474c1f`, migration 179 (not applied; second paste).
+  - What it adds:
+    - eight finance tables with bigint minor units and a currency on every amount;
+    - RLS: `finance.read` plus artist scope for staff; role artist reads only their own ISSUED statements;
+    - integer money helpers (half-to-even rounding, largest-remainder allocation).
+  - Gate: CI green on `cd6f80e` (after merging LABEL-60); preview checked; independent review found no security blocker. Fixed before merge:
+    - M1: a user who wrote finance rows could not be deleted; the user columns may now only go to NULL.
+    - L1: contact delete has a finance message.
+    - L2: payee POST requires `artist_contact_id`, closing a re-point race.
+    - L3: int64 bounds on the money helpers.
+    - L4: documented that statement visibility follows `member_artist_scopes`.
+- 2026-11-01 — LABEL-73 started (session_019AUhHchpteAUmRDWbmX5fx, migration 187).
+- 2026-11-02 — LABEL-62 started (session_019AUhHc8KkPccemFofVqZfr, migration 180). Next reserved: 181 (LABEL-63).
+- Follow-ups:
+  - an invitation-accept flow for party↔account links;
+  - `contact-roles` real-DB e2e #3 failing locally (unconfirmed on base);
+  - `label-org-departments` e2e flake;
+  - LABEL-72 lows (XFF trust, derivative negative cache and `maxDuration`, HEAD spends the limiter).
+- 2026-11-02 — **LABEL-73 Done**: #168 squash `2ccf06d`, migration 187 (not applied; second paste).
+  - What it adds:
+    - one atomic SQL function family (change + audit event in one transaction) for: deliver (G7 + G10, raw `updated_at` fingerprint), import, store list/unlist (LABEL-71 consent re-checked under the lock; LABEL-72 derivatives still cut before the claim), org delete/restore/export and the digest channel;
+    - `approval_decide` checks addressee, live release, seen and the latest row;
+    - `has_org_cap` subtracts `departments_off`;
+    - seat and artist caps enforced under the `org_entitlements` lock, including the 154 connection accept;
+    - routes fall back to the previous path only on a missing function (PGRST202 / 42883 naming `labelos_audit_*`);
+    - the members route's six-argument fallback is kept (it is only reachable without 167).
+  - Gate: CI green on `3c3071d`; preview checked; independent review not blocking. `db:local:check` passed, including the dblink race checks, and the rollback is byte-identical to the previous definitions.
+  - Follow-ups (low):
+    - the approval "seen" key is computed before the lock;
+    - no TS↔SQL parity test for `departments_off`;
+    - a store list answering `not_found` does not drop promoted previews;
+    - `contacts_artist_cap` 23514 becomes a raw 500 for future writers;
+    - the approval tie-break uses id where the plan uses array order.
+- 2026-11-02 — LABEL-62 #169: orchestrator decision on royalties. A signed contract's royalty rate REPLACES the split share for that payee (never split × rate); lines whose shares exceed 100% go to review (`terms_exceed_gross`); the remainder is retained by the label. LABEL-65 #170 is in review.
+- 2026-11-02 — **LABEL-65 Done**: #170 squash `44bb802`, migration 183 (not applied; second paste).
+  - What it adds: release marketing plans (timeline, tasks, budget lines in integer minor units, platform checklist, asset requests to the artist with one recipient), an owner-only "plan required" switch that only counts while the marketing module is present, and plan milestones in the calendar feed.
+  - Gate: CI green on `f46424d`; preview checked; independent review found no High. Fixed before merge:
+    - M1: plan requirement without the marketing module;
+    - L2: one notification recipient;
+    - L3: the artist sees how to deliver an ask;
+    - L4: all plan events internal.
+  - Follow-up: the artist cannot mark an asset as received in-app.
+- 2026-11-02 — **LABEL-62 Done**: #169 squash `8302d8a`, migration 180 (not applied; second paste).
+  - What it adds: distributor CSV import (idempotent by file bytes), ISRC/UPC matching, allocation, recoupment, and a needs-review queue scoped to the member's artists.
+  - Gate: CI green on `31d64ba`; preview checked. The independent review was BLOCKING twice. Fixed before merge:
+    - income class per contract type;
+    - contract-only payees loaded;
+    - the song's artist = the Inbox contact only;
+    - the rate goes only to the receiving role (`RATE_TERMS`);
+    - a receiver with no payee → `no_payee` review, never retained silently;
+    - golden tests fail when their file is missing.
+  - **Royalty rule (orchestrator decision; owner may change):** a signed contract's rate REPLACES the split share for the receiving party; shares over 100 % go to review (`terms_exceed_gross`); the remainder is retained by the label.
+  - CI change: the Type-check step runs with `NODE_OPTIONS=--max-old-space-size=4096`, because tsc on the branch exceeds node's 2 GB default heap. Main needs the same change at final integration.
+- 2026-11-02 — LABEL-66 started (session_019AUhHdgtc1yjaLzBLRhKxP, migration 184). LABEL-63 started (session_019AUhHfmYhmCPwuv3PbWtUU, migration 181). Next reserved: 182 (LABEL-64).
+- Follow-up: `ArInboxView.test.tsx` "Escape abandons the note" timing flake (recurring) → LABEL-77.
+- 2026-11-02 — **LABEL-66 Done**: #172 squash `a0da509`, migration 184 (not applied; second paste).
+  - What it adds: release press kits, press contacts and a public press page by token with an embargo, and PR tasks. No private audio reaches a public route.
+  - Gate: CI green on `7f30782`; preview checked; independent review found nothing blocking.
+  - Follow-ups (low):
+    - a store teaser can reveal what the press embargo hides;
+    - the embargo page shows title and artist;
+    - ids appear in public JSON;
+    - the per-IP photo limit;
+    - the token sits in the page path;
+    - the link, photo and live-share caps are not atomic.
+- 2026-11-02 — LABEL-69 started (session_019AUhHbF14KRc9E5FH2NgNa, no migration). LABEL-68 started (session_019AUhHeNHwgaBP1ijwbN479, PR #176).
+  - Orchestrator decision: LABEL-68's migration moves from 185 to **194**, because it redefines 187's approval-decide and release-deliver functions and must sort after 187. Merged migrations are never edited. 185 is released; the next free number outside the backlog is 195.
+- 2026-11-02 — LABEL-63 CI: `src/lib/store/filters.test.ts:130` and `marketing/route.test.ts:296` failed once with order swaps (possibly unstable sort ties). Under investigation; LABEL-77 is the home if recurring.
+- 2026-11-03 — **LABEL-69 Done**: #175 squash `d3997f3` (no migration).
+  - What it adds: invite a collaborator to a project with a role (beatmaker, producer, rapper, feature, engineer); on accept, a credit is proposed for the invitee's own party, which they confirm themselves. "My sessions" on `/shared` groups their projects by org with what is waiting on them: a credit, a split line, a contract.
+  - Gate: CI green on `ace0e77`; preview checked; independent review NOT BLOCKING.
+  - Follow-ups (low):
+    - the compensating revoke is not audited;
+    - the collaborator intent is not in the invitation audit payload;
+    - a credit withdrawn within 2 minutes can be proposed again;
+    - a duplicate-by-name skip is silent;
+    - a contract ask may show without an issued signing link;
+    - `song_id` is not checked to be a song;
+    - storing the intent atomically needs a column (migration 195+);
+    - no resend-signing-link action;
+    - collaborator statements.
+- 2026-11-03 — **LABEL-63 Done**: #174 squash `9dde850`, migration 181 (not applied; second paste).
+  - What it adds: statements per payee per period (generate / approve / issue / void, PDF and CSV), payments recorded (never moved), payout CSV, and earnings import void. The artist sees only their own issued statements.
+  - Gate: CI green on `c9a0d2b`; preview checked; independent review NOT BLOCKING (totals = allocations − recoupments in SQL, append-only approval, void rules). Fixed before merge: the flaky 181 local check (amount regex vs UUIDs) and period creation probing only 179.
+  - Decisions: no "statement issued" notification for now; an import with no period never reaches a statement; an import into a period with an approved or issued statement is refused until it is voided.
+  - Follow-ups:
+    - the self-approval check is skipped once the generator account is deleted;
+    - no carry-forward of a negative net;
+    - exports show display names, not legal names.
+- 2026-11-03 — LABEL-70 (session_019AUhHdnLXe7mLCoov8wmhq, no migration) and LABEL-64 (session_019AUhHbQckpjX1sMdPkHon5, migration 182) started.
+  - LABEL-68's first review was BLOCKING: a creative gate left on after the artistic department was switched off or unlicensed blocked delivery. Fixed with `creativeGateEffective`; re-review pending.
+- 2026-11-03 — **LABEL-68 Done**: #176 squash `9d55067`, migration 194 (not applied; second paste).
+  - What it adds: a creative workspace reading direction, references, reviews, song stages and releases through the existing scope and D4 rules, and an optional creative approval release gate. The gate is OFF by default and owner-toggled. It is in force only while the artistic department is licensed and on (`creativeGateEffective`).
+  - Gate: CI green on `3d86ea0`; preview checked. The independent review was BLOCKING once (H1, fixed); the re-review was NOT BLOCKING.
+  - Follow-ups:
+    - saved-view filters cannot select the creative gate;
+    - the real-db `label-org-departments` 1440 "Approve statements" switch timeout is pre-existing (→ LABEL-77).
+- 2026-11-06 — LABEL-77 (session_019AUhHdvXtZepahKVJnTZZ9) started; also asked to root-cause the known flaky tests rather than hide them.
+- 2026-11-06 — **LABEL-70 Done**: #178 squash `3ab0215` (no migration).
+  - What it adds: one role-view table (`lib/labelos/role-view.ts`, `pageAllowed`) behind the nav, the page guards and the artist-shaped home tiles; a creative-workspace entry for `creative.read` with the artistic department on and licensed; independent-artist orgs no longer get the legal queue.
+  - Gate: CI green on `cb7b675`; preview checked; independent review (Sonnet) NOT BLOCKING. Fixed before merge: a dead `/ar` link on the creative workspace, six pages moved onto `pageAllowed` (statements skipped the finance licence; music/releases opened for a producer-kind org), nav "My statements" built from the same rule.
+  - Follow-ups: `/o/<slug>/artists` is a client page with no server guard; department staff still land on the label Overview; the org palette has no "My music" jump.
+- 2026-11-06 — **LABEL-64 Done**: #180 squash `9aaff9d`, migration 182 (not applied; second paste).
+  - What it adds: advances ledger (frozen once referenced), finance overview (per-payee position, per-release income vs cost), period close/reopen under the earnings lock; a closed period is immutable (import void, statement issue and void refuse `period_closed`; 182 redefines 181's three functions, defined by no later migration).
+  - Decisions: release cost = `spent` marketing budget lines (LABEL-65) until a general cost table exists; close refused with draft statements or review-waiting lines, payees without a statement only warn.
+  - Gate: CI green on `59c18e4`; preview checked; independent review (Sonnet) NOT BLOCKING. Fixed before merge: statement void/issue in a closed period, scoped dashboard readers no longer see spend/committed/margin, a voided statement no longer freezes an advance.
+  - Follow-ups: general cost table; income of a song on several releases is "ambiguous"; the dashboard filters after reading the whole org (SQL aggregate at scale).
+- 2026-11-06 — LABEL-74 + LABEL-75 started as one PR (session_019AUhHeidKKga8RUEDpPiLK, migration 195). 188 released. Orchestration now runs at most two children, with Sonnet reviews for Medium/High risk only.
+- 2026-11-07 — LABEL-74 + LABEL-75 in one PR (#182, migration 195, not applied).
+  - LABEL-74: the Slack digest uses `channelContent` (owner/admin reach minus `business.read.internal`, `audio.working`, `rights.read`; no Needs-attention list); sharing a saved view warns that its name is shown to every member; `/o/<slug>/artists` (layout) and `/releases/store` 404 through `pageAllowed`; `ensurePersonalOrg` runs only with `LABEL_OS_ENABLED`; the references cap counts only what the member can read (`referencesAtCap`); `releaseItemTitles` drops hidden songs and renumbers (no "Restricted song" line, no gap).
+  - LABEL-75: `org.created` is an audit verb (the prune skips it by verb, so existing rows are kept too); purge cron `maxDuration` 60 with a 45 s budget; `/api/store/releases` list, detail and cover are rate limited per caller; migration 195 = sole-owner `auth.users` delete guard, `split_lines` column grant, `activity_events` TRUNCATE guard, uncorrelated `activity_events_member_read`, `organizations` DELETE only past the 30-day grace.
+  - Side effect of the `organizations` guard: 21 local check files that delete an org now first set `deleted_at` 31 days back, and 137's rollback does the same. 155's plan probe names granted `split_lines` columns.
+  - Doc drift fixed: `contacts.artist_org_id` is `ON DELETE SET NULL` (it is `label_contact_id` that is RESTRICT); AGENTS.md marks `invites` / `team_members` legacy.
+- 2026-11-07 — **LABEL-74 + LABEL-75 Done**: #182 squash `506654b`, migration 195 (not applied; second paste).
+  - What it adds: the Slack digest from the artist-visible, non-restricted view; a warning when sharing a saved view's name; `/artists` and `/releases/store` 404 through `pageAllowed`; `ensurePersonalOrg` behind the flag; the references cap counts only readable references; restricted songs dropped from release tracklists. `org.created` is audit-class (195 redefines 170's console function so its event is audit too); purge cron budget; `/api/store/releases/*` rate limited; sole-owner account deletion refused; `split_lines` column grant; `activity_events` TRUNCATE guard; 147's read policy without per-row `has_org_cap`; an `organizations` row is deleted only 30 days after `deleted_at`.
+  - Gate: CI green on `ce0e52b`; preview checked; Low risk, no independent review. Fixed before merge: the console-created `org.created` event, purge vs the delete guard's clock (a refusal is "kept, retry tomorrow").
+  - Follow-ups: `org.created` rows written before 195 stay non-audit (163 forbids promotion; the prune skips the verb); a new local check that deletes an org must backdate `deleted_at`.
+- 2026-11-07 — **LABEL-67 Done**: #184 squash `bee57da`, no migration.
+  - What it adds: `/o/<slug>/exec` and `GET /api/org/[orgId]/exec[?format=csv]` for `exec.read` (label org, module `executive`): pipeline by stage, releases by month, blocked releases, approvals waiting, income vs cost, top songs, task load by department, audited CSV (`exec.exported`, written before any byte).
+  - Decisions (orchestrator): pipeline counts the songs in the reader's scope, numbers only; money, top songs and task load are whole-org readers only and come back as `withheld` for a scoped reader; label kind only; approvals waiting covers release gates only. Commits 27e50ef and 9f3e913 changed this before merge: counts include every song in the reader's artist scope regardless of audio class (numbers only; titles stay D4-filtered); #184's PR body still describes the superseded `restricted` count.
+  - Follow-ups: song-level legal requests stay in the legal queue; a person with several functions counts under one department; UPC-only earnings lines cannot appear in top songs.
+- 2026-11-07 — **LABEL-76 Done**: #185 squash `ea51d60`, migration 196 (not applied).
+  - What it adds: Overview at 390 px and an aligned 1440 header; org bar with the org name, home link and Sign out; Label OS panels on tokens plus a scoped `de-roche-archive` override layer; no UI-asks-server-refuses 403s; artwork checks (large JPEG headers read further, `no_request` before `seen_required`); the `artwork_min_px` settings field (196 redefines 192's `labelos_validate_org_settings_patch`, 600 to 10000).
+  - Decisions: a transparent PNG (alpha) fails the RGB rule; the archive theme is a scoped override layer, not a rewrite of the white-alpha utilities.
+  - Gate: CI green and the orchestrator's preview check before merge; the PR body's "first slice" wording is stale, it merged complete.
+- 2026-11-07 — **LABEL-77 Done**: #181 squash `5aa1007`, no migration.
+  - What it adds: `e2e:real-db` timeouts (expect 25 s, test 90 s) and marker-based discovery of the real-DB specs (58 files); service-key seeds replaced by the real routes where a UI exists; four named flakes root-caused (A&R note Escape race, `ui/Popover` top-edge clamp `fitPanelTop`, equal `created_at` ordering, check regexes); CI e2e states `LABEL_OS_ENABLED: 'false'`.
+  - Decisions: producer orgs keep the releases page; org cleanup in e2e is header-gated (`x-e2e-org-cleanup: 1`, service role only) because migration 195 refuses early org deletes; all 20 default specs kept; the real-DB suite is verified in chunks because one dev server degrades late.
+  - Follow-ups: no chunked runner; `clickWhenHydrated` uses a React internal key; screenshot churn under `e2e-artifacts/`.
+- 2026-11-07 — LABEL-78 docs (#186): `27-phase-2-report.md`, `28-migration-apply-order.md`, roadmap 4b, review groups G11 to G19, CLAUDE.md and AGENTS.md phase-2 text.
+- 2026-11-07 — **Migrations 130–196 applied to PRODUCTION** (owner, SQL editor, reported via the orchestrator; two pastes, both 0 errors).
+  - Paste 1: main's `supabase/apply/labelos-go-live.sql` (130–135, 136–173, `139_buyer_offer_email_verified`, 189–192, the operator step); its verify table ran.
+  - Paste 2: a `scripts/ops/bundle-migrations.sh` bundle from `claude/happy-bardeen-rnosf3`: 174, 175, 176, 178, 186, 179, 180, 181, 182, 183, 184, 187, 193, 194, 195, 196. No verify table exists for that range; "0 errors" is the evidence.
+  - Recorded in `supabase/MIGRATIONS.md` (rows 130–196 applied; row 159 added, it was missing), `CLAUDE.md`, doc 27 and doc 28 §0. `pending.sql` untouched. Follow-up: a post-hoc verify table for 174–196.
+  - Also in #186: LABEL-67's pipeline counts changed before merge (every song in the reader's artist scope, numbers only); #184's PR body is stale.
+- 2026-11-07 — Migrations 198–200 (review fixes G15, G16, G14; branch `fix/migrations-198-200`, NOT applied).
+  - 198: a voided earnings import's file can be imported again (partial unique index `WHERE status <> 'void'`; `labelos_earnings_import` looks only at live imports). The imports route imports it fresh; without 198 the unique violation is mapped to 409 `voided_file` naming 198.
+  - 199: press share create / revoke are audit class through `labelos_audit_press_share_create` / `_revoke` (change + event in one transaction, hash only); verbs added to `AUDIT_VERBS`; routes use `auditRpc` with the old path as fallback while 199 is unapplied (undone if the event cannot be written).
+  - 200: `parties_confirmation_reset` lists `email`, so SQL and TS `clearsConfirmation` agree.
+  - 197 left to G12b. `supabase/apply/pending.sql` untouched.
+- 2026-11-08 — Migration 201 (review G17, branch `fix/migration-201-consent-audit`, NOT applied).
+  - What it adds: `labelos_audit_consent_decide` and `labelos_audit_listing_veto`, so an artist's answer on store listing and the store owner's veto commit WITH their audit events (`listing.consent_decided`, `listing.vetoed`, `listing.veto_lifted`, and `release.store_unlisted` for a no on a listed release) in one transaction. Before, each was change-then-`recordEvent` with a put-back.
+  - Routes: the consent PUT and the connected-releases veto PUT call `auditRpc('consentDecide' | 'listingVeto')` and use the old path when `isMissingAuditRpc` (201 unapplied). Deleting promoted public previews (storage) stays in the route, after the commit. `store-consent.ts` rules unchanged (silence is not a no; one no withdraws; re-listing needs that artist's yes, still enforced by 187's `labelos_audit_release_store`).
+  - Decision: the artist-org copy of the veto event is now written inside the same function (it was best effort); a lost race on a `no` is followed by an enforce call (`p_from` NULL) so a standing no always ends with the release off the store. 146's check excludes the two new functions from its count.
+
+- 2026-11-09 — Library: Tags facet (status/mood/instruments/own tags, by name; `tag=` in the URL), Select opens All tracks, batch bar **New playlist** / **New project** / add to existing (`AddToCollectionModal`), and **Upload options** (type, state, tags, destination) applied on upload success. No migration; no API change. Tests: tag-filter, collect-selection, upload/preset, FilterBar jsdom.
+- 2026-11-11 — Share pages: one store-style track list in all four variants (`ShareTrackList`: row with chips, lazily-mounted waveform, per-row Download; search / filters / sort from 8 tracks, pure in `lib/share/track-list.ts`). `ShareActions` no longer lists every track under "Downloads". Share APIs now return `tags` + `created_at` (no migration). Legacy `/share/[token]` gets per-row download too. Waveform visual untouched (`MiniWaveform` gained optional controlled props; `ShareRowWaveform` is the one swap point).
+- 2026-11-11 — **Migrations 197–201 applied to PRODUCTION** (owner, SQL editor; the `3-label-os-migrations-197-200.sql` bundle then `4-label-os-migration-201.sql`, both 0 errors). Ledger rows in `supabase/MIGRATIONS.md`, CLAUDE.md and doc 28 updated. Next free number 202.
+
+- 2026-11-12 — Share pages (final design, #208): `SharePageFrame` + `ShareTrackList` built from the Library's `TrackCard` / `RowWaveform` / `LibraryToolbar` / `FilterBar`; one engine with `ShareTransport` (engine-truth `playing`); `PlayerPill` extracted from `PlayerBar` (kept compatible with #207's Now Playing, `BandScrubber`, `AudioVisualizer`); `GET /api/share/[token]/download-all`; mobile Filters `Drawer`. `Dropdown` / `Popover` now stack at z-260 so a menu opened inside a drawer is not under its scrim. Supersedes the 2026-11-11 `ShareTrackRow` / `ShareRowWaveform` design. Tests: `ShareTrackList.test.tsx`, `ShareSync.test.tsx`, download-all route tests, `e2e/share-options|share-track-list|share-sync`.
+- 2026-11-23 — SHARE-09 send preview = outgoing email (no migration). One pure `beatSendEmailInput` (`lib/email/beat-send-input.ts`) feeds the SendBeatModal preview, `/api/email` and the project invite route; the preview differs only in the link (real `/share/…` or `/projects/share/…` shape, placeholder token). The invite route now sends through `buildBeatSendEmail` (its own HTML had a white-on-white button, no greeting, server-locale expiry, no track count). Template gained one optional `accessNote` (commenter / editor); the meta line carries the count and playback ("Full tracks" / "75-second previews"). Producer name = `creator_profiles.display_name`; `GET /api/email` returns the real From + name so the preview header is not a placeholder. A nudge (ids only) reads the pack back owner-filtered (`lib/email/beat-send-context.ts`). Out of scope, left as is: cron `nudge-stale` has its own HTML/subject. Tests: `beat-send-input`, `/api/email` and invite parity (sent HTML equals the preview's except the URL).
+- 2026-11-23 — SHARE-05 Edit existing links (branch `claude/share-05-edit-links`, no migration). Both share tables now accept `expires_days` (0 = never), `password` (string sets a bcrypt hash, null clears), `recipient_kind` and `sales_enabled` on PATCH; a token share (`share_links`) also takes `track_ids` (whole new ordered list, deduplicated, never empty = 400, every id through `grantableTrackIds` = 403 otherwise). Project/playlist/track shares keep their target — the form says to edit the collection. **Selling is for client links only** (`resolveSalesRule`, `lib/links/share-link.ts`, the one rule for both routes): leaving `client` clears `sales_enabled` and the response carries the cleared value; `sales_enabled: true` on a non-client link is 400. The two project-share PATCH routes (`/api/shares/[shareId]`, which `/links` calls, and `/api/projects/[id]/shares/[shareId]`) both call `handleProjectSharePatch` (`lib/share/project-share-patch.ts`) so they cannot drift; both PATCH responses answer `password_protected`, never the hash. `/api/links` lists `sales_enabled` (and `recipient_kind` from SHARE-03). The popup's settings moved to `components/links/LinkSettingsForm` (recipient, selling, expiry + password with show/hide and one Save, track list with move / remove / add); recipient, selling and tracks apply at once and roll back with a toast on failure. The token never changes on edit; password and expiry apply on the next request (the share gate re-checks).
+- 2026-11-23 — SHARE-06 Track sends, opens and downloads (branch `claude/share-06-link-events`, migration **203 NOT applied**). `share_events` (append-only: owner-only read, service-role INSERT, trigger refuses UPDATE/DELETE except the owner-account cascade) records open / play / download / download_all by share ROW id + the same salted `hashClientIp` as `store_events`. `lib/links/link-activity.ts` (pure: sends, opens = the existing `plays` counter, distinct people, plays, downloads, last activity, a `since` date when the link is older than its first event by over an hour) and `lib/links/share-events.ts` (best-effort recorder, 30-min open dedupe, nothing for the signed-in owner). `GET /api/links/activity` (owner-only, chunked, token→id resolved server-side, `{ schemaReady: false }` before 203). `LinkActivity` strip in the /links popup. Recording calls in the share routes are added after the zip-hardening PR merges; until then nothing writes to `share_events`.
+
+- 2026-11-23 — `/links` filtering (SHARE-03). Facets (status: active / expired / revoked / never opened; kind: track / project / playlist; recipient: client / producer / rapper / friend; options: password / downloads on / downloads off) and `sortShareLinks` (newest default, oldest, most opened, expiring soon, title A–Z) are pure, in `lib/links/share-link.ts`; any-within-group, all-across-groups. View in the URL (`?status=&kind=&to=&opt=&sort=&q=`) via `lib/links/link-filters-url.ts`, unknown values dropped. `components/links/LinkFilterBar` is the toolbar (N of M, Clear all; phones use the bottom `Drawer`). `/api/links` now passes `recipient_kind` through (null when absent), nothing else changed there. Default order is Newest (was most opened) and the "Top" badge marks the most-opened link overall. Out of scope: searching by contact name (needs a query). No migration. Tests: share-link, link-filters-url, LinkFilterBar jsdom, `/api/links` route, `e2e/links-filtering.spec.ts` (stubbed API).
+
+- 2026-11-23 — Waveform model file (`.wave.bin`): the store scrubber's 3-band model is built once on the server and read first by the client; the drawing is untouched. No migration.
+  - Format (`lib/visuals/waveform-file.ts`): 16-byte header (`U2CW`, v1, columns/s u16, count u32, the mix peak as float32 in the header's reserved bytes) + `all/low/mid/high` Uint8 (441 columns/s, `buildWaveformModel` unchanged) + a readout block of 512 slices: `db` Int8 (dBFS, -128 = silence) and `hz` Uint16 (0 = no pitch), both from `readoutFromMono` in `lib/audio/peaks.ts`, the same call the `.bands.json` sidecar now makes.
+  - Where: `<previewUrl>.wave.bin` in the PUBLIC bucket (local: `public/uploads`), keyed off the 75 s preview clip's own URL; built from that clip (ffmpeg → mono float32, 44.1 kHz: `decodeToMonoFloat32`). Org tracks never get one. Written by `ensureWaveformModelFile` right after the preview in `lib/upload/processing.ts` (best effort, never fails the job) and by `scripts/ops/backfill-waveform-models.mjs` (dry run; `--apply`, `--limit N`; store-listed first; skips existing).
+  - Client: `useSpectralPeaks(…, modelFileUrl)` tries the file first (cache source `model-file`, full resolution), 404 / bad magic / short file fall back to the decode. The URL is the preview's own when its host is readable (CDN, local), else the same-origin `GET /api/store/wave/[id]` (same access rule as `/api/store/preview/[id]`). `BandScrubber` reports `data-wave-source="model-file"`. `connect-src` already allows `https:`: no CSP change.
+  - Readout note: on the file path the dB readout is the slice RMS (the sidecar's), where the browser decode derived it from peaks; pitch is computed at 44.1 kHz instead of 22.05 kHz.
+
+
+- 2026-11-23 — **SHARE-04 Unique link generation** (branch `claude/share-04-unique-tokens`, migration 202 NOT applied).
+  - Bug: `resolveShareToken` reads one URL token across `share_links`, `project_shares` and `artist_portals`, but UNIQUE was per table, so one token could sit in two tables and resolve the wrong share; a same-table clash was a raw 500.
+  - Code: `lib/share/token-mint.ts` (`withFreshToken`, `updateWithFreshToken`, `insertWithFreshToken`) retries up to 3 times on a 23505 whose constraint is exactly one of `share_links_token_key`, `project_shares_token_key`, `artist_portals_token_key`, `share_token_cross_table_unique` (never a substring guess; a 23505 on another constraint such as `artist_portals_contact_key` passes through), then throws "Could not create a link, try again". Used by `/api/share`, the project / track / playlist share POSTs (around `writeWithPlayback`, so the migration-121 fallback still works), `ensurePortal`, and the portal `reissue` UPDATE. URLs are built from the token that was inserted. Portal tokens stay 24 chars; share tokens stay nanoid(12).
+  - Migration 202: `share_token_cross_table_guard` trigger on the three tables (insert or update of token), advisory lock per token; raises 23505 with that constraint name. Pre-apply audit: `supabase/apply/editor/202_find_cross_table_token_dupes.sql`. Check: `supabase/local/checks/202_share_token_cross_table_unique.sql` (every table pair, both directions, insert and update).
+
+## 2026-11-23 — Share zip hardening
+
+- `/api/share/[token]/download-all`: 1.5 GiB cap (`SHARE_ZIP_MAX_BYTES`). Sizes come from `sourceSizeBytes` (R2 HeadObject / local stat, unknown = 0); over the cap is 413 before any stream opens. `zipStream` takes `maxBytes` (entries with a known `size` that cannot fit, or arriving after the cap, are skipped and reported through `onSkip`; `exempt` entries such as the README always go in). The track cap stays 200.
+- Share/checkout/download route logs carry `tokenRef` (first 8 hex of sha256, `lib/share/token-ref.ts`) instead of the raw token; a source scan fails any `log.*` call under `api/share` or `api/projects/share` with `token` as a key.
+- `lib/postgrest-or-update.test.ts` fails any `.or(` in the same chain as `.update(` / `.delete(` (PostgREST rejects `or=` on PATCH/DELETE, #73). No existing violations.
+- `ActionMenu` panel `z-[200]` -> `z-[260]`, like Dropdown / Popover.
+
+- 2026-11-24 — LICENSE-01 Remove the license-contract description gap (layout only; no copy, data, API or migration change). The `/store-editor` → License Contract textarea was `rows={20}` + `resize-none`, so an empty (default) template left a 375px blank box under a one-line description at every width. It now sizes to its content (min 160px, max 480px, scrolls past the max, still editable) from the pure `autosizeHeight` (`lib/ui/textarea-autosize.ts`), re-measured on value change (typing, "Use default", a placeholder chip) and when leaving Preview. The tier builder (`LicenseBuilder`), `LicenseSelector`, `TrackLicensePanel` and the `/store/[id]` license cards were checked at 1440 and 390 and have no gap. Tests: `textarea-autosize.test.ts` (clamp maths + a source pin: no fixed `rows` on the contract textarea).
+
+
+- 2026-11-24 — DASH-03 Calendar busy days (branch `claude/dash-03-calendar-busy-days`, no migration, no API change). Month cells have a FIXED height (`rowHeight(lanes)` in `components/calendar/MonthGrid`): before, a 15-event day stretched its row, then every row, then the card, and at 390 px pills collapsed to "E…". Layout is pure in `lib/calendar/layout.ts` (Vitest): per week, one stable lane per event (start, longer first, id), cap 3 lanes desktop / 1 phone (`laneCap`); a day with events it cannot show gives its last row to a "+K more" pill and hides lanes from there down on that day only (a hidden event counts once per day it covers; a bar is cut into pieces where a day needs the pill). Multi-day events now render as bars from `end_date` (the page ignored it before). The pill opens `ui/Popover` (desktop, `initialFocus`, Escape) or the bottom `Drawer` (phone) listing every event of the day; an event pill opens the same list with that event focused (no event edit/detail screen exists). Phone: a day with one event shows its pill, a busier day shows only "+K". `CalendarView.tsx` is unused dead code, left untouched.
+  - Phone follow-up: on a phone each day with events shows ONE total-count chip (dot in the first event's colour, "N events on <date>, open list"); multi-day bars stay; the chip is the day's total, not "+N more".
+- 2026-11-24 — **SHARE-08 Detect duplicate sends** (branch `claude/share-08-duplicate-sends`, no migration). Before a send, the producer is told which recipients already have any of the tracks. Rule (pure, `lib/crm/duplicate-sends.ts`): same contact (a typed email resolves to the owner's contact by `normalizeEmail`), an earlier `beat_sends` row inside 90 days whose `track_ids` overlap; a project being sent counts as its CURRENT tracks, and an earlier row whose `share_token` is a project share is widened with that project's current tracks (both directions tested). Outcome of the latest overlapping send: email `opened_at` / `link_clicked_at`, plus opens / plays / downloads from `share_events` when mig 203 exists (`isMissingSchema` degrades to the email stamps; silence is never reported as "not opened"). Read path `POST /api/beat_sends/duplicates` (owner-only, Zod `BeatSendsDuplicatesBodySchema`, ≤ 200 recipients, chunked and paged reads, owner filter on tracks / contacts / projects / share rows, beat_sends read through the owner's contacts). UI `components/crm/DuplicateSendNotice` (+ `useDuplicateSends`) mounted in `SendBeatModal`, which the campaign page also uses: warning only, Send stays the default; **Remove these tracks** (tracks mode; a recipient left with none is skipped) and, for bulk, **Skip recipients who have them**; Undo per row. `planRecipientSend` ignores a choice once the check stops reporting that recipient, so a stale skip cannot drop someone. A trimmed recipient's share and email carry only their tracks. Tests: duplicate-sends, route, DuplicateSendNotice jsdom, `e2e/send-beat-duplicates.spec.ts` (stubbed APIs; `SHARE08_SHOTS` / `SHARE08_W` write review screenshots).
+
+- 2026-11-24 — **DASH-01 Expand Activity** (branch `claude/dash-01-activity`, no migration, no schema change). Producer-side only; Label OS `activity_events` and `/api/org/**` untouched.
+  - Taxonomy (pure, `lib/dashboard/activity-taxonomy.ts`): four groups — Music (upload, version, rating), Sales (sale, refund, dispute, offer, delivery issue), Artists (artist reaction / message / request / request closed / portal upload, comment), Sharing (send, opened). One module owns kind → group, icon, tone, wording and link, and the row builders; the route, the slide-over panel and the calendar day panel all use it (the calendar's duplicate icon/colour/href maps are gone).
+  - Sources added: `notifications` (only purchase / refund / dispute / buyer_offer / fulfillment_alert, `user_id = me` AND `org_id IS NULL`, falling back when the column is missing), `contact_activity` (`user_id = me`; only artist-written decision_changed, artist_message, artist_request, artist_request_resolved, file_uploaded), `beat_sends.opened_at`. Excluded on purpose: plays, portal opens, downloads, notes, stage changes, "artist notified", and the notification kinds that duplicate `project_comments` / `contact_activity` rows. Missing optional tables read as empty, never 500.
+  - Rows name the track / project / person (resolved from the owner's own rows) and link to the real subject (`/contacts/<id>?tab=…`, `/sales`, `/library/<id>`); text is built field by field: no email, token or URL, comments trimmed to 80 chars, message/request bodies never included. "Sent 1 track · status sent" is now "Sent “X” +2 to Nova".
+  - Scoping fix: versions, comments and sends were read for every user and filtered in memory; they are now scoped in the query by the owner's own ids (chunked `in`, 100 per request). The `user_id.is.null` arm for legacy ownerless producer tracks / projects is unchanged (test-protected; out of scope).
+  - UI: panel chips are groups (hidden at 0 rows, counts, `aria-pressed`), rows grouped under Today / Yesterday / dated headers. Item shape keeps every old field and adds `group`, `tone`, `href`.
+  - Tests: `activity-taxonomy.test.ts`, `api/activity/route.test.ts` (other owners never selected, new streams, degradation), `ActivityPanel.test.tsx`, `e2e/activity-groups.spec.ts`.
+- 2026-11-24 — **PROFILE-04 Reusable customization protocol** (branch `claude/profile-04-customization-schema`, no migration). `lib/store/customization.ts` is the versioned (v1) document + the one resolver: `parseCustomization({ profile, layout })` (null / older / malformed → today's behaviour) and `resolveCustomization` (appearance, section theme, root style). `lib/store/appearance.ts` keeps its exports as re-exports; `typography.ts` unchanged. The theme type, stock values and a lenient Zod schema live in `lib/store-editor/theme-schema.ts` (`normalizeLayout` reads through it); `/api/profile`'s `store_layout.theme` is sanitized on write by `sanitizeStoreTheme`: present keys with an invalid value (not a colour, out of range, unknown enum) are coerced to the stock value, absent keys stay absent, unknown keys are kept, never a 400. `/store` now resolves through the one resolver. The rule "a theme colour wins only when it differs from the stock theme" is unchanged. Known follow-up (deferred): the track, project, playlist and share-card pages still read `accent_color` only, so a Design accent does not reach them.
+
+- 2026-11-24 — **DASH-02 Improve Home workspace** (branch `claude/dash-02-home`, no migration, no API change). Home = `/library` Browse. (1) `HomeNeedsYou` (components/dashboard) replaces the collapsed `ActionDigestPanel`: rows are visible links; pure `buildHomeAttention` (lib/dashboard/home-attention.ts) decides loading skeleton / items / all clear / could-not-load — "all clear" only when every source loaded cleanly, a failed source is never clear. `SellReadinessPanel` renders inside the same block; digest wording is "2 sales · 1 offer · 1 lead". (2) `PickUpStrip` + pure `pickUpWhereLeftOff` (lib/dashboard/continue.ts): last two played tracks, then most recently updated projects/playlists (archived skipped), from data Home already fetches, on desktop AND phone; the Playlists/Projects rows stay unless the strip shows every one, and the strip links "All projects / All playlists". (3) Hub tiles moved below those blocks. (4) Genre rows are the producer's top three genres (`topGenreRows` / `resolveHomeRows`, same `genre_<slug>` ids); `selectRowTracks` dedupes ONLY across discovery rows (genres, store, top rated) and never thins a row below min(4, its pool); status rows and Recently played are untouched. (5) `EmptyHome`: first-upload prompt for an empty library. Activity panel (DASH-01) untouched.
+- 2026-11-25 — **AUDIO-01 One asset model** (branch `claude/audio-01-asset-model`, no migration; 206 stays free). `lib/assets/` is a pure READ model over what already exists — a track's master / WAV / stems and a project's files — adding no storage, table or route. `Asset` carries kind, owner, storage class (`public|private|local`, from the reference's scheme), size, mime, `playable`, a same-origin owner-gated `openUrl` (`/api/audio?src=…` or the project-asset download route) and an `offline` state (`none|saved|stale|unsupported`). `contentKey` is a short one-way hash of the reference (`assetContentKey`); no output ever contains `r2://`, `local://` or a signed URL (`no-private-refs.test.ts` scans output and sources). Project files are built from `ProjectAssetView`, which has no `url`.
+  - Offline: same IndexedDB (`antigravity-offline`, no version bump); `OfflineMeta` gains optional `contentKey` / `kind`. A master keeps the bare track id as its key (every old caller unchanged); stems and project files key by asset id (`offlineCacheId`). **Stale needs both keys**; rows saved before this read as current. Eviction already budgets over every row of the store, so the new ids are counted. `useOfflineTrack(id, contentKey)` records the key and reports `isStale`.
+  - Wiring: `/offline` tags each row (Track / Stem / Project file); project Files show a Save offline control on audio files (`ProjectFileOffline`, org files untouched); the track drawer has a read-only Files list (`TrackFilesSection`); the Studio's `<audio>` is `OfflineFirstAudio` — resolver only, engine untouched: online src first, swaps to a CURRENT saved copy, ignores a stale one, and falls back to online if the saved blob errors (never silence). One wording source: `lib/assets/availability.ts`.
+  - Fixed on the way: `TrackCard`'s Save offline prefixed the page origin onto an `r2://` master (a source nothing could fetch); `OfflineToggle` always passed the raw reference. TrackCard now does too.
+  - Left for AUDIO-02 / 03: FLP / project-file metadata and storage rules; opening stored assets in the Studio (no "Open in Studio" link exists); offline for non-audio files. The offline page does not flag stale rows (it has no current file to compare to); stale shows where the file is known (project Files, OfflineToggle, drawer).
+- 2026-11-24 — **LICENSE-04 Generate contract from exact license terms** (branch `claude/license-04-exact-contract`, no migration).
+  - Gap: the contract could state terms that differ from the purchased tier. Tier rows were coerced, not validated (a NaN / negative / zero limit read as "Unlimited", unknown file types passed through); the empty-template default hardcoded 5,000 streams and "WAV stems on exclusive"; a failed tier read fell back to legacy terms with only a log line; limits and rights were never stored with the sale, so a replay re-read the live (possibly edited) tier.
+  - Code: `lib/contracts/license-terms-snapshot.ts` (Zod `TierTermsSchema`, strict, file types = the License Builder's MP3/WAV/FLAC/STEMS/MIDI/PROJECT + AIFF), `lib/contracts/license-contract.ts` (`resolveContractTiers`, `buildLicenseContract`, `scheduleOfTerms`, pure `verifyContractTerms`, `previewContract`). The webhook and the editor preview both call `buildLicenseContract`, so a preview is what a buyer gets.
+  - Every contract now ends with a generated **Schedule of Terms** built only from the validated tiers, stating that it governs over any other wording. A blank template uses `TIER_AWARE_TEMPLATE_MD` (`DEFAULT_TEMPLATE_MD` is still exported, unchanged, no longer the fallback). `previewTemplate` moved from `license-template.ts` to `license-contract.ts`.
+  - Snapshot: each `line_items` entry gets optional `terms` (validated TierTerms) + `terms_v`, written at purchase; replays use them and do not re-read `licenses`. Older rows, or a line whose tier could not be validated, carry none and resolve live (or, flagged, from the line's recorded terms: `source: 'fallback'`, never "Unlimited"). The template source/sha and contract sha are logged (`contract terms snapshot`).
+  - Alerts: fallback tiers and producer wording that contradicts the tier (stream/copy counts, delivered file types, stems, exclusivity) raise one deduped `fulfillment_alert` per purchase (`lib/store/contract-alert.ts`) and an editor warning. Warn-only: the purchase, delivery email and PDF are never blocked. The verifier is wording-based and conservative.
+  - PDF: `### ` headings render (the schedule's per-tier titles).
+
+- 2026-11-24 — **LICENSE-03 License-option analysis** (branch `claude/license-03-analysis`, no migration, no route, no AI). `lib/license/analysis.ts` is a pure, deterministic check of tier terms: `analyzeLicenseTiers({ tiers, template })` → findings (code, risk/warn/info, field, message, suggestion), per-tier + set-level lists, a summary and one comparison line per tier. Null rights mean "not specified" and never fire a rule about a right being absent; an empty template is the default contract and gets no credit-wording finding; exclusives are never compared with leases; price thresholds are the exported `CHEAP_LEASE_MAX_USD` / `CHEAP_SYNC_MAX_USD`. Wording is "usually"/"check" and the panel says "Automatic check — not legal advice." `components/store/LicenseAnalysisPanel` is a collapsed block under each expanded tier in `LicenseBuilder`, reading unsaved drafts; the store-editor page passes the saved template. No AI layer by decision (inputs are ~12 closed fields; the repo has only image generation); an optional reword layer is a follow-up. `e2e/license-analysis.spec.ts` covers open / finding / live update.
+
+- 2026-11-25 — **LICENSE-05 Pre-generate a reviewable license contract** (branch `claude/license-05-reviewable-contract`, no migration).
+  - Gap: LICENSE-04 built the contract at purchase only, so a producer could not see or download what a tier's contract says before a sale (the template preview was client-only, away from the tier, and hid the Schedule below its scroll), and nothing stopped a pasted generated contract from adding a second, contradicting Schedule of Terms.
+  - Code: `GET|POST /api/licenses/[id]/contract-draft` (`lib/contracts/license-draft.ts`: `parseTierRef`, `buildTierDraft`; same `buildLicenseContract` as the webhook, sample buyer/price, dated today). GET is the saved wording (`?format=pdf` = attachment marked DRAFT); POST drafts unsaved wording and writes nothing. Owner-gated with `requireUser` + `licenses.user_id`: another producer's tier is 404; uuid or `lease`/`exclusive` only; 30 requests a minute per user. UI: `LicenseContractDraft` under the LICENSE-03 check in each tier card (conflicts above the text, `max-h-72` own scroll, PDF + "Edit wording"), and a read-only "Schedule of Terms" block under the wording editor.
+  - Guarantee that an edit cannot contradict the Schedule: the schedule is only appended by the build; `stripScheduleSection` removes any "Schedule of Terms" section from the FILLED body (so clause tricks and placeholders cannot leave one); `scheduleStart` finds the generated one as the LAST exact heading line (prose mentioning the heading used to be taken for it by `indexOf`); purchase values and tier names are single lines (a buyer name with a newline and a heading used to be able to start a section in the PDF). Table-tested: 11 hostile wordings x 3 tiers, text after the last heading equals `scheduleOfTerms` byte for byte.
+  - Save guard: `/api/profile` answers 400 `{ field: 'license_template_md' }` naming the heading when a CHANGED template carries it; a stored template that already has it and comes back UNCHANGED is dropped from the write so the Store Editor's whole-form save still saves the bio and prices (the build strips it at every sale); an unreadable stored profile fails closed. The editor shows the exact line to delete and the page omits only the template from its save.
+  - Decisions: no storage and no "reviewed" stamp (the saved wording is the reviewed draft); the draft is the SAVED tier, an unsaved tier edit says so. Follow-up: a "reviewed on date X" record would be migration 206 (not added).
+
+
+- 2026-11-25 — **AUDIO-02 DAW project files** (branch `claude/audio-02-project-files`, no migration; 206 stays free). A producer's own project can now hold an FL Studio / Ableton / Reaper / Pro Tools / Cubase file (before, `.flp` was 415 — only org projects accepted it). Pure rules in `lib/projects/daw.ts` (extension → app, zip first-entry bundle detection, signature sniff for flp / als / rpp) and `daw-meta.ts` (app, version, BPM from a bounded head; gzip-bomb-safe Ableton read). Upload: signature mismatch is 415 and nothing is stored; on the presigned path the stored object's head is read and a refused one is deleted; a DAW file (or a zipped session) is always `in_portal = false` on upload. `GET …/assets/[assetId]/meta` returns only `{ app, appVersion, bpm }`, owner-gated, no-store. `kind` stays `other` (DB CHECK); the identity is derived. `lib/assets`: new kind `project` (+ `daw`), not playable, offline `unsupported`. UI: the Files row shows the kind ("FL Studio project"), a layers icon and a lazy "v21.2 · 140 BPM" line; the details line wraps instead of truncating. Tests: `daw.test.ts`, `daw-meta.test.ts` (incl. a 200 MB gzip bomb cut at the cap), `api/projects/[id]/assets/daw.test.ts` (upload, register + delete of a refused object, meta shape / 404s), asset-model cases, `ProjectFileDawDetails.test.tsx`, `e2e/project-daw-files.spec.ts`.
+  - Limits: parsers verified on synthetic fixtures only; 200 MB cap unchanged (bundle a big session as a zip); org `SESSION_EXT` duplicates the table (follow-up); Studio use of stored assets is AUDIO-03.
+- 2026-11-25 — **AUDIO-03 Open stored assets in the Studio** (branch `claude/audio-03-studio-assets`, no migration, no new route; 206 stays free). Before, the Studio only opened Library tracks (`?track=`): a project's audio file, a track's WAV or one stem could not be opened, and nothing saved offline could be opened from `/offline` or with the API unreachable. Now `/studio?asset=<id>` opens an AUDIO-01 asset (`lib/assets/studio.ts`: strict `parseAssetId`, `studioPlayable`, `studioSourceOf`, `studioHref`, `shouldDecodeWaveform`; `studio-resolve.ts`: owner-gated reads, saved-copy fallback). The Studio change is a source-resolution layer, not an engine change: the asset becomes a pseudo-track for the existing playback path, `OfflineFirstAudio` still prefers a current saved copy and falls back online, track-only panels (arrangement, lyrics) are hidden, picking a track replaces it, files over 64 MB skip the waveform decode. Entry points: project Files ⋯ "Open in Studio" (audio only, producer projects only), drawer Files list "Open in Studio" (WAV, stems), `/offline` "Open in Studio" (inside the title cell so the 390 px grid keeps its columns). Tests: `studio.test.ts` / `studio-resolve.test.ts` (id table incl. uppercase / traversal / trailing newline, resolver paths, no stored reference in output), `e2e/studio-assets.spec.ts` (6).
+  - Limits: the opened file's `src` is `/api/audio?src=<encoded ref>` for a track WAV or stem (the dashboard's existing owner-gated pattern; a new id-based route would avoid even the encoded ref); the offline-only path is exercised with the API blocked, not a real network cut; an offline-only source has no waveform (no URL to decode); local dev has no Range on project downloads (no change made).
+
+- 2026-11-28 — **U2C Studio × Beatstore, phase 1: store backend** (branch `claude/epic-noether-3wlpic`, migration 206 NOT applied). Brief: `docs/prompts/u2c-studio-integration.md`; Studio repo `philipmadupro-ship-it/BEATMAKING-VISUALS` (its `docs/STORE-INTEGRATION.md` is the plan this implements; its suggested `using (true)` read policy was NOT adopted, the MP4 holds the full audio).
+  - Schema: `206_track_visualizers` (owner-only RLS, same-owner trigger, no org recordings), check + rollback, ledger row. 205 is the stem pipeline; 207 is reserved for personal access tokens (phase 2).
+  - Code: `lib/visualizers/{rules,storage,view}.ts` (pure key minting under `project-assets/visualizers/<track>/<nonce>.mp4`, `ftyp` signature, size/length limits, field-by-field view that never carries `video_url`), contracts `VisualizerPresignBodySchema` / `VisualizerRegisterBodySchema` (strict; a client names an `upload_id` nonce, never a key or URL). Routes: `POST …/visualizer/presign`, `PUT …/visualizer/upload/[uploadId]` (local dev only, 404 with R2), `GET|POST …/visualizer`, `DELETE …/visualizer/[vizId]`, `GET …/visualizer/[vizId]/video` (owner stream, Range). Register verifies the object exists, is an MP4 and within limits, deletes it otherwise, and registers one object once.
+  - Tests: rules/view unit tests, a real-route register test (7 cases), `db:local:check` green incl. the 206 check and rollback.
+  - Not done: browser-less auth (plugin / Python need a token, phase 2), Studio-side `?track=` boot mode and **Upload to store** (needs push access to the Studio repo), dashboard page + "Make video", storefront player. The DAW plugin source is in neither repo.
+
+- 2026-11-28 — **U2C Studio × Beatstore, phase 2: tokens + dashboard page** (same branch; 207 NOT applied). Non-browser clients act as the producer through personal access tokens: `207_api_tokens` (hash only, scopes, expiry, soft revoke, no API-role privileges), `lib/auth/api-token.ts` (pure), `lib/visualizers/auth.ts#requireTrackAccess` (cookie OR bearer; a malformed `u2c_` bearer is a 401, never a cookie fallback; re-checks producer, own non-org track, scope, expiry, revocation; 120 req/min per token). All five visualizer routes use it; nothing else accepts a token. Management is cookie-only: `GET|POST /api/settings/tokens`, `DELETE …/[id]`, max 10 active, secret returned once with `no-store`. UI: Settings → Access tokens card; `/visualizer/[trackId]` (list + Range player + upload with length/aspect read from the file + delete; Studio link appears only if `/u2c-studio/index.html` exists); Library row ⋯ → "Make video". Reference clients: `scripts/ops/push-visualizer.py`, `lib/visualizers/client-upload.ts`; contract in `docs/visualizer-api.md`.
+
+- 2026-11-28 — **U2C Studio × Beatstore, phase 4 (part): storefront player** (same branch, no new migration; uses 206's `is_public`). Producer switch: `PATCH /api/tracks/[id]/visualizer/[vizId] { is_public }` (cookie or token) + an "On store" checkbox on each video in `/visualizer/[trackId]`. Public side: `GET /api/store/visualizer/[trackId]` (list) and `…/[vizId]/video` (Range stream), both rate-limited and re-checking per request: switched on, row owned by the track's owner, track `store_listed`, not an org row, owner still the producer (`lib/visualizers/public.ts` pure, `public-store.ts` loader); empty list / 404 otherwise, never a storage reference; cache 60 s so unpublishing/delisting bites within a minute. `components/store/StoreVisualizer` on `/store/[id]` (renders nothing without a video; Reel/Wide switch; muted loop; no autoplay under reduced motion). CSP already allows same-origin `media-src`. Tests: pure rules (4), public routes (12). Screenshots of the work: `docs/progress/`.
+
+- 2026-11-28 — **U2C Studio × Beatstore, phase 5: cloud rendering** (same branch; 208 NOT applied; 207 amended before being applied to add the `visualizer:render` scope). The native renderer cannot run on Vercel, so the store holds a queue and a separate worker renders. Schema: `208_visualizer_render_jobs` + atomic `visualizer_claim_render_job` (oldest job of ONE producer, SKIP LOCKED, stale heartbeat re-handed, 3 attempts then failed), checked on a throwaway Postgres incl. claim order, owner scoping, stale/exhausted, canceled, role privileges. Auth: `lib/visualizers/auth.ts` now has `authenticateToken(header, scope)` shared by `requireTrackAccess` (write) and `requireRenderWorker` (render, no cookie path). Producer routes `POST|GET /api/tracks/[id]/visualizer/render`, `DELETE …/render/[jobId]`; worker routes `/api/render/{claim,jobs/[id]/{audio,heartbeat,complete,fail}}`, each scoped to the token owner's RUNNING job (the audio route is the only place a worker reads a private master; org rows refused). A worker uploads through the existing presign/register with source `server-render`; complete ties the video to the job only if it is that job's track and owner. Worker: `scripts/render-worker/worker.ts` (erasable TS, Node 22 `--experimental-strip-types`, reuses `client-upload.ts`; heartbeats, cancel-aware, reports a fixed safe reason, cleans its temp dir), Dockerfile + README (NOT built here: no Docker in the sandbox). UI: "Render in the cloud" panel on `/visualizer/[trackId]` (look / stage / format / length, live job list, cancel, refreshes when a job finishes) and a "Render worker" preset on Settings → Access tokens. `tsconfig` gains `allowImportingTsExtensions` (noEmit already) so the worker's `.ts` import type-checks. Verified for real: the actual BEATMAKING-VISUALS renderer (synthetic 128 BPM beat, Chrome + ffmpeg + librosa in a scratch copy) made a 1080×1920 H.264/AAC 15.0 s MP4, and the real worker drove it end to end against a stand-in store server (claim, audio, 5 heartbeats, upload as `server-render`, complete; screenshot `docs/progress/4-real-render-frame.png`). Found on the way, Studio-side and unfixed (repo read-only): `tools/sync_web.mjs` does not copy `web-app/src/analysis/bandenv.js`, so a fresh checkout dies with ERR_MODULE_NOT_FOUND; the Dockerfile copies it by hand. NOT verified: the Docker image build (no daemon in the sandbox) and the worker against the real store routes + Supabase (routes are unit-tested; the stand-in server was not the real one). Studio covers are not forwarded to the renderer.
+
+- 2026-11-28 — **U2C Studio × Beatstore: covers to the renderer + Studio as a dashboard add-on** (same branch; no new migration). *Covers:* the claim now carries `coverUrl` (`safeCoverUrl`: https or a store path only, never r2:// / local:// / data: / http: / `//host` / credentials); the worker fetches it (token only to the store itself, 15 MB cap, third-party hosts get no credentials), centre-crops to 1024² with ffmpeg into the renderer's `film/v9/assets/covers/cover-0.jpg`, and puts the original back after the render; any cover problem is a log line, not a failed job. Verified for real: a non-square test cover rendered on the beat-cover card and mini player of a real 15 s render (screenshot `docs/progress/7-render-with-store-cover.png`) and the renderer's own cover-0 was byte-identical afterwards. *Add-on:* `/addons` (registry + install probe via `/u2c-studio/store-addon.json`) and `/addons/studio?track=` (iframe, same origin; Library nav + sidebar entry "Add-ons"; the visualizer page's "Open Studio" now goes there). `scripts/addons/sync-studio.ts` builds `public/u2c-studio/` (105 files, 4.4 MB, no licensed fonts, bridge transpiled with the repo's own `typescript`, no new dependency). The bridge (`src/lib/addons/studio-bridge`) loads the beat (`/api/audio?src=`, WAV first) and cover through Studio's own `#file` / `#coverFile` inputs, captures Studio's export (`<a download>` click) and offers "Send to store" (a chip that expands only when there is an export), with the cue sheet when one was saved; it posts `u2c-studio:uploaded` to the host page. CSP: `frame-src 'self'` added (same-origin frames only). Fixed on the way: `/visualizer` was missing from the proxy's protected paths. Verified in a real browser against the real Studio UI (APIs mocked): beat and cover loaded ("Night Shift", Studio's own BPM detection ran), a blob export was captured, presign → PUT → register fired with the right bodies, the host page showed the toast and "View on the beat page"; no console errors. NOT verified: a real Studio MP4 export through the bridge (headless export not run; the click path is Studio's `saveFile`, simulated byte for byte), and the plugin (its source is still in neither repo: the "plugin UI" was read as the Studio editor).
+
+- 2026-11-28 — **Add-on layer: one contract for every add-on** (same branch, no migration). Studio was a one-off; now every add-on (video, covers, fashion, …) plugs into **Catalog → Add-ons** the same way. `docs/addons.md` is the guide. *Contract:* `lib/addons/manifest.ts` (`AddonManifestSchema`, zod) + one JSON manifest per add-on (`lib/addons/manifests/`), parsed when `registry.ts` loads. The schema enforces, rather than documents: **local first** (`local` is literally `true`), **cloud is an optional side** (`cloud.features` `upload` / `render`, never required to open or use), and **power declared once** (`capabilities` + `tokenScopes`: a browser add-on rides the session, a plugin / script / worker uses a personal token with the same scopes on the same routes, so web and plugin cannot drift); coherence rules (outputs need `output.send`, cloud upload needs it, cloud render needs `visualizer:render`, entry shape per kind). `lib/addons/kinds.ts` holds the vocabulary as plain constants (the in-add-on bundle must not import zod); `lib/auth/token-scopes.ts` is the browser-safe scopes list (`api-token.ts` re-exports it). *Protocol:* `lib/addons/protocol.ts` (`addon:ready`, `addon:output`; accepted only from our origin, for the framed add-on, valid UUIDs, an output kind the manifest declares; `outputHref` is the one place a result links to). *UI:* manifest-driven `/addons` list (`AddonBadges`: "Works on this computer" + "Optional cloud: …" + "Uses: …", identical on every card; "Built in" for native), generic `AddonHost` frame at `/addons/[id]` (embedded: framed, native: redirect; `/addons/studio` and `/addons/covers` are aliases). Cover Art Studio is registered as the first `native` add-on; U2C Studio is the first `embedded`. *Layout moved:* built add-ons live at `public/addons/<id>/` (was `public/u2c-studio/`) with an install record `store-addon.json` = `{ manifest, build }`; `sync-studio.ts` writes it from the registry's manifest and bundles `protocol.ts` + `kinds.ts` into the bridge. *Consistency guards:* `scripts/addons/check-addon.ts` (folder rules: record present, id/entry/local match, bridge loaded when the add-on sends results, no licensed font, no source maps) and `check-addon.test.ts`, which runs it on every built add-on, asserts the built manifest equals the registry's (stale builds fail), that every embedded add-on is built, that the bridge bundle only imports `./x.js` (plain browser, no bare specifiers), and that the bridge's `ADDON_ID` is the manifest's. Verified in a real browser: alias redirect, add-on page with both cards, bridge → protocol → host toast and link, no console errors (screenshots 8–10). NOT done: per-add-on token presets in Settings (the manifests carry `tokenScopes`; the card still offers the one "Render worker" preset), generic "open in add-on" actions on library rows beyond Make video, and the covers / fashion add-ons themselves (not built; the contract is ready for them). `BEATMAKING-VISUALS` was not touched (push access was granted for the plugin conversation).
+
+- 2026-11-29 — **Add-ons in the Library menu, token presets, and BOTH repos changed to coordinate** (beatstore branch `claude/epic-noether-3wlpic`; Studio branch `claude/store-addon-coordination` in `philipmadupro-ship-it/BEATMAKING-VISUALS`, pushed, NOT merged to main). *Beatstore:* the manifest gains `trackActions` (`{id, label, shortcut?, path with {track}}`, strict path rule incl. a simple `?a=b`; needs `opensOn: ['track']`; unique ids). The Library row ⋯ menu now has an **Add-ons** group (`lib/addons/track-actions.ts`, `TrackCard` `addonActions` / `onAddonAction`, replacing the one-off `onMakeVideo`; `hooks/useInstalledAddons` probes install records once): Studio contributes **Make video** (V) and **Open in U2C Studio**; an embedded add-on appears only once installed; accelerators are unique across add-ons; no empty group. Settings → Access tokens presets now come from the manifests (`lib/addons/token-presets.ts`: "<name>: plugin or script" / "<name>: render worker"). *Studio (pushed to its branch):* `web-app/src/host.js` = versioned **host API** (`window.u2cHost` `loadBeat` / `setCover` / `onExport`; `u2c:ready`, installed AFTER the demo beat loads so a host's beat is not overwritten by it; `u2c:export` dispatched from `saveFile` before the download, never blocking it), `HOST-API.md`, `tests/host-api.mjs` (12 checks, all pass); `tools/u2c.py push` (stdlib; exit codes 0 / 1 / 2, verified against a stand-in store); `motion/tools/sync_web.mjs` now copies `analysis/bandenv.js` (verified: a clean renderer tree synced with the fixed script renders stills with no manual workaround); `docs/STORE-INTEGRATION.md` rewritten from plan to what is built. The bridge uses the host API when present and falls back to Studio's DOM / download click for older builds. Verified in a real browser against the NEW Studio build: host v1 detected, beat landed ("Night Shift.wav"), cover landed in slot 0, Studio's REAL cue-sheet export captured and attached to the upload (`format: u2c-cues`), no console errors; the Library menu group rendered and navigated (screenshot 11). Not done: Studio's `tests/smoke.mjs` and `tests/meters.mjs` were not re-run (meters fails here identically with my changes stashed: the system Python lacks scipy); a real MP4 export through the bridge; merging the Studio branch.
+
+- 2026-11-29 — **Batch videos, own presets, promo pack, stems + MIDI pack** (branch `claude/addons-batch-tag-promo-stems`, off `claude/epic-noether-3wlpic`; migration 209 NOT applied). Three native add-ons (see `docs/addons.md` "Built-in tool add-ons"); render queue's per-account open-job cap 5 → 100 so a batch fits (per-beat cap stays 2); buyers with stems in their tier get `stems_pack` on the download page. Verified on the local database stack: preset saved to `addon_presets`, 4 render jobs queued, stems-pack zip served. Not done on purpose: the YouTube publisher (phase 2), voice tag (cancelled), video in share links (another thread).
+
+- 2026-11-29 — **YouTube publisher: store beat → the producer's channel** (branch `claude/youtube-publisher`; migration 211 NOT applied). A native add-on (`youtube-publisher`, ⋯ → Publish to YouTube, `/library/publish?track=`) on a small publishing layer (`lib/publishing/`) shaped for TikTok / Reels later. *Schema:* `211_social_publishing` (`social_accounts` with a sealed refresh token, `social_publications` the log + resumable state; service-role only; same-owner trigger; `addon_presets.kind` + `publish`), check + rollback, `db:local:check` green. *Code:* templates and YouTube limits (pure, shared by form and server), OAuth state (HMAC + nonce cookie, bound to the producer), AES-GCM token box, Google client with a resumable chunked upload, a claim-based driver that resumes across functions (after() + `social-publish` cron, also in frequent-crons), routes for accounts / connect / callback / publish / progress-retry-cancel, the Publish form, Settings → Connected accounts, a Publish button on the visualizer page. *Limits to know:* uploads from an unaudited Google project are private; the default quota fits ~6 uploads a day (enforced before Google). *Tests:* metadata, secrets (token box, state, return path), driver against a fake YouTube (chunks, budget pause + resume, partial write, session gone, quota, revoked grant, 5xx retry + give up, cancel mid-upload). *Not done:* thumbnails (the promo pack's 1280×720 could be sent with `thumbnails.set`), TikTok / Instagram adapters.

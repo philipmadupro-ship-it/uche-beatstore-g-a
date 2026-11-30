@@ -9,7 +9,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
-import { Loader2, Check, X, Edit2, Music, Download, Share2, Activity, Sliders } from 'lucide-react';
+import { Loader2, Check, X, Pencil, Music, Download, Share2, Activity, Sliders } from 'lucide-react';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import { useRouter } from 'next/navigation';
 import { Track, TrackStatus, TrackType } from '@/lib/types';
@@ -29,8 +29,10 @@ import { StemUploader } from '@/components/tracks/StemUploader';
 import { SimilarTracks } from '@/components/tracks/SimilarTracks';
 import { ArrangementOverlay } from '@/components/tracks/ArrangementOverlay';
 import { TrackListingEditor } from '@/components/tracks/TrackListingEditor';
-import { uploadImageFile } from '@/lib/upload/image-upload-client';
+import { uploadAndAttachImage } from '@/lib/upload/image-upload-client';
 import { CoverEditor } from '@/components/ui/CoverEditor';
+import { LYRICS_ANCHOR, focusLyricsSection } from '@/lib/library/lyrics-link';
+import { studioHref } from '@/lib/library/studio-link';
 // `analyzeAudio` is dynamically imported inside `handleReanalyze` so the
 // audio-decode worker chain doesn't break client/SSR bundling.
 
@@ -46,6 +48,8 @@ const TYPE_OPTIONS: { value: TrackType; label: string }[] = [
   { value: 'instrumental', label: 'Instrumental' },
   { value: 'song',         label: 'Song' },
   { value: 'remix',        label: 'Remix' },
+  { value: 'loop',         label: 'Loop' },
+  { value: 'topline',      label: 'Topline' },
 ];
 
 type AnalyzeResponse = Partial<Track> & {
@@ -142,23 +146,33 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
     fetchData();
   }, [params.id]);
 
+  // The ⋯ menus' "Lyrics Studio" item links here with `#lyrics`, but the section only
+  // exists once the track has loaded, so the router's own hash scroll finds
+  // nothing. Honour the hash once per track, after the section mounts.
+  const lyricsFocusedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!track || lyricsFocusedFor.current === track.id) return;
+    if (focusLyricsSection(document, window.location.hash)) lyricsFocusedFor.current = track.id;
+  }, [track]);
+
   const handleArtChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingArt(true);
     try {
-      const coverUrl = await uploadImageFile(file);
-      const patch = await fetch(`/api/tracks/${params.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cover_url: coverUrl }),
-      });
-      if (!patch.ok) {
+      // A rejected save discards the upload rather than orphaning it.
+      const coverUrl = await uploadAndAttachImage(file, async (url) => {
+        const patch = await fetch(`/api/tracks/${params.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cover_url: url }),
+        });
+        if (patch.ok) return true;
         const e = await patch.json().catch(() => ({}));
         toast.error('Could not save cover', e.error || `HTTP ${patch.status}`);
-        return;
-      }
-      fetchData();
+        return false;
+      });
+      if (coverUrl) fetchData();
     } catch (err) {
       toast.error('Cover upload failed', err instanceof Error ? err.message : 'Try again');
     } finally {
@@ -408,14 +422,14 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                     onChange={(e) => setTempTitle(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleRename()}
                   />
-                  <button onClick={handleRename} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white"><Check size={14} /></button>
-                  <button onClick={() => { setIsEditingTitle(false); setTempTitle(track?.title || ''); }} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white/40"><X size={14} /></button>
+                  <button aria-label="Save title" onClick={handleRename} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white"><Check size={14} /></button>
+                  <button aria-label="Cancel rename" onClick={() => { setIsEditingTitle(false); setTempTitle(track?.title || ''); }} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white/40"><X size={14} /></button>
                 </div>
               ) : (
                 <div className="group flex items-center gap-2 mb-2 sm:mb-3">
                   <h1 className="text-[24px] sm:text-3xl font-medium text-white leading-tight sm:leading-none tracking-tight truncate font-heading">{track.title}</h1>
-                  <button onClick={() => setIsEditingTitle(true)} className="opacity-0 group-hover:opacity-100 p-1.5 text-white/40 hover:text-white transition-all">
-                    <Edit2 size={13} />
+                  <button aria-label="Rename track" onClick={() => setIsEditingTitle(true)} className="opacity-0 group-hover:opacity-100 p-1.5 text-white/40 hover:text-white transition-all">
+                    <Pencil size={13} />
                   </button>
                 </div>
               )}
@@ -468,7 +482,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 Share
               </button>
               <button
-                onClick={() => router.push(`/studio?track=${track.id}`)}
+                onClick={() => router.push(studioHref(track.id))}
                 title="Open this track in the studio (loop / pitch / stems / record)"
                 className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-md text-[11px] sm:text-[11px] font-medium transition-colors bg-white/[0.04] border border-white/10 text-white hover:border-white/20 hover:bg-white/10"
               >
@@ -580,9 +594,14 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
         </div>
 
         {/* Lyrics studio */}
-        <div id="lyrics" className="mb-16 scroll-mt-10">
+        <section
+          id={LYRICS_ANCHOR}
+          tabIndex={-1}
+          aria-label="Lyrics Studio"
+          className="mb-16 scroll-mt-10 outline-none"
+        >
           <LyricsStudio trackId={track.id} />
-        </div>
+        </section>
           </div>
           {/* end right column */}
         </div>

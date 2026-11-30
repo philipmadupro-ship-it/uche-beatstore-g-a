@@ -21,7 +21,7 @@
  *     shell whatever else is on screen.
  */
 
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, History, Layers, Loader2, Monitor, Palette, Plus, Redo2, Smartphone, Tablet, Trash2, Undo2,
 } from 'lucide-react';
@@ -46,8 +46,10 @@ import { useEditorExpand } from '@/hooks/useEditorExpand';
 import { SectionsPanel } from './SectionsPanel';
 import { SectionInspector } from './SectionInspector';
 import { ThemePanel } from './ThemePanel';
+import { effectiveStoreTheme } from '@/lib/store/appearance';
 import { HistoryPanel } from './HistoryPanel';
 import { recordSnapshot } from '@/lib/store-editor/history';
+import { storefrontThemeStyle } from '@/lib/store/typography';
 import {
   deleteSavedSection, listSavedSections, loadSavedSection, saveSection,
   type SavedSectionSummary,
@@ -97,6 +99,10 @@ export function StorefrontBuilder({
     future: [],
   }));
   const layout = editor.doc;
+  // What the sections draw with — the same resolution /store applies, so the
+  // profile's accent and text colour reach the canvas wherever the Theme
+  // panel left them at the default.
+  const sectionTheme = useMemo(() => effectiveStoreTheme(layout.theme, data.creator), [layout.theme, data.creator]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [breakpoint, setBreakpoint] = useState<StoreBreakpoint>('desktop');
@@ -489,6 +495,10 @@ export function StorefrontBuilder({
                       <button
                         key={preset.id}
                         type="button"
+                        // Named by its label alone; the hint is a description, not part of
+                        // the name, so "Video" is findable as Video.
+                        aria-label={preset.label}
+                        title={preset.hint}
                         onClick={() => {
                           const section = sectionFromPreset(preset);
                           commit((current) => addSection(current, section));
@@ -598,7 +608,9 @@ export function StorefrontBuilder({
               style={{ width: breakpoint === 'desktop' ? width : width + 12, transform: `scale(${zoom})`, transformOrigin: 'top left' }}
             >
               <DeviceFrame width={width} title={`Storefront preview · ${breakpoint}`} onWindow={setFrameWindow}>
-              <div onClick={() => setSelectedId(null)}>
+              {/* The producer's font style and text colour, as /store applies
+                  them on its root — the canvas is meant to be the real thing. */}
+              <div onClick={() => setSelectedId(null)} style={storefrontThemeStyle(data.creator, layout.theme)}>
               {layout.sections.map((section, index) => {
                 const settings = resolveSection(section, breakpoint);
                 const isSelected = section.id === selectedId;
@@ -669,9 +681,8 @@ export function StorefrontBuilder({
                       <SectionRenderer
                         section={section}
                         breakpoint={breakpoint}
-                        theme={layout.theme}
+                        theme={sectionTheme}
                         data={data}
-                        editing
                         editBlocks={section.kind === 'canvas' ? {
                           selectedId: selectedBlockId,
                           onSelect: setSelectedBlockId,
@@ -709,7 +720,10 @@ export function StorefrontBuilder({
 
         {/* Right: inspector */}
         <aside className={cn(
-          'min-h-0 overflow-x-hidden overflow-y-auto border-l border-white/10 bg-[#0D0D0A]',
+          // overflow-hidden + the inspector's h-full: without a bounded height
+          // here the inspector never scrolled, and whatever did not fit (the
+          // video link, on a 768px-tall laptop) was clipped out of reach.
+          'min-h-0 overflow-hidden border-l border-white/10 bg-[#0D0D0A]',
           compact && 'absolute inset-y-0 right-0 z-30 w-72 shadow-[0_0_40px_rgba(0,0,0,0.6)]',
         )}
         >

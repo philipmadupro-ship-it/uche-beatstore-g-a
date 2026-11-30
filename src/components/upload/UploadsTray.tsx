@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Upload, X, Pause, Play, RefreshCw, AlertTriangle, CheckCircle2,
+  Upload, X, Pause, Play, RefreshCw, TriangleAlert, CheckCircle2,
   ChevronDown, ChevronUp, Loader2, FileAudio,
 } from 'lucide-react';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/lib/upload/row-actions';
 import { InlineText } from '@/components/ui/InlineText';
 import { parseTitleMetadata, describeTitleMetadata } from '@/lib/upload/title-metadata';
+import { FilenameChecks } from './FilenameChecks';
 import { InlineTagStrip, type TagGroup } from '@/components/ui/InlineTagStrip';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { useTags } from '@/hooks/useTags';
@@ -136,7 +137,8 @@ function UploadRow({ u }: { u: UploadItem }) {
   const editable = canEditUploadedTrack(u);
   const trackId = (u.track?.id as string | undefined) ?? '';
   const trackTitle = (u.track?.title as string | undefined) ?? u.fileName.replace(/\.[^.]+$/, '');
-  const filenameMeta = describeTitleMetadata(parseTitleMetadata(u.fileName));
+  const parsedName = useMemo(() => parseTitleMetadata(u.fileName), [u.fileName]);
+  const filenameMeta = describeTitleMetadata(parsedName);
 
   /**
    * Rename the track this row created.
@@ -234,6 +236,13 @@ function UploadRow({ u }: { u: UploadItem }) {
         <div className="flex-1" />
         {isActive && (
           <>
+            {u.transport && (
+              <>
+                <span className="text-white/30" title="How the file reaches storage">{u.transport}</span>
+                {u.retries > 0 && <span className="text-white/30">{u.retries} retr{u.retries === 1 ? 'y' : 'ies'}</span>}
+                <span className="text-white/30">·</span>
+              </>
+            )}
             <span className="text-white/60">{formatSpeed(u.speedBps)}</span>
             <span className="text-white/30">·</span>
             <span className="text-white/60">ETA {formatEta(u.etaSec)}</span>
@@ -250,11 +259,22 @@ function UploadRow({ u }: { u: UploadItem }) {
       {u.status === 'success' && filenameMeta && (
         <p className="mt-1 text-[10px] text-white/40">{filenameMeta}</p>
       )}
+      {/* What the name left unsettled, or disagreed with the analyser about —
+          never guessed, and settled here in one click. */}
+      {u.status === 'success' && (
+        <FilenameChecks
+          meta={parsedName}
+          detected={u.analysis}
+          trackId={trackId}
+          editable={editable}
+          onApplied={(p) => patch(u.id, { track: { ...(u.track ?? {}), ...p } })}
+        />
+      )}
 
       {/* error/info detail */}
       {u.error && u.status !== 'success' && (
         <p className="mt-1 text-[10px] text-red-400 flex items-start gap-1">
-          <AlertTriangle size={9} className="mt-0.5 shrink-0" />
+          <TriangleAlert size={9} className="mt-0.5 shrink-0" />
           <span className="break-words">{u.error}</span>
         </p>
       )}
@@ -328,7 +348,7 @@ function StatusBadge({ u, pct }: { u: UploadItem; pct: number }) {
     case 'error':
       return (
         <span className="text-red-400 flex items-center gap-1">
-          <AlertTriangle size={9} /> failed
+          <TriangleAlert size={9} /> failed
         </span>
       );
     case 'interrupted':

@@ -20,11 +20,15 @@ import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { slugify } from '@/lib/slug';
 import { BeatComments } from '@/components/store/BeatComments';
 import { ShareMenu } from '@/components/store/ShareMenu';
+import { StoreVisualizer } from '@/components/store/StoreVisualizer';
+import { AddToPlaylistMenu } from '@/components/store/AddToPlaylistMenu';
 import { normalizeThemeColor } from '@/lib/theme/colors';
 import type { Track } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
+import { ExpandableTagList } from '@/components/store/ExpandableTagList';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';
+import { resolveCreatorLink } from '@/lib/store/social-links';
 import type { PublicArtworkTheme } from '@/lib/artwork/public-theme';
 
 /* ─── Types ────────────────────────────────────────────────── */
@@ -399,18 +403,7 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
               </div>
 
               {/* Tags */}
-              {tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {tags.map(({ tag, category }) => (
-                    <span
-                      key={`${category}:${tag}`}
-                      className="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider border border-white/10 bg-white/[0.03] text-white/60"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <ExpandableTagList tags={tags} />
 
               {/* Play + share row */}
               <div className="flex items-center gap-3 mt-5">
@@ -433,6 +426,7 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
                   producerName={creator?.display_name ?? null}
                   accentColor={accent}
                 />
+                <AddToPlaylistMenu trackId={track.id} trackTitle={track.title} />
               </div>
             </div>
           </div>
@@ -597,32 +591,45 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
                     <p className="text-[11px] text-white/60 mt-2 leading-relaxed line-clamp-3">{creator.bio}</p>
                   )}
                   <div className="flex items-center gap-3 mt-3 flex-wrap">
-                    {creator.instagram_handle && (
-                      <a href={`https://instagram.com/${creator.instagram_handle.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-white/40 hover:text-white transition-colors flex items-center gap-1" title="Instagram">
-                        <AtSign size={11} />
-                        {creator.instagram_handle.replace(/^@/, '')}
-                      </a>
-                    )}
-                    {creator.twitter_handle && (
-                      <a href={`https://twitter.com/${creator.twitter_handle.replace(/^@/, '')}`} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-white/40 hover:text-white transition-colors flex items-center gap-1" title="X / Twitter">
-                        <Link2 size={11} />
-                        {creator.twitter_handle.replace(/^@/, '')}
-                      </a>
-                    )}
-                    {creator.website_url && (
-                      <a href={creator.website_url} target="_blank" rel="noopener noreferrer" className="text-white/40 hover:text-white transition-colors" title="Website">
-                        <Globe size={14} />
-                      </a>
-                    )}
-                    {creator.contact_email && (
-                      <a href={`mailto:${creator.contact_email}`} className="text-white/40 hover:text-white transition-colors" title={creator.contact_email}>
-                        <Mail size={14} />
-                      </a>
-                    )}
+                    {(() => {
+                      const instagram = resolveCreatorLink('instagram', creator.instagram_handle);
+                      const twitter = resolveCreatorLink('x', creator.twitter_handle);
+                      const website = resolveCreatorLink('website', creator.website_url);
+                      const email = resolveCreatorLink('email', creator.contact_email);
+                      return (
+                        <>
+                          {instagram && (
+                            <a href={instagram.href} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-white/40 hover:text-white transition-colors flex items-center gap-1" title="Instagram">
+                              <AtSign size={11} />
+                              {instagram.label.slice(1)}
+                            </a>
+                          )}
+                          {twitter && (
+                            <a href={twitter.href} target="_blank" rel="noopener noreferrer" className="text-[9px] font-mono text-white/40 hover:text-white transition-colors flex items-center gap-1" title="X / Twitter">
+                              <Link2 size={11} />
+                              {twitter.label.slice(1)}
+                            </a>
+                          )}
+                          {website && (
+                            <a href={website.href} target="_blank" rel="noopener noreferrer" className="text-white/40 hover:text-white transition-colors" title="Website">
+                              <Globe size={14} />
+                            </a>
+                          )}
+                          {email && (
+                            <a href={email.href} className="text-white/40 hover:text-white transition-colors" title={email.label}>
+                              <Mail size={14} />
+                            </a>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
             )}
+
+            {/* The producer's beat video, when one is switched on */}
+            <StoreVisualizer trackId={track.id} poster={track.cover_url} />
 
             {/* Similar beats mini list */}
             {related.length > 0 && (
@@ -938,6 +945,8 @@ function OfferModal({ trackId, trackTitle, accent, onClose }: {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  // False when the offer went out on an email nobody proved is theirs.
+  const [verified, setVerified] = useState(false);
 
   const offerPrice = Number.parseFloat(priceStr);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -954,6 +963,8 @@ function OfferModal({ trackId, trackTitle, accent, onClose }: {
         body: JSON.stringify({ track_id: trackId, buyer_email: email.trim(), offered_price_usd: offerPrice, message: message.trim() || undefined }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed');
+      const sentBody = await res.json().catch(() => ({} as { verified?: boolean }));
+      setVerified(sentBody.verified === true);
       setSent(true);
     } catch (err) {
       toast.error('Could not send offer', err instanceof Error ? err.message : 'Please try again.');
@@ -985,6 +996,11 @@ function OfferModal({ trackId, trackTitle, accent, onClose }: {
             <Check size={26} className="mx-auto mb-3" style={{ color: accent }} />
             <p className="text-[13px] font-medium text-white mb-1">Offer sent</p>
             <p className="text-[11px] text-white/60 leading-relaxed">The producer will reply to your email if interested.</p>
+            {!verified && (
+              <p className="mt-2 text-[10px] text-white/40 leading-relaxed">
+                <Link href="/store/account" className="underline underline-offset-2 hover:text-white/60">Sign in</Link> before you make an offer and it is kept under My beats.
+              </p>
+            )}
             <button onClick={onClose} className="mt-5 text-[9px] font-mono uppercase tracking-wider text-white/60 hover:text-white transition-colors">Close</button>
           </div>
         ) : (

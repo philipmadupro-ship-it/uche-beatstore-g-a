@@ -18,6 +18,22 @@ describe('the default layout', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('keeps the same section ids every time it is built', () => {
+    // /store keys its sections by id and gets this layout on EVERY render when
+    // the producer has never saved one. Minted ids made every render remount
+    // every section (and re-request its images) ~4 times a second during
+    // playback, and made the server and client renders disagree.
+    const ids = () => defaultStoreLayout().sections.map((section) => section.id);
+    expect(ids()).toEqual(ids());
+    expect(normalizeLayout(null).sections.map((s) => s.id)).toEqual(ids());
+  });
+
+  it('still mints fresh ids for sections added later', () => {
+    const layout = defaultStoreLayout();
+    const added = createSection('hero');
+    expect(layout.sections.map((s) => s.id)).not.toContain(added.id);
+  });
+
   it('leads with the hero and ends with the trust rail, mirroring /store today', () => {
     const kinds = defaultStoreLayout().sections.map((section) => section.kind);
     expect(kinds[0]).toBe('hero');
@@ -360,6 +376,10 @@ describe('section capabilities', () => {
     // the live page — the exact fake-control failure this guards against.
     expect(supportsSetting('text', 'spacing')).toBe(true);
     expect(supportsSetting('canvas', 'width')).toBe(true);
+    // No content kind draws a grid, so a Columns control would change nothing.
+    for (const kind of ['text', 'image', 'video', 'links', 'canvas'] as const) {
+      expect(supportsSetting(kind, 'columns'), kind).toBe(false);
+    }
     expect(supportsSetting('hero', 'spacing')).toBe(false);
     expect(supportsSetting('spotlight', 'width')).toBe(false);
     expect(supportsSetting('trust', 'spacing')).toBe(false);
@@ -376,7 +396,9 @@ describe('section capabilities', () => {
   });
 
   it('offers columns only where the layout actually draws the grid', () => {
-    expect(supportsSetting('text', 'columns')).toBe(true);
+    // No content kind draws a grid either: text / image / video / links /
+    // canvas never read `columns`, so offering it was a control that did nothing.
+    expect(supportsSetting('text', 'columns')).toBe(false);
     // The featured strips and the beat grid own their own responsive column
     // counts, and they are tested that way.
     expect(supportsSetting('catalog', 'columns')).toBe(false);

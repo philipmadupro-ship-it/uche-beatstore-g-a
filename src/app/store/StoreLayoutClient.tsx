@@ -17,14 +17,43 @@ import { VoiceTagPlayer } from '@/components/player/VoiceTagPlayer';
 import { CartDrawer, FloatingCartButton } from '@/components/store/CartDrawer';
 import { InstallAppButton } from '@/components/store/InstallAppButton';
 import { useCart } from '@/hooks/useCart';
+import { useWishlistStore } from '@/hooks/useWishlist';
+import { reconcileSessionMarker } from '@/lib/buyer-session';
+import { createClient } from '@/lib/supabase/client';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { PublicArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 
 export function StoreLayoutClient({ children }: { children: React.ReactNode }) {
   const { items, removeItem, isOpen, setIsOpen, cartTotal } = useCart();
   const pathname = usePathname();
-  const isTransactional = pathname.startsWith('/store/checkout')
-    || pathname.startsWith('/store/download')
-    || pathname.startsWith('/store/projects/access');
+  const isCheckoutFlow = pathname.startsWith('/store/checkout')
+    || pathname.startsWith('/store/download');
+  // A bought bundle's delivery page is not a shopping surface (no cart), but
+  // it IS a listening one: Play all and every row drive the global player,
+  // so the player has to be mounted there or they play nothing.
+  const isDelivery = pathname.startsWith('/store/projects/access');
+
+  // Pull a signed-in buyer's account hearts into this browser's wishlist.
+  // Keyed on the path because signing in happens inside /store (the account
+  // page sets the identity), so the first sync after it is the next
+  // navigation. The store no-ops once it has synced for that identity.
+  //
+  // The device's signed-in marker is first made to agree with the auth
+  // cookie (getSession reads it locally, no network): the marker used to be
+  // set only by /store/account/me, so a purged localStorage left a signed-in
+  // buyer whose hearts never saved or synced.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { data } = await createClient().auth.getSession();
+        reconcileSessionMarker(Boolean(data.session));
+      } catch {
+        /* no session info: keep whatever identity the device already holds */
+      }
+      await useWishlistStore.getState().syncWithAccount();
+    })();
+  }, [pathname]);
 
   return (
     <div className="min-h-screen">
@@ -34,24 +63,31 @@ export function StoreLayoutClient({ children }: { children: React.ReactNode }) {
       >
         Skip to main content
       </a>
-      <main id="store-main-content" tabIndex={-1} className={isTransactional ? 'pb-0' : 'pb-28'}>
+      <main id="store-main-content" tabIndex={-1} className={isCheckoutFlow ? 'pb-0' : 'pb-28'}>
         {children}
       </main>
       <MediaSessionBridge />
-      {!isTransactional && (
-        <>
-          <PlayerBar />
-          <VoiceTagPlayer />
-          <FloatingCartButton />
-          <InstallAppButton />
-          <CartDrawer
-            open={isOpen}
-            onClose={() => setIsOpen(false)}
-            items={items}
-            removeItem={removeItem}
-            total={cartTotal()}
-          />
-        </>
+      {!isCheckoutFlow && (
+        // The player and cart draw track artwork but sit outside every page's
+        // provider. Without one, their artwork hooks took the dashboard path
+        // and called session-gated endpoints — a 401 for every buyer.
+        <PublicArtworkThemeProvider>
+          <PlayerBar publicStore />
+          {!isDelivery && (
+            <>
+              <VoiceTagPlayer />
+              <FloatingCartButton />
+              <InstallAppButton />
+              <CartDrawer
+                open={isOpen}
+                onClose={() => setIsOpen(false)}
+                items={items}
+                removeItem={removeItem}
+                total={cartTotal()}
+              />
+            </>
+          )}
+        </PublicArtworkThemeProvider>
       )}
     </div>
   );

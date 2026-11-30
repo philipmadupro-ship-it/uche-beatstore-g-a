@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   Disc3,
+  Puzzle,
   Layers,
   ListMusic,
   Users,
@@ -27,6 +28,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
 import { ActivityPanel } from '@/components/activity/ActivityPanel';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 import { usePlayer } from '@/hooks/usePlayer';
 
 // Each item carries a one-line `description` shown as a hover tooltip so
@@ -52,6 +54,7 @@ const NAV_ITEMS = [
   { label: 'Sales',     icon: Receipt,   href: '/sales',     description: 'Completed purchases — tracks and projects.' },
   { label: 'Analytics', icon: BarChart3, href: '/analytics', description: 'Plays, sales, gross — last 30 days + top tracks.' },
   { label: 'Offline',   icon: CloudOff,  href: '/offline',   description: 'Cached tracks for offline play.' },
+  { label: 'Add-ons',   icon: Puzzle,    href: '/addons',    description: 'Tools built elsewhere, inside your beatstore.' },
   { label: 'Settings',  icon: Settings,  href: '/settings',  description: 'Account, team, integrations.' },
 ];
 
@@ -333,7 +336,11 @@ export function Sidebar() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-medium text-white truncate">Creator</p>
-            <Link href="/settings" className="text-[9px] text-white/50 font-mono uppercase tracking-wider hover:text-white transition-colors">Settings</Link>
+            <div className="flex items-center gap-2">
+              <Link href="/settings" className="text-[9px] text-white/50 font-mono uppercase tracking-wider hover:text-white transition-colors">Settings</Link>
+              <span aria-hidden="true" className="text-white/20 text-[9px]">·</span>
+              <SignOutButton variant="link" />
+            </div>
           </div>
         </div>
       </div>

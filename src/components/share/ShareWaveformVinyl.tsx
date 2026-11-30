@@ -4,6 +4,7 @@ import { Music, Play, Pause } from 'lucide-react';
 import { WavePlayer } from '@/components/player/WavePlayer';
 import type { Track as PlayerTrack } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface Track {
   id: string;
@@ -62,10 +63,14 @@ function toPlayerTrack(track: Track): PlayerTrack {
  *
  * The vinyl spins via tailwind's animate-spin keyframe; it only
  * runs when the parent says `isPlaying && playingId === track.id`.
- * The waveform underneath uses the existing WavePlayer which
- * integrates with the global PlayerBar so a click promotes the
- * track to the persistent bottom player. Both surfaces stay in
- * sync because they both read `usePlayer`.
+ *
+ * On a share page, pass `waveRef`: the page's own WaveSurfer — the one
+ * engine that actually makes the sound — draws its waveform into that
+ * container, so the disc, the waveform and the audio run off one clock.
+ * Without it the component falls back to a standalone `WavePlayer`, which
+ * is a SECOND player bound to the global `usePlayer` store, not to the
+ * page's `isPlaying`: the variants used to take that path, so the vinyl
+ * spun on the page's state while the waveform advanced on another's.
  */
 export function ShareWaveformVinyl({
   track,
@@ -77,8 +82,11 @@ export function ShareWaveformVinyl({
   size = 'large',
   waveRef,
 }: Props) {
+  const reducedMotion = useReducedMotion();
   if (!track) return null;
 
+  // `isPlaying` is the ENGINE's state (the audio element's play / pause /
+  // ended / stall events), not a click: the disc must not spin over silence.
   const spinning = isPlaying && playingId === track.id;
   const dim = size === 'compact'
     ? { vinyl: 'w-44 h-44 md:w-48 md:h-48', inner: 'w-32 h-32 md:w-36 md:h-36', label: 'w-16 h-16' }
@@ -91,9 +99,13 @@ export function ShareWaveformVinyl({
       {/* Vinyl disc — concentric grooves, cover in the center label,
           spindle hole drawn in the middle of the label so the spin
           looks anchored. */}
-      <div className={`relative ${dim.vinyl} rounded-full bg-[#0c0907] border border-black/40 shadow-[0_20px_60px_rgba(0,0,0,0.5),inset_0_0_40px_rgba(0,0,0,0.6)] flex items-center justify-center group mb-6 ${
-        spinning ? 'animate-[spin_8s_linear_infinite]' : ''
-      }`}>
+      <div data-testid="share-vinyl-disc" data-spinning={spinning} className={`relative ${dim.vinyl} rounded-full bg-[#0c0907] border border-black/40 shadow-[0_20px_60px_rgba(0,0,0,0.5),inset_0_0_40px_rgba(0,0,0,0.6)] flex items-center justify-center group mb-6 ${
+        reducedMotion ? '' : 'animate-[spin_8s_linear_infinite]'
+      }`}
+        // Paused, not removed: the disc stops where it is instead of snapping
+        // back to angle zero, and the speed is constant while it runs.
+        style={reducedMotion ? undefined : { animationPlayState: spinning ? 'running' : 'paused' }}
+      >
         {/* Concentric grooves — thin opacities so the disc doesn't read
             as a flat black circle. */}
         <div className="absolute inset-2 rounded-full border border-white/[0.025]" />
@@ -157,7 +169,7 @@ export function ShareWaveformVinyl({
           Otherwise fall back to the standalone WavePlayer component. */}
       <div className="w-full max-w-2xl bg-white/[0.02] rounded-lg p-2 border border-white/[0.02]">
         {waveRef ? (
-          <div ref={waveRef} className="w-full" style={{ minHeight: 48 }} />
+          <div ref={waveRef} data-testid="share-vinyl-wave" className="w-full" style={{ minHeight: 48 }} />
         ) : (
           <WavePlayer
             url={track.audio_url}

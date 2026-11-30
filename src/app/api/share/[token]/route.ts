@@ -1,14 +1,30 @@
+import { recordShareEventFor } from '@/lib/links/share-events-server';
+import { tokenRef } from '@/lib/share/token-ref';
+import { grantableTrackIds } from '@/lib/share/share-owner';
 import { NextRequest, NextResponse } from 'next/server';
 import { isSupabaseConfigured, getAll, update, deleteRow, insert, createServiceClient } from '@/lib/db';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
 import { errorMessage } from '@/lib/errors';
+import { readBody } from '@/lib/validate';
+import { ShareLinkPatchBodySchema } from '@/lib/contracts';
+import { normalizeTrackIds, resolveSalesRule } from '@/lib/links/share-link';
 import { publicError } from '@/lib/api-error';
 import { createLogger } from '@/lib/log';
-import { signedSharePeaksUrl, signedSharePreviewUrl } from '@/lib/share-media-token';
-import { cdnAudioSrc } from '@/lib/audio/cdn';
+import { signedSharePeaksUrl } from '@/lib/share-media-token';
+import { isFullPlayback, writeWithPlayback } from '@/lib/share/playback';
+import { sharePlaybackUrl } from '@/lib/share/playback-url';
 import { loadPublicArtworkTheme } from '@/lib/artwork/public-theme';
+import { loadShareTrackTags, withShareTags } from '@/lib/share/track-tags';
+import {
+  isWellFormedShareToken,
+  resolveShareToken,
+  shareAccessFailure,
+  shareGateResponse,
+  shareNotFoundResponse,
+  sharePasswordFrom,
+} from '@/lib/share/token-access';
 
 const log = createLogger('api.share.token');
 
@@ -21,12 +37,15 @@ type ShareAudioTrack = {
 type LocalShareLink = {
   id: string;
   token: string;
+  user_id?: string | null;
   track_ids?: string[] | null;
   allow_downloads?: boolean | null;
   revoked_at?: string | null;
   expires_at?: string | null;
   password_hash?: string | null;
   plays?: number | null;
+  /** Mig 121. Absent / null = full track; false = 75 s preview only. */
+  full_playback?: boolean | null;
 };
 
 type LocalShareTrack = ShareAudioTrack & Record<string, unknown>;
@@ -46,22 +65,16 @@ function withoutPasswordHash<T extends { password_hash?: unknown }>(row: T): Omi
   return safe;
 }
 
-function toPublicShareTrack(track: LocalShareTrack, token: string) {
+function toPublicShareTrack(track: LocalShareTrack, token: string, full: boolean) {
   const safe = { ...track };
   delete safe.preview_url;
   return {
     ...safe,
-    audio_url: shareAudioUrl(track, token),
+    // Full track (default) streams through the signed grant route; a
+    // preview-only share may use the public 75 s clip. lib/share/playback.
+    audio_url: sharePlaybackUrl(track, token, full),
     peaks_url: track.peaks_url ? signedSharePeaksUrl(token, track.id) : null,
   };
-}
-
-/** Prefer the direct public preview clip (fast + edge-cached + prefetchable);
- *  fall back to the signed proxy for tracks without a generated preview. */
-function shareAudioUrl(track: ShareAudioTrack, token: string): string {
-  const p = track?.preview_url;
-  if (typeof p === 'string' && /^https?:\/\//i.test(p)) return cdnAudioSrc(p);
-  return signedSharePreviewUrl(token, track.id);
 }
 
 function hashIp(req: NextRequest): string {
@@ -72,43 +85,27 @@ function hashIp(req: NextRequest): string {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const passwordHeader = req.headers.get('x-share-password') || '';
+  const password = sharePasswordFrom(req);
   try {
     if (isSupabaseConfigured()) {
       const supabaseAdmin = createServiceClient();
 
-      const { data: share, error: shareError } = await supabaseAdmin
-        .from('share_links')
-        .select('*')
-        .eq('token', token)
-        .single();
+      const resolved = await resolveShareToken(supabaseAdmin, token, ['share_link']);
+      if (resolved?.kind !== 'share_link') return shareNotFoundResponse();
+      const share = resolved.row as unknown as LocalShareLink;
 
-      if (shareError || !share) {
-        return NextResponse.json({ error: 'Share link not found or expired' }, { status: 404 });
-      }
+      const failure = await shareAccessFailure(share, { password });
+      if (failure) return shareGateResponse(failure);
 
-      if (share.revoked_at) {
-        return NextResponse.json({ error: 'This link has been revoked' }, { status: 410 });
-      }
-
-      if (share.expires_at && new Date(share.expires_at) < new Date()) {
-        return NextResponse.json({ error: 'This link has expired' }, { status: 410 });
-      }
-
-      if (share.password_hash) {
-        if (!passwordHeader) {
-          return NextResponse.json({ requiresPassword: true }, { status: 401 });
-        }
-        const ok = await bcrypt.compare(passwordHeader, share.password_hash);
-        if (!ok) {
-          return NextResponse.json({ requiresPassword: true, error: 'Incorrect password' }, { status: 401 });
-        }
-      }
+      // Only the producer's own tracks are served through a share (see
+      // lib/share/share-owner). A buyer-made share row resolves to nothing.
+      share.track_ids = await grantableTrackIds(supabaseAdmin, share.user_id, share.track_ids ?? []);
+      if (share.track_ids.length === 0) return shareNotFoundResponse();
 
       const [tracksRes, stemsRes] = await Promise.all([
         supabaseAdmin
           .from('tracks')
-          .select('id, title, type, audio_url, preview_url, peaks_url, cover_url, duration_seconds, bpm, key, scale, lyrics')
+          .select('id, title, type, audio_url, preview_url, peaks_url, cover_url, duration_seconds, bpm, key, scale, lyrics, created_at')
           .in('id', share.track_ids),
         supabaseAdmin
           .from('stems')
@@ -116,7 +113,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
           .in('track_id', share.track_ids)
       ]);
       const tracks = (tracksRes.data || []) as LocalShareTrack[];
-      const safeTracks = tracks.map((track) => toPublicShareTrack(track, token));
+      const safeTracks = withShareTags(
+        tracks.map((track) => toPublicShareTrack(track, token, isFullPlayback(share))),
+        await loadShareTrackTags(supabaseAdmin, tracks.map((t) => t.id)),
+      );
       const stems = share.allow_downloads
         ? ((stemsRes.data || []) as LocalStem[]).map((stem) => ({
             track_id: stem.track_id,
@@ -134,6 +134,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
         creator = profile || null;
       }
 
+      recordShareEventFor(req, supabaseAdmin, resolved, 'open');
       await supabaseAdmin
         .from('share_links')
         .update({ plays: (share.plays || 0) + 1 })
@@ -151,7 +152,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
         log.warn('share_plays insert failed:', { error: errorMessage(err) });
       }
 
-      const safeShare = withoutPasswordHash(share);
+      const safeShare = { ...withoutPasswordHash(share), full_playback: isFullPlayback(share) };
       return NextResponse.json({
         share: safeShare,
         tracks: safeTracks,
@@ -163,30 +164,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     }
 
     // Local fallback
-    const allLinks = getAll<LocalShareLink>('share_links');
-    const share = allLinks.find((s) => s.token === token);
+    const share = isWellFormedShareToken(token)
+      ? getAll<LocalShareLink>('share_links').find((s) => s.token === token)
+      : undefined;
+    if (!share) return shareNotFoundResponse();
 
-    if (!share) {
-      return NextResponse.json({ error: 'Share link not found or expired' }, { status: 404 });
-    }
-
-    if (share.revoked_at) {
-      return NextResponse.json({ error: 'This link has been revoked' }, { status: 410 });
-    }
-
-    if (share.expires_at && new Date(share.expires_at) < new Date()) {
-      return NextResponse.json({ error: 'This link has expired' }, { status: 410 });
-    }
-
-    if (share.password_hash) {
-      if (!passwordHeader) {
-        return NextResponse.json({ requiresPassword: true }, { status: 401 });
-      }
-      const ok = await bcrypt.compare(passwordHeader, share.password_hash);
-      if (!ok) {
-        return NextResponse.json({ requiresPassword: true, error: 'Incorrect password' }, { status: 401 });
-      }
-    }
+    const failure = await shareAccessFailure(share, { password });
+    if (failure) return shareGateResponse(failure);
 
     const allTracks = getAll<LocalShareTrack>('tracks');
     const trackIdSet = new Set(share.track_ids || []);
@@ -194,7 +178,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     const tracks = (share.track_ids || [])
       .map((id: string) => allTracks.find((t) => t.id === id))
       .filter((track): track is LocalShareTrack => Boolean(track))
-      .map((track) => toPublicShareTrack(track, token));
+      .map((track) => toPublicShareTrack(track, token, isFullPlayback(share)));
 
     // Fetch mock stems
     const allStems = getAll<LocalStem>('stems');
@@ -221,10 +205,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
       log.warn('share_plays insert failed:', { error: errorMessage(err) });
     }
 
-    const safeShare = withoutPasswordHash(share);
+    const safeShare = { ...withoutPasswordHash(share), full_playback: isFullPlayback(share) };
     return NextResponse.json({ share: safeShare, tracks, creator, stems });
   } catch (error) {
-    log.error('share GET failed', { token, error: errorMessage(error) });
+    log.error('share GET failed', { tokenRef: tokenRef(token), error: errorMessage(error) });
     return publicError(error);
   }
 }
@@ -272,38 +256,58 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ t
 /**
  * PATCH /api/share/[token]
  *
- * Owner-only edit for the link's mutable fields. Whitelisted body —
- * passing anything outside the whitelist is silently dropped rather
- * than 400'd so the client can post a partial update without
- * tracking which keys are editable.
+ * Owner-only edit for the link's mutable fields, validated by
+ * `ShareLinkPatchBodySchema`.
  *
  *   title             — display label (search/listing)
  *   allow_downloads   — toggles the download CTA on the share page
- *   expires_days      — 0 / null = clear expiry; positive int =
- *                       set expires_at to now + N days
- *   password          — null clears, string sets a new hash
+ *   full_playback     — full track or the 75 s preview
+ *   expires_days      — 0 = never; positive int = expires_at = now + N days
+ *   password          — null clears, string sets a new bcrypt hash
+ *   recipient_kind    — which share variant renders
+ *   sales_enabled     — Buy buttons; client links only (`resolveSalesRule`)
+ *   track_ids         — the link's whole new ordered track list; every id
+ *                       must be a track the owner can grant (403 otherwise)
+ *
+ * The token never changes on edit. Password and expiry are re-checked by the
+ * share gate on every request, so an edit applies on the next one.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   try {
-    const body = await req.json().catch(() => ({}));
+    const parsed = await readBody(req, ShareLinkPatchBodySchema);
+    if (!parsed.ok) return parsed.res;
+    const body = parsed.data;
     const patch: Record<string, unknown> = {};
     if (typeof body.title === 'string') patch.title = body.title.trim().slice(0, 200) || null;
     if (typeof body.allow_downloads === 'boolean') patch.allow_downloads = body.allow_downloads;
-    if (body.expires_days != null) {
-      const days = Number(body.expires_days);
-      patch.expires_at = days > 0
-        ? new Date(Date.now() + days * 86400000).toISOString()
+    // Mig 121: full track (true) or the 75 s preview (false). Written through
+    // writeWithPlayback below so an unapplied migration fails loudly for
+    // "preview" instead of silently leaving the full track shared.
+    const fullPlayback: boolean | undefined = body.full_playback;
+    if (body.expires_days !== undefined) {
+      patch.expires_at = body.expires_days > 0
+        ? new Date(Date.now() + body.expires_days * 86400000).toISOString()
         : null;
     }
     if (body.password === null) {
       patch.password_hash = null;
-    } else if (typeof body.password === 'string' && body.password.length > 0) {
+    } else if (typeof body.password === 'string') {
       patch.password_hash = await bcrypt.hash(body.password, 10);
     }
-    if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: 'No editable fields in body' }, { status: 400 });
-    }
+    const trackIds = body.track_ids ? normalizeTrackIds(body.track_ids) : undefined;
+    if (trackIds) patch.track_ids = trackIds;
+
+    const applySales = (currentKind: string | null | undefined): NextResponse | null => {
+      const sales = resolveSalesRule(currentKind, body);
+      if (!sales.ok) return NextResponse.json({ error: sales.error }, { status: 400 });
+      Object.assign(patch, sales.fields);
+      return null;
+    };
+    const noFields = () =>
+      Object.keys(patch).length === 0 && fullPlayback === undefined
+        ? NextResponse.json({ error: 'No editable fields in body' }, { status: 400 })
+        : null;
 
     if (isSupabaseConfigured()) {
       const cookieClient = await createServerClient();
@@ -314,7 +318,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ to
       const supabase = createServiceClient();
       const { data: existing } = await supabase
         .from('share_links')
-        .select('id, user_id')
+        .select('id, user_id, recipient_kind')
         .eq('token', token)
         .single();
       if (!existing) {
@@ -323,14 +327,33 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ to
       if (existing.user_id && existing.user_id !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
-      const { data, error } = await supabase
-        .from('share_links')
-        .update(patch)
-        .eq('token', token)
-        .select('*')
-        .single();
+      const refused = applySales(existing.recipient_kind) ?? noFields();
+      if (refused) return refused;
+      if (trackIds) {
+        const allowed = await grantableTrackIds(supabase, user.id, trackIds);
+        if (allowed.length !== trackIds.length) {
+          return NextResponse.json({ error: 'One or more tracks are not yours to share' }, { status: 403 });
+        }
+      }
+      const { data, error } = await writeWithPlayback(fullPlayback, (fields) =>
+        supabase
+          .from('share_links')
+          .update({ ...patch, ...fields })
+          .eq('token', token)
+          .select('*')
+          .single(),
+      );
+      if (error?.code === 'PLAYBACK_MIGRATION') {
+        return NextResponse.json({ error: error.message }, { status: 409 });
+      }
       if (error) throw error;
-      const safe = withoutPasswordHash(data as LocalShareLink);
+      const row = data as LocalShareLink;
+      const safe = {
+        ...withoutPasswordHash(row),
+        full_playback: isFullPlayback(row),
+        password_protected: Boolean(row.password_hash),
+        ...(trackIds ? { tracks: await summarizeTracks(supabase, trackIds) } : {}),
+      };
       return NextResponse.json({ share: safe });
     }
 
@@ -338,11 +361,33 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ to
     const all = getAll<LocalShareLink>('share_links');
     const link = all.find((l) => l.token === token);
     if (!link) return NextResponse.json({ error: 'Share link not found' }, { status: 404 });
-    const updated = update('share_links', link.id, patch);
-    const safe = withoutPasswordHash(updated as LocalShareLink);
+    const refused = applySales((link as { recipient_kind?: string }).recipient_kind) ?? noFields();
+    if (refused) return refused;
+    if (trackIds) {
+      const known = new Set(getAll<{ id: string }>('tracks').map((t) => t.id));
+      if (trackIds.some((id) => !known.has(id))) {
+        return NextResponse.json({ error: 'One or more tracks do not exist' }, { status: 403 });
+      }
+    }
+    const updated = update('share_links', link.id, fullPlayback === undefined ? patch : { ...patch, full_playback: fullPlayback });
+    const safe = {
+      ...withoutPasswordHash(updated as LocalShareLink),
+      full_playback: isFullPlayback(updated as LocalShareLink),
+      password_protected: Boolean((updated as LocalShareLink).password_hash),
+    };
     return NextResponse.json({ share: safe });
   } catch (error) {
-    log.error('share PATCH failed', { token, error: errorMessage(error) });
+    log.error('share PATCH failed', { tokenRef: tokenRef(token), error: errorMessage(error) });
     return publicError(error);
   }
+}
+
+/** Title / type / cover for the new track list, in the list's own order. */
+async function summarizeTracks(supabase: ReturnType<typeof createServiceClient>, ids: string[]) {
+  const { data } = await supabase.from('tracks').select('id, title, type, cover_url').in('id', ids);
+  const byId = new Map(((data ?? []) as Array<{ id: string; title: string; type: string; cover_url: string | null }>).map((t) => [t.id, t]));
+  return ids.flatMap((id) => {
+    const t = byId.get(id);
+    return t ? [{ id: t.id, title: t.title, type: t.type, cover_url: t.cover_url ?? null }] : [];
+  });
 }

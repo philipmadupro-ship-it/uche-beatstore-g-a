@@ -37,13 +37,19 @@ type ShareListItem = {
   title: string | null;
   content_title: string | null;
   kind: string;
+  /** client | producer | rapper | friend; null when the row does not carry it. */
+  recipient_kind: string | null;
   track_ids: string[];
   tracks: TrackSummary[];
   plays: number;
   expires_at: string | null;
   revoked_at: string | null;
   allow_downloads: boolean;
+  /** Full track (default) or the 75 s preview only. Mig 121. */
+  full_playback: boolean;
   password_protected: boolean;
+  /** Buy buttons on the share page (client links only). Null before mig 020. */
+  sales_enabled: boolean | null;
   created_at: string;
   href: string;
   /** The subject's own cover, when it has one. Null falls back to brand artwork. */
@@ -98,13 +104,16 @@ function localLinks(): ShareListItem[] {
       title: share.title ?? null,
       content_title: null,
       kind: share.kind ?? (trackIds.length > 1 ? 'project' : 'track'),
+      recipient_kind: share.recipient_kind ?? null,
       track_ids: trackIds,
       tracks: linkTracks,
       plays: share.plays ?? 0,
       expires_at: share.expires_at ?? null,
       revoked_at: share.revoked_at ?? null,
       allow_downloads: share.allow_downloads !== false,
+      full_playback: share.full_playback !== false,
       password_protected: Boolean(share.password_hash),
+      sales_enabled: share.sales_enabled ?? null,
       created_at: share.created_at,
       href: `/share/${share.token}`,
       cover_url: lead?.cover_url ?? null,
@@ -138,13 +147,16 @@ function localLinks(): ShareListItem[] {
       title: share.label ?? parent?.name ?? parent?.title ?? null,
       content_title: parent?.name ?? parent?.title ?? null,
       kind: contentType,
+      recipient_kind: share.recipient_kind ?? null,
       track_ids: trackIds,
       tracks: linkTracks,
       plays: share.plays ?? 0,
       expires_at: share.expires_at ?? null,
       revoked_at: share.revoked_at ?? null,
       allow_downloads: share.allow_downloads !== false,
+      full_playback: share.full_playback !== false,
       password_protected: Boolean(share.password_hash),
+      sales_enabled: share.sales_enabled ?? null,
       created_at: share.created_at,
       href: `/projects/share/${share.token}`,
       cover_url: parent?.cover_url ?? lead?.cover_url ?? null,
@@ -169,7 +181,8 @@ export async function GET() {
     const [legacyRes, projectsRes, playlistsRes, tracksRes] = await Promise.all([
       owner.admin
         .from('share_links')
-        .select('id, token, title, kind, track_ids, plays, expires_at, revoked_at, allow_downloads, password_hash, created_at')
+        // `*` rather than a column list: full_playback (mig 121) may not exist yet.
+        .select('*')
         .eq('user_id', owner.userId),
       owner.admin.from('projects').select('id, name, cover_url').eq('user_id', owner.userId),
       owner.admin.from('playlists').select('id, name, cover_url').eq('user_id', owner.userId),
@@ -186,8 +199,9 @@ export async function GET() {
     const playlistIds = playlists.map((playlist: any) => playlist.id);
     const trackIds = tracks.map((track: any) => track.id);
 
-    const SHARE_FIELDS =
-      'id, token, content_type, project_id, playlist_id, track_id, label, plays, expires_at, revoked_at, allow_downloads, password_hash, created_at';
+    // `*` rather than a column list: full_playback (mig 121) may not exist yet,
+    // and naming it would fail the whole listing. Only derived fields leave.
+    const SHARE_FIELDS = '*';
 
     // A share is owned transitively — through the project, playlist or track
     // it points at — so ownership is expressed as three id filters rather than
@@ -257,13 +271,16 @@ export async function GET() {
         title: share.title ?? null,
         content_title: null,
         kind: share.kind ?? (ids.length > 1 ? 'project' : 'track'),
+        recipient_kind: share.recipient_kind ?? null,
         track_ids: ids,
         tracks,
         plays: share.plays ?? 0,
         expires_at: share.expires_at ?? null,
         revoked_at: share.revoked_at ?? null,
         allow_downloads: share.allow_downloads !== false,
+        full_playback: share.full_playback !== false,
         password_protected: Boolean(share.password_hash),
+        sales_enabled: share.sales_enabled ?? null,
         created_at: share.created_at,
         href: `/share/${share.token}`,
         cover_url: lead?.cover_url ?? null,
@@ -301,13 +318,16 @@ export async function GET() {
         title: share.label ?? parent?.name ?? parent?.title ?? null,
         content_title: parent?.name ?? parent?.title ?? null,
         kind: contentType,
+        recipient_kind: share.recipient_kind ?? null,
         track_ids: ids,
         tracks,
         plays: share.plays ?? 0,
         expires_at: share.expires_at ?? null,
         revoked_at: share.revoked_at ?? null,
         allow_downloads: share.allow_downloads !== false,
+        full_playback: share.full_playback !== false,
         password_protected: Boolean(share.password_hash),
+        sales_enabled: share.sales_enabled ?? null,
         created_at: share.created_at,
         href: `/projects/share/${share.token}`,
         // The collection's own cover wins; a coverless project borrows its

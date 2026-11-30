@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/auth/ownership';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import { errorMessage } from '@/lib/errors';
-import { ProjectSharePatchBodySchema } from '@/lib/contracts';
-import { readBody } from '@/lib/validate';
+import { handleProjectSharePatch } from '@/lib/share/project-share-patch';
 
 export const runtime = 'nodejs';
 
@@ -66,33 +65,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ shareId: string }> }) {
   const { shareId } = await params;
-  const parsed = await readBody(req, ProjectSharePatchBodySchema);
-  if (!parsed.ok) return parsed.res;
-  const body = parsed.data;
-
-  const patch: Record<string, unknown> = {};
-  if (typeof body.allow_downloads === 'boolean') patch.allow_downloads = body.allow_downloads;
-  if (body.role) patch.role = body.role;
-  if (typeof body.label === 'string') patch.label = body.label.trim() || null;
-  if (typeof body.invited_email === 'string') patch.invited_email = body.invited_email.trim() || null;
-  if (body.revoke === true) patch.revoked_at = new Date().toISOString();
-
-  if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: 'No editable fields in body' }, { status: 400 });
-  }
-
-  try {
+  return handleProjectSharePatch(req, shareId, async () => {
     const gate = await requireShareOwner(shareId);
-    if (!gate.ok) return gate.res;
-    const { data, error } = await gate.admin
-      .from('project_shares')
-      .update(patch)
-      .eq('id', shareId)
-      .select('id, token, role, allow_downloads, expires_at, invited_email, label, plays, revoked_at, created_at')
-      .single();
-    if (error) throw error;
-    return NextResponse.json({ share: data });
-  } catch (error) {
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 });
-  }
+    return gate.ok ? { ok: true, admin: gate.admin } : { ok: false, res: gate.res };
+  });
 }

@@ -2,12 +2,14 @@ name: frequent-crons
 
 # Vercel Hobby only allows crons that run once a day, which made a drop
 # scheduled for 18:00 go live at 06:00 UTC the next morning. This triggers
-# the time-sensitive cron routes every 15 minutes instead. Both routes are
+# the time-sensitive cron routes every 15 minutes instead (process-fulfillment-emails
+# retries a paid buyer's delivery email within minutes, not a day; social-publish
+# carries on a YouTube upload a function could not finish). All routes are
 # idempotent, so the daily Vercel schedule in vercel.json stays as a fallback.
 #
 # Setup (repo → Settings → Secrets and variables → Actions):
 #   CRON_SECRET  — same value as the Vercel env var
-#   APP_URL      — e.g. https://uche-beatstore-g.vercel.app
+#   APP_URL      — e.g. https://uche-beatstore-g-a.vercel.app
 # Until both exist, every run exits early and does nothing.
 #
 # GitHub may start scheduled runs a few minutes late under load, and pauses
@@ -37,7 +39,7 @@ jobs:
             exit 0
           fi
           status=0
-          for route in publish-scheduled process-uploads; do
+          for route in publish-scheduled process-uploads process-stems process-fulfillment-emails social-publish; do
             code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 300 \
               -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/$route" || echo 000)
             echo "$route -> HTTP $code: $(head -c 300 /tmp/out.json 2>/dev/null)"

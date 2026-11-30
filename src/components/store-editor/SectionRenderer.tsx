@@ -23,8 +23,10 @@ import type { CreatorProfile, StoreTrack } from '@/components/store/types';
 import { resolveSection, type SectionSettings, type StoreBreakpoint, type StoreSection, type StoreTheme } from '@/lib/store-editor/layout';
 import { cn } from '@/lib/utils';
 import { pointToPercent } from '@/lib/store-editor/canvas-blocks';
+import { hasLiveContent, safeImageSrc, safeLinkHref, mediaAlignMargins, mediaSizePercent } from '@/lib/store-editor/content-sections';
+import { videoEmbedUrl } from '@/lib/store-editor/video-embed';
+import { storeSocialLinks } from '@/lib/store/social-links';
 import { safeColor, sectionFrame } from '@/lib/store-editor/section-frame';
-import { toVideoEmbed } from '@/lib/store-editor/video-embed';
 
 export type BuilderPlaylist = {
   id: string;
@@ -73,11 +75,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export function SectionRenderer({
-  section, breakpoint, theme, data, editBlocks, editing = false,
+  section, breakpoint, theme, data, editBlocks, live = false,
 }: {
-  /** True on the Store Editor canvas: shows "add … in the inspector" hints that
-   *  must never reach buyers on the live page. */
-  editing?: boolean;
   section: StoreSection;
   breakpoint: StoreBreakpoint;
   theme: StoreTheme;
@@ -93,15 +92,31 @@ export function SectionRenderer({
     onSelect: (id: string | null) => void;
     onMove: (id: string, x: number, y: number, commit: boolean) => void;
   };
+  /**
+   * Set by /store. A buyer-facing render: an empty content section draws
+   * nothing instead of the builder's "add an image URL in the inspector" note,
+   * and a CTA or social link is a real link. The builder leaves it off because
+   * every section there sits inside a selectable `role="button"` frame, and an
+   * anchor nested in it would be invalid and would navigate the preview.
+   */
+  live?: boolean;
 }) {
   const settings = resolveSection(section, breakpoint);
   if (!settings.visible) return null;
+  if (live && !hasLiveContent(section, data.creator)) return null;
+  // Style-group settings apply to every device (the live page is one cached
+  // HTML for all of them), so they are read from the desktop base.
   const textColor = safeColor(resolveSection(section, 'desktop').textColor) ?? undefined;
-  const videoEmbed = section.kind === 'video' ? toVideoEmbed(section.content?.videoUrl) : null;
 
   const pad = spacingFor(settings, theme);
   const inner = cn('mx-auto w-full', widthClass(settings.width));
   const align = settings.align === 'center' ? 'text-center' : settings.align === 'right' ? 'text-right' : 'text-left';
+  // Image and video: the Size slider (a share of the section width), placed by
+  // the section's Align setting. Same object on the canvas and on /store.
+  const mediaBox = {
+    width: `${mediaSizePercent(section.content?.mediaSize)}%`,
+    ...mediaAlignMargins(settings.align),
+  };
 
   const body = (() => {
     switch (section.kind) {
@@ -307,35 +322,44 @@ export function SectionRenderer({
                 {section.content.heading}
               </h2>
             ) : null}
-            {section.content?.body || editing ? (
-            <p
-              className="mx-auto whitespace-pre-wrap leading-relaxed"
-              style={{ color: textColor ?? theme.muted, opacity: textColor ? 0.8 : undefined, fontSize: theme.typeScale, maxWidth: settings.width === 'narrow' ? '60ch' : undefined }}
-            >
-              {section.content?.body || 'Add your text in the inspector.'}
-            </p>
-            ) : null}
-            {section.content?.ctaLabel ? (
-              <span
-                className="mt-4 inline-block border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em]"
-                style={{
-                  borderColor: theme.buttonStyle === 'ghost' ? 'transparent' : theme.accent,
-                  background: theme.buttonStyle === 'solid' ? theme.accent : 'transparent',
-                  color: theme.buttonStyle === 'solid' ? '#0b0b09' : theme.accent,
-                  borderRadius: theme.radius,
-                  borderWidth: theme.borderWidth,
-                }}
+            {section.content?.body || !live ? (
+              <p
+                className="mx-auto whitespace-pre-wrap leading-relaxed"
+                style={{ color: textColor ?? theme.muted, opacity: textColor ? 0.8 : undefined, fontSize: theme.typeScale, maxWidth: settings.width === 'narrow' ? '60ch' : undefined }}
               >
-                {section.content.ctaLabel}
-              </span>
+                {section.content?.body || 'Add your text in the inspector.'}
+              </p>
             ) : null}
+            {section.content?.ctaLabel ? (() => {
+              const href = live ? safeLinkHref(section.content.ctaHref) : null;
+              const external = href !== null && /^https?:/i.test(href);
+              const Cta = href ? 'a' : 'span';
+              return (
+                <Cta
+                  {...(href ? { href, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}) } : {})}
+                  className="mt-4 inline-block border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em]"
+                  style={{
+                    borderColor: theme.buttonStyle === 'ghost' ? 'transparent' : theme.accent,
+                    background: theme.buttonStyle === 'solid' ? theme.accent : 'transparent',
+                    color: theme.buttonStyle === 'solid' ? '#0b0b09' : theme.accent,
+                    borderRadius: theme.radius,
+                    borderWidth: theme.borderWidth,
+                  }}
+                >
+                  {section.content.ctaLabel}
+                </Cta>
+              );
+            })() : null}
           </div>
         );
 
-      case 'image':
+      case 'image': {
+        // https only, on both surfaces: the enforced /store CSP blocks
+        // anything else, so the preview must not show it either.
+        const src = safeImageSrc(section.content?.imageUrl);
         return (
           <div className={cn(inner, 'px-4')}>
-            {section.content?.imageUrl ? (
+            {src ? (
               /**
                * Reserved box rather than a bare <img>.
                *
@@ -347,81 +371,83 @@ export function SectionRenderer({
                * the hero.
                */
               <div
-                className="w-full overflow-hidden"
-                style={{ aspectRatio: '16 / 9', borderRadius: theme.radius }}
+                className="overflow-hidden"
+                style={{ aspectRatio: '16 / 9', borderRadius: theme.radius, ...mediaBox }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary producer-supplied URL, not a known-size asset. */}
                 <img
-                  src={section.content.imageUrl}
-                  alt={section.content.heading || ''}
+                  src={src}
+                  alt={section.content?.heading || ''}
                   loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
               </div>
             ) : (
-              editing ? <EmptyNote icon={Music}>Add an image URL in the inspector</EmptyNote> : null
+              <EmptyNote icon={Music}>
+                {section.content?.imageUrl ? 'Image URLs must start with https://' : 'Add an image URL in the inspector'}
+              </EmptyNote>
             )}
           </div>
         );
+      }
 
-      case 'video':
+      case 'video': {
+        // YouTube or Vimeo only, rewritten to the embed origins the /store
+        // CSP allows. Anything else would play here and be blocked live.
+        const embed = videoEmbedUrl(section.content?.videoUrl);
         return (
           <div className={cn(inner, 'px-4')}>
-            {videoEmbed ? (
+            {embed ? (
               <div
-                className="aspect-video w-full border"
-                style={{ borderColor: theme.border, background: theme.surface, borderRadius: theme.radius }}
+                className="aspect-video overflow-hidden border"
+                style={{ borderColor: theme.border, background: theme.surface, borderRadius: theme.radius, ...mediaBox }}
               >
                 <iframe
-                  src={videoEmbed}
+                  src={embed}
                   title={section.content?.heading || 'Video'}
+                  loading="lazy"
                   className="h-full w-full"
-                  allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture"
+                  allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
                 />
               </div>
             ) : (
-              editing ? (
-                <EmptyNote icon={Music}>
-                  {section.content?.videoUrl ? 'Only YouTube and Vimeo links can be embedded' : 'Paste a YouTube or Vimeo link in the inspector'}
-                </EmptyNote>
-              ) : null
+              <EmptyNote icon={Music}>
+                {section.content?.videoUrl ? 'Only YouTube and Vimeo links can be embedded' : 'Add a YouTube or Vimeo link in the inspector'}
+              </EmptyNote>
             )}
           </div>
         );
+      }
 
-      case 'links':
+      case 'links': {
+        const links = storeSocialLinks(data.creator);
+        const pill = 'border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]';
+        const pillStyle = { borderColor: theme.border, color: theme.muted, borderRadius: theme.radius };
         return (
           <div className={cn(inner, 'px-4', align)}>
             <div className="flex flex-wrap items-center gap-3" style={{ justifyContent: settings.align === 'center' ? 'center' : settings.align === 'right' ? 'flex-end' : 'flex-start' }}>
-              {[
-                data.creator?.instagram_handle && 'Instagram',
-                data.creator?.twitter_handle && 'X',
-                data.creator?.spotify_url && 'Spotify',
-                data.creator?.soundcloud_url && 'SoundCloud',
-                data.creator?.website_url && 'Website',
-              ].filter(Boolean).length === 0 ? (
+              {links.length === 0 ? (
                 <EmptyNote icon={Music}>No social links set on your profile</EmptyNote>
+              ) : links.map((link) => live ? (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(pill, 'transition-colors hover:border-white/20')}
+                  style={pillStyle}
+                >
+                  {link.label}
+                </a>
               ) : (
-                [
-                  data.creator?.instagram_handle && 'Instagram',
-                  data.creator?.twitter_handle && 'X',
-                  data.creator?.spotify_url && 'Spotify',
-                  data.creator?.soundcloud_url && 'SoundCloud',
-                  data.creator?.website_url && 'Website',
-                ].filter(Boolean).map((label) => (
-                  <span
-                    key={String(label)}
-                    className="border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em]"
-                    style={{ borderColor: theme.border, color: theme.muted, borderRadius: theme.radius }}
-                  >
-                    {String(label)}
-                  </span>
-                ))
-              )}
+                <span key={link.label} className={pill} style={pillStyle}>{link.label}</span>
+              ))}
             </div>
           </div>
         );
+      }
 
       case 'canvas':
         return (
@@ -506,10 +532,10 @@ export function SectionRenderer({
                   {block.kind === 'shape' ? (
                     <span className="block h-full w-full" style={{ background: block.color ?? theme.accent }} />
                   ) : null}
-                  {block.kind === 'image' && block.imageUrl ? (
+                  {block.kind === 'image' && safeImageSrc(block.imageUrl) ? (
                     // eslint-disable-next-line @next/next/no-img-element -- arbitrary producer-supplied URL.
                     <img
-                      src={block.imageUrl}
+                      src={safeImageSrc(block.imageUrl)!}
                       alt=""
                       loading="lazy"
                       decoding="async"

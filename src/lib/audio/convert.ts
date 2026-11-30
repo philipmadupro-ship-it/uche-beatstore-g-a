@@ -3,6 +3,12 @@ import 'server-only';
 // imports here break Turbopack's app-route bundling — its stub for
 // `fs` doesn't expose the `promises` namespace, and we don't want this
 // module ever pulled into a non-Node bundle anyway.
+import {
+  ffmpegCandidatePaths,
+  probeFfmpeg,
+  type FfmpegProbe,
+  type FfmpegProbeDeps,
+} from './ffmpeg-locate';
 
 /**
  * Server-side audio conversion via ffmpeg.
@@ -43,56 +49,76 @@ function ffmpegEnv(): NodeJS.ProcessEnv {
 }
 
 /**
- * Resolve the ffmpeg binary candidates without importing `ffmpeg-static`.
+ * Locating the binary: lib/audio/ffmpeg-locate. We never import
+ * `ffmpeg-static` (its dynamic require makes Turbopack's NFT tracer pull in
+ * the whole project); next.config.ts traces the binary file itself.
  *
- * The package's JS entry point uses a dynamic require/path join that makes
- * Turbopack's NFT tracer think the whole project should be included. The
- * installed binary path is stable (`node_modules/ffmpeg-static/ffmpeg` on
- * macOS/Linux), and next.config.ts explicitly traces that file for deployment.
+ * Positive results cache forever; NEGATIVE results expire after 60s so a
+ * transient failure does not strand the process. The last probe is kept for
+ * `ffmpegStatus()`, which is how a producer can see WHY it failed.
  */
 let ffmpegBinCache: string | null = null;
-function ffmpegCandidates(): string[] {
-  const candidates: string[] = [];
-  if (process.env.FFMPEG_BIN) candidates.push(process.env.FFMPEG_BIN);
-  candidates.push(
-    `./node_modules/ffmpeg-static/ffmpeg${process.platform === 'win32' ? '.exe' : ''}`,
-    'ffmpeg',
-  );
-  return [...new Set(candidates)];
-}
-
-/**
- * Detect ffmpeg availability. Positive results cache forever (the binary
- * isn't going to vanish mid-process); NEGATIVE results expire after
- * 60s so a transient flake (zombie pid, slow brew install completing
- * mid-dev-session, etc.) doesn't permanently strand the analyze flow
- * for the rest of the process lifetime.
- */
 let ffmpegAvailable: boolean | null = null;
 let ffmpegCheckedAt = 0;
+let lastProbe: FfmpegProbe | null = null;
 const FFMPEG_NEG_TTL_MS = 60_000;
+
+async function probeDeps(): Promise<FfmpegProbeDeps> {
+  const { spawn } = await import('node:child_process');
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  return {
+    exists: async (bin) => {
+      if (!bin.includes('/')) return null; // bare name, resolved through PATH
+      try { await fs.access(bin); return true; } catch { return false; }
+    },
+    run: (bin) => new Promise<string | null>((resolve) => {
+      let stderr = '';
+      let proc;
+      try {
+        proc = spawn(bin, ['-version'], { stdio: ['ignore', 'ignore', 'pipe'], env: ffmpegEnv() });
+      } catch (e) {
+        resolve((e as NodeJS.ErrnoException).code ?? String(e));
+        return;
+      }
+      proc.stderr?.on('data', (d: Buffer) => { if (stderr.length < 400) stderr += d.toString(); });
+      proc.on('error', (e: NodeJS.ErrnoException) => resolve(e.code ?? e.message));
+      proc.on('exit', (code, signal) => resolve(
+        code === 0 ? null : `exit ${code ?? signal}${stderr ? `: ${stderr.trim().slice(0, 200)}` : ''}`,
+      ));
+    }),
+    copyExecutable: async (bin) => {
+      const dest = path.join(os.tmpdir(), 'ffmpeg-bin');
+      await fs.copyFile(bin, dest);
+      await fs.chmod(dest, 0o755);
+      return dest;
+    },
+  };
+}
 
 async function checkFfmpeg(): Promise<boolean> {
   if (ffmpegAvailable === true) return true;
   if (ffmpegAvailable === false && Date.now() - ffmpegCheckedAt < FFMPEG_NEG_TTL_MS) {
     return false;
   }
-  const { spawn } = await import('node:child_process');
-  ffmpegAvailable = false;
-  for (const bin of ffmpegCandidates()) {
-    const ok = await new Promise<boolean>((resolve) => {
-      const proc = spawn(bin, ['-version'], { stdio: 'ignore', env: ffmpegEnv() });
-      proc.on('error', () => resolve(false));
-      proc.on('exit', (code) => resolve(code === 0));
-    });
-    if (ok) {
-      ffmpegBinCache = bin;
-      ffmpegAvailable = true;
-      break;
-    }
-  }
+  const candidates = ffmpegCandidatePaths({
+    envBin: process.env.FFMPEG_BIN,
+    cwd: process.cwd(),
+    platform: process.platform,
+  });
+  lastProbe = await probeFfmpeg(candidates, await probeDeps());
+  ffmpegBinCache = lastProbe.bin;
+  ffmpegAvailable = Boolean(lastProbe.bin);
   ffmpegCheckedAt = Date.now();
+  if (!ffmpegAvailable) console.warn('ffmpeg unavailable', JSON.stringify(lastProbe.attempts));
   return ffmpegAvailable;
+}
+
+/** Whether ffmpeg runs here, which binary, and why each candidate failed. */
+export async function ffmpegStatus(): Promise<{ available: boolean } & FfmpegProbe> {
+  const available = await checkFfmpeg();
+  return { available, bin: ffmpegBinCache, attempts: lastProbe?.attempts ?? [] };
 }
 
 async function runFfmpegToBuffer(
@@ -176,6 +202,37 @@ export async function convertToWavBuffer(input: Buffer): Promise<Buffer | null> 
 }
 
 /**
+ * Decode any audio ffmpeg can read to MONO float PCM at `sampleRate` (44.1 kHz
+ * by default) — the input of `buildWaveformModel` on the server. Float32 little-
+ * endian straight off the pipe, so there is no 16-bit rounding before the peaks
+ * are taken. Returns null when ffmpeg is unavailable or the input is unreadable.
+ */
+export async function decodeToMonoFloat32(input: Buffer, sampleRate = 44100): Promise<Float32Array | null> {
+  if (!(await checkFfmpeg())) return null;
+  try {
+    const raw = await runFfmpegToBuffer([
+        '-i', 'pipe:0',
+        '-vn',
+        '-ac', '1',
+        '-ar', String(sampleRate),
+        '-f', 'f32le',
+        'pipe:1',
+      ],
+      input,
+      30_000,
+    );
+    if (!raw || raw.length < 4) return null;
+    // Copy into a fresh, aligned buffer: a pooled Buffer's byteOffset need not be a multiple of 4.
+    const samples = new Float32Array(Math.floor(raw.length / 4));
+    new Uint8Array(samples.buffer).set(raw.subarray(0, samples.length * 4));
+    return samples;
+  } catch (err) {
+    console.warn('ffmpeg float decode failed:', err);
+    return null;
+  }
+}
+
+/**
  * Create the public listening derivative for a private master.
  *
  * 96 kbps MP3 is intentionally good enough for store discovery while being
@@ -249,6 +306,62 @@ export async function makePreviewMp3Buffer(
     );
   } catch (err) {
     console.warn('mp3 preview conversion failed:', err);
+    return null;
+  }
+}
+
+/**
+ * The lossy FULL-LENGTH listening derivative of a master (LABEL-72): the whole recording as a 128 kbps stereo
+ * MP3, so the public store can play a released song without the master ever being streamed. Same ffmpeg path
+ * as the preview clip, without the truncation, and a timeout sized for a full track. Null when ffmpeg is
+ * unavailable or the input is unreadable — callers must NOT fall back to the master.
+ */
+export async function makeFullLossyMp3Buffer(input: Buffer): Promise<Buffer | null> {
+  if (!(await checkFfmpeg())) {
+    console.warn('ffmpeg not available - full-length derivative was not generated.');
+    return null;
+  }
+  try {
+    return await runFfmpegToBuffer(
+      ['-i', 'pipe:0', '-vn', '-map_metadata', '-1', '-ac', '2', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '128k', '-f', 'mp3', 'pipe:1'],
+      input,
+      240_000,
+    );
+  } catch (err) {
+    console.warn('full-length derivative conversion failed:', err);
+    return null;
+  }
+}
+
+/**
+ * Transcode a whole master to the MP3 a lease buyer is sold: 320 kbps CBR
+ * stereo at 44.1 kHz, metadata stripped. Unlike the 96 kbps public preview this
+ * is the deliverable, so quality is the point; the master stays in private
+ * storage. Works for any input ffmpeg reads (wav, flac, aiff, m4a, ogg).
+ * Returns null when ffmpeg is unavailable or the input is unreadable.
+ */
+export async function makeDeliveryMp3Buffer(input: Buffer): Promise<Buffer | null> {
+  if (!(await checkFfmpeg())) {
+    console.warn('ffmpeg not available - delivery mp3 was not generated.');
+    return null;
+  }
+  try {
+    return await runFfmpegToBuffer([
+        '-i', 'pipe:0',
+        '-vn',
+        '-map_metadata', '-1',
+        '-ac', '2',
+        '-ar', '44100',
+        '-c:a', 'libmp3lame',
+        '-b:a', '320k',
+        '-f', 'mp3',
+        'pipe:1',
+      ],
+      input,
+      180_000,
+    );
+  } catch (err) {
+    console.warn('delivery mp3 conversion failed:', err);
     return null;
   }
 }

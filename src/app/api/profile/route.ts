@@ -4,8 +4,12 @@ import { getCreatorProfile, updateCreatorProfile } from '@/lib/actions/profile';
 import { errorMessage, schemaCacheMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
 const log = createLogger('api.profile');
-import { readBody } from '@/lib/validate';
+import { isUUID, readBody } from '@/lib/validate';
 import { CreatorProfilePatchSchema } from '@/lib/contracts';
+import { SCHEDULE_HEADING_ERROR, hasScheduleSection } from '@/lib/contracts/license-contract';
+import { createServiceClient } from '@/lib/auth/ownership';
+import { ensurePersonalOrg } from '@/lib/labelos/personal-org';
+import { isLabelOsEnabled } from '@/lib/labelos/flag';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +54,7 @@ export async function POST(req: NextRequest) {
       contact_email,
       accent_color,
       font_style,
+      text_color_primary,
       seo_title,
       seo_description,
       og_image_url,
@@ -62,7 +67,23 @@ export async function POST(req: NextRequest) {
       voice_tag_interval_seconds,
       bundle_discount_threshold,
       bundle_discount_percent,
+      store_layout,
     } = body;
+
+    // The Schedule of Terms is generated for every contract; wording that carries one is never
+    // STORED (LICENSE-05). A template that already holds the heading and is sent back UNCHANGED
+    // (the Store Editor saves its whole form) is left as it is, so a bio or price save is not
+    // blocked by it; the contract build strips the section at every sale. A changed one is a 400.
+    let namedBody: Record<string, unknown> = body;
+    if (typeof license_template_md === 'string' && hasScheduleSection(license_template_md)) {
+      const current = await getCreatorProfile();
+      const stored = (current.profile as { license_template_md?: string | null } | null)?.license_template_md ?? null;
+      if (current.error || stored !== license_template_md) {
+        return NextResponse.json({ error: SCHEDULE_HEADING_ERROR, field: 'license_template_md' }, { status: 400 });
+      }
+      namedBody = { ...body };
+      delete namedBody.license_template_md;
+    }
 
     const payload = {
       display_name: display_name || null,
@@ -94,6 +115,8 @@ export async function POST(req: NextRequest) {
       // Storefront theme (migration 034)
       accent_color: accent_color || '#FFFFFF',
       font_style: font_style || 'default',
+      // Migration 036. Null = the storefront's default white.
+      text_color_primary: text_color_primary || null,
       // Storefront SEO + share card (migration 055)
       seo_title: seo_title || null,
       seo_description: seo_description || null,
@@ -112,17 +135,22 @@ export async function POST(req: NextRequest) {
       // Bundle/quantity discount (migration 077)
       ...(bundle_discount_threshold !== undefined && { bundle_discount_threshold: Math.max(0, Math.min(99, Math.round(Number(bundle_discount_threshold) || 0))) }),
       ...(bundle_discount_percent !== undefined && { bundle_discount_percent: Math.max(0, Math.min(90, Number(bundle_discount_percent) || 0)) }),
+      // Store Editor → Design layout (migration 113). Missing from this
+      // whitelist until STORE-08: the builder's autosave got a 200 and the
+      // layout was never written, so nothing arranged in Design reached /store.
+      ...(store_layout !== undefined && { store_layout: store_layout ?? null }),
     };
 
-    const result = await updateCreatorProfile(pickProvidedProfileFields(payload, body));
+    const result = await updateCreatorProfile(pickProvidedProfileFields(payload, namedBody));
     if (result.error) {
-      const status = result.error === 'Not authenticated' ? 401 : 500;
+      const status = result.error === 'Not authenticated' ? 401 : 'forbidden' in result && result.forbidden ? 403 : 500;
       // A pending migration is the most common cause of a failed profile
       // write in this codebase, and PostgREST's own wording is written for
       // whoever is debugging PostgREST. Say what to actually do instead.
       const pending = schemaCacheMessage(result.error);
       return NextResponse.json({ error: pending ?? result.error }, { status: pending ? 503 : status });
     }
+    await ensureProducerOrg(result.profile);
     return NextResponse.json({ profile: result.profile });
   } catch (error) {
     log.error('Profile POST API error:', { error: errorMessage(error) });
@@ -131,6 +159,24 @@ export async function POST(req: NextRequest) {
       { error: pending ?? errorMessage(error) },
       { status: pending ? 503 : 500 },
     );
+  }
+}
+
+/**
+ * Label OS (LABEL-07): the producer owns a personal `producer` org. A side
+ * effect of a successful save that never fails it — idempotent and
+ * concurrency-safe in SQL, skipped before migrations 136/137 are applied,
+ * and a no-op for anyone but the producer (only they reach a saved profile).
+ */
+async function ensureProducerOrg(profile: unknown) {
+  const userId = (profile as { user_id?: unknown } | null)?.user_id;
+  if (!isUUID(userId)) return; // local-store mode: no database
+  // LABEL-74: with Label OS off a profile save must not create org rows.
+  if (!isLabelOsEnabled()) return;
+  try {
+    await ensurePersonalOrg(createServiceClient(), userId);
+  } catch (error) {
+    log.warn('personal org not ensured', { error: errorMessage(error) });
   }
 }
 

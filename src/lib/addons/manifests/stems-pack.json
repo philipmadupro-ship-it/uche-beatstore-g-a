@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "stems-pack",
+  "name": "Stems pack",
+  "tagline": "Named stems and chord MIDI",
+  "description": "One zip of a beat's named stems, its chord MIDI and a README, ready to send or sell. Buyers whose licence includes stems get the same pack on their download page.",
+  "kind": "native",
+  "entry": "/library/stems-pack",
+  "hub": "catalog",
+  "opensOn": ["track"],
+  "trackActions": [
+    { "id": "stems-pack", "label": "Stems pack", "path": "/library/stems-pack?track={track}" }
+  ],
+  "capabilities": ["track.read", "track.audio"],
+  "outputs": [],
+  "local": true,
+  "cloud": null,
+  "tokenScopes": []
+}

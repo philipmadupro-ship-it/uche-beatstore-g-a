@@ -5,6 +5,11 @@ import { allowedImageHostnames } from "./src/lib/images/remote-hosts";
 const projectRoot = fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // `next dev` appends a managed "read node_modules/next/dist/docs" block to
+  // AGENTS.md whenever it detects an AI coding agent. AGENTS.md here is the
+  // product spec (engineering notes live in CLAUDE.md), so every agent run
+  // left an uncommitted edit to it that had to be dropped by hand.
+  agentRules: false,
   // Baseline security headers on every response. HSTS forces HTTPS;
   // nosniff blocks MIME-confusion; X-Frame-Options stops clickjacking;
   // Referrer-Policy trims referer leakage; Permissions-Policy disables
@@ -42,6 +47,13 @@ const nextConfig: NextConfig = {
     // beat-match upload, which has since been removed; kept because the
     // default 10MB is low for any audio-bearing action.
     serverActions: { bodySizeLimit: '25mb' },
+    // src/proxy.ts runs on /api/*, and Next buffers a request body for it up to
+    // this size (default 10 MB) and silently TRUNCATES the rest. The local
+    // visualizer upload (no R2: PUT /api/tracks/[id]/visualizer/upload/…) takes
+    // MP4s up to 300 MB (MAX_VISUALIZER_BYTES), so a 15 s render (~10.5 MB) was
+    // stored cut short. With R2 the bytes go straight to the bucket, and Vercel
+    // caps request bodies far below this anyway.
+    proxyClientMaxBodySize: '300mb',
   },
   // Cover art lives in Cloudflare R2's public bucket. Allowlist it so
   // next/image can optimize (resize + AVIF/WebP) the storefront covers —
@@ -65,6 +77,9 @@ const nextConfig: NextConfig = {
     // gets the empty `fs` stub from resolveAlias below and throws while the
     // build collects route config. Loaded from node_modules it sees real fs.
     'exceljs',
+    // pdfkit reads its font metric files with fs.readFileSync at runtime. Bundled, it gets the
+    // empty `fs` stub below and every PDF (LABEL-58 contracts) fails with "readFileSync is not a function".
+    'pdfkit',
     'audio-decode',
     '@wasm-audio-decoders/opus-ml',
     '@wasm-audio-decoders/common',
@@ -85,6 +100,21 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/tracks/[id]/analyze': ['./node_modules/ffmpeg-static/ffmpeg'],
     '/api/cron/backfill-previews': ['./node_modules/ffmpeg-static/ffmpeg'],
+    // Upload processing (lib/upload/processing) runs inside these three. They
+    // were missing, so every production upload got no preview clip at all.
+    '/api/upload/complete': ['./node_modules/ffmpeg-static/ffmpeg'],
+    '/api/upload': ['./node_modules/ffmpeg-static/ffmpeg'],
+    '/api/cron/process-uploads': ['./node_modules/ffmpeg-static/ffmpeg'],
+    '/api/tracks/previews/backfill': ['./node_modules/ffmpeg-static/ffmpeg'],
+    '/api/audio/diagnostics': ['./node_modules/ffmpeg-static/ffmpeg'],
+    // LABEL-72: the lossy full-length listening copy of a master is cut with ffmpeg when full songs are put on
+    // the store, and on first listen for a project member who may listen but not download.
+    '/api/org/[orgId]/releases/[releaseId]/store': ['./node_modules/ffmpeg-static/ffmpeg'],
+    '/api/org/[orgId]/audio/[trackId]': ['./node_modules/ffmpeg-static/ffmpeg'],
+    // The MP3 a lease buyer is sold is made from the master on first download.
+    '/api/store/download-file': ['./node_modules/ffmpeg-static/ffmpeg'],
+    // "Make MP3 now" in the track drawer runs the same transcode.
+    '/api/tracks/[id]/mp3': ['./node_modules/ffmpeg-static/ffmpeg'],
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {

@@ -7,9 +7,11 @@ import { getAuddFeatures } from '@/lib/audio/audd';
 import { mergeFeatures } from '@/lib/audio/merge';
 import { isSupabaseConfigured, insert, update, getAll } from '@/lib/local-store';
 import { requireRowOwnership } from '@/lib/db';
+import { requireProducer } from '@/lib/auth/ownership';
 import { createClient as createServerClient } from '@/lib/supabase/server';
 import { nextVersionLabel } from '@/lib/naming';
 import { parseTitleMetadata } from '@/lib/upload/title-metadata';
+import { parseClientAnalysis, type ClientAnalysis } from '@/lib/contracts/client-analysis';
 import { persistTrackCollaborators } from '@/lib/upload/collaborators';
 import { errorMessage } from '@/lib/errors';
 import { enqueueUploadProcessingJob } from '@/lib/upload/processing';
@@ -91,6 +93,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
       }
       authenticatedUserId = user.id;
+      // Buyers share this Supabase auth; only the producer may upload.
+      const producer = await requireProducer();
+      if (!producer.ok) return producer.res;
       if (replaceTrackId) {
         const owner = await requireRowOwnership('tracks', replaceTrackId);
         if (!owner.ok) return owner.res;
@@ -115,9 +120,14 @@ export async function POST(req: NextRequest) {
     const safeContentType = detectContentType(ext, file.type);
 
     // 3. Parse optional client analysis
-    let clientAnalysis: Partial<AudioFeatures> | null = null;
+    // Validated per field; see lib/contracts/client-analysis.
+    let clientAnalysis: ClientAnalysis | null = null;
     if (clientAnalysisRaw) {
-      try { clientAnalysis = JSON.parse(clientAnalysisRaw) as Partial<AudioFeatures>; } catch {}
+      let raw: unknown = null;
+      try { raw = JSON.parse(clientAnalysisRaw); } catch { raw = '(unparseable)'; }
+      const parsed = parseClientAnalysis(raw);
+      if (parsed.rejected.length) console.warn('upload: dropped invalid client analysis fields', parsed.rejected);
+      clientAnalysis = parsed.analysis;
     }
 
     // 4. Upload to storage
@@ -172,7 +182,7 @@ export async function POST(req: NextRequest) {
     let previewUrl: string | null = null;
     if (!isSupabaseConfigured()) {
       try {
-        previewUrl = await uploadPublicPreview(buffer);
+        previewUrl = await uploadPublicPreview(buffer, file.name);
       } catch (err) {
         console.warn('Preview generation/upload failed, track remains private:', err);
       }

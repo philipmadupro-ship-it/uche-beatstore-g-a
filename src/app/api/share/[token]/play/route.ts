@@ -1,9 +1,11 @@
+import { recordShareEventFor } from '@/lib/links/share-events-server';
 import { NextRequest, NextResponse } from 'next/server';
 import { isSupabaseConfigured, insert, createServiceClient } from '@/lib/db';
 import { createHash } from 'crypto';
 import { errorMessage } from '@/lib/errors';
 import { publicError } from '@/lib/api-error';
 import { createLogger } from '@/lib/log';
+import { isWellFormedShareToken, resolveShareToken, shareNotFoundResponse } from '@/lib/share/token-access';
 const log = createLogger('api.share.token.play');
 
 function hashIp(req: NextRequest): string {
@@ -20,6 +22,8 @@ function hashIp(req: NextRequest): string {
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // Anything that cannot be one of our tokens never reaches share_plays.
+  if (!isWellFormedShareToken(token)) return shareNotFoundResponse();
   try {
     const body = await req.json().catch(() => ({}));
     const track_id = typeof body.track_id === 'string' ? body.track_id : null;
@@ -46,6 +50,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
         ({ error } = await supabase.from('share_plays').insert(legacy));
       }
       if (error) throw error;
+      const resolved = await resolveShareToken(supabase, token, ['project_share', 'share_link']);
+      if (resolved) recordShareEventFor(req, supabase, resolved, 'play', track_id);
     } else {
       insert('share_plays', row);
     }

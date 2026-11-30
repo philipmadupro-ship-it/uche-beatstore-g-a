@@ -2,11 +2,13 @@
 
 import {
   X, Lock, Link2, Download, Calendar, Check, Copy, Loader2,
-  Eye, MessageSquare, Edit3, Mail, Trash2, Send, ShoppingBag,
+  Eye, MessageSquare, Pencil, Mail, Trash2, Send, ShoppingBag, Headphones,
 } from 'lucide-react';
+import { PlaybackChoice } from '@/components/share/PlaybackChoice';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { useCallback, useEffect, useState } from 'react';
 import { copyToClipboard } from '@/lib/clipboard';
+import { shareOpensLabel } from '@/lib/links/share-link';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
@@ -16,6 +18,8 @@ interface ContentShare {
   token: string;
   role: 'viewer' | 'commenter' | 'editor';
   allow_downloads: boolean;
+  /** Full track (default) or the 75 s preview only. Mig 121. */
+  full_playback?: boolean;
   expires_at: string | null;
   invited_email: string | null;
   label: string | null;
@@ -35,7 +39,7 @@ interface Props {
 const ROLE_INFO: Record<ContentShare['role'], { label: string; help: string; icon: React.ComponentType<{ size?: number }> }> = {
   viewer:    { label: 'Viewer',    help: 'Can stream tracks',               icon: Eye },
   commenter: { label: 'Commenter', help: 'Can stream + leave comments',     icon: MessageSquare },
-  editor:    { label: 'Editor',    help: 'Reserved — same as commenter',    icon: Edit3 },
+  editor:    { label: 'Editor',    help: 'Reserved — same as commenter',    icon: Pencil },
 };
 
 function apiBase(contentType: 'project' | 'playlist' | 'track', contentId: string) {
@@ -65,6 +69,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
   const [recipientKind, setRecipientKind] = useState<'client' | 'producer' | 'rapper' | 'friend'>('client');
   const [salesEnabled, setSalesEnabled] = useState(false);
   const [allowDownloads, setAllowDownloads] = useState(true);
+  const [fullPlayback, setFullPlayback] = useState(true);
   const [passwordProtect, setPasswordProtect] = useState(false);
   const [password, setPassword] = useState('');
   const [expiryEnabled, setExpiryEnabled] = useState(false);
@@ -105,6 +110,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
           recipient_kind: recipientKind,
           sales_enabled: salesEnabled,
           allow_downloads: allowDownloads,
+          full_playback: fullPlayback,
           password: passwordProtect && password ? password : null,
           expires_days: expiryEnabled ? expiryDays : 0,
           invited_email: invitedEmail.trim() || null,
@@ -173,6 +179,22 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
     }
   };
 
+  const togglePlayback = async (s: ContentShare) => {
+    try {
+      const res = await fetch(`/api/shares/${s.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_playback: s.full_playback === false }),
+      });
+      if (!res.ok) {
+        throw new Error(await responseError(res));
+      }
+      fetchShares();
+    } catch (err: unknown) {
+      toast.error('Update failed', errorDetail(err));
+    }
+  };
+
   const toggleDownloads = async (s: ContentShare) => {
     try {
       const res = await fetch(`/api/shares/${s.id}`, {
@@ -214,7 +236,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
             style={{ background: 'radial-gradient(circle, #FFFFFF 0%, transparent 70%)' }}
           />
           <div className="relative z-10 flex items-start gap-4">
-            <div className="w-14 h-14 bg-white/[0.05] rounded-xl overflow-hidden shrink-0 border border-white/[0.08] shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
+            <div data-testid="share-content-cover" className="relative w-14 h-14 bg-white/[0.05] rounded-xl overflow-hidden shrink-0 border border-white/[0.08] shadow-[0_4px_16px_rgba(0,0,0,0.4)]">
               <ArtworkFallback
                 src={coverUrl}
                 seed={contentId}
@@ -297,6 +319,8 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                 })}
               </div>
             </div>
+
+            <PlaybackChoice fullPlayback={fullPlayback} onChange={setFullPlayback} />
 
             <div className="space-y-2">
               <ToggleRow
@@ -452,8 +476,9 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                           {expired && !revoked && <span className="text-[8px] text-yellow-500 uppercase">Expired</span>}
                         </div>
                         <p className="text-[9px] font-mono text-white/40 mt-0.5 truncate">
-                          {s.plays} {s.plays === 1 ? 'play' : 'plays'} · created {fmtDate(s.created_at)}
+                          {shareOpensLabel(s.plays)} · created {fmtDate(s.created_at)}
                           {s.expires_at ? ` · expires ${fmtDate(s.expires_at)}` : ''}
+                          {s.full_playback === false ? ' · 1:15 preview' : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -463,6 +488,14 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                           title="Copy link"
                         >
                           <Copy size={11} />
+                        </button>
+                        <button
+                          onClick={() => togglePlayback(s)}
+                          className={`p-1.5 rounded hover:bg-white/[0.05] transition-colors ${s.full_playback !== false ? 'text-white' : 'text-white/40'}`}
+                          title={s.full_playback !== false ? 'Full track: click to limit to the 1:15 preview' : '1:15 preview: click to share the full track'}
+                          aria-label={s.full_playback !== false ? 'Limit to the 1:15 preview' : 'Share the full track'}
+                        >
+                          <Headphones size={11} />
                         </button>
                         <button
                           onClick={() => toggleDownloads(s)}

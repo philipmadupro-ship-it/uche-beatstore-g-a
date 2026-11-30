@@ -17,6 +17,8 @@
  * happens.
  */
 
+import { VIDEO_EMBED_ORIGINS } from '@/lib/store-editor/video-embed';
+
 export function isCspEnforcedPath(pathname: string): boolean {
   return pathname === '/store' || pathname.startsWith('/store/');
 }
@@ -54,10 +56,17 @@ export function buildCsp(nonce: string, framable = false): string {
     `media-src 'self' blob: https:`,
     `font-src 'self' data:`,
     `connect-src 'self' https: wss:`,
-    // Audio analysis runs in blob: workers (dashboard). Explicit so workers
-    // don't fall back to script-src, which has no blob:.
+    // Essentia analysis + chord workers are same-origin classic scripts under
+    // /_next/static/media that importScripts the UMD builds (essentia.js,
+    // tfjs + its WASM backend) and fetch the basic-pitch model from 'self'.
+    // blob: stays for any worker built from a Blob; nothing third-party.
     `worker-src 'self' blob:`,
-    `frame-src https://js.stripe.com https://*.js.stripe.com https://*.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://player.vimeo.com`,
+    // Same-origin frames: the dashboard hosts the U2C Studio add-on from
+    // /addons/<id>/ in an iframe (components/addons/AddonHost). No new
+    // external origin. Then Stripe's embedded checkout, plus the storefront
+    // `video` section's two embed origins. That section only ever emits these (see
+    // lib/store-editor/video-embed.ts), so this list and it cannot drift.
+    `frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://*.stripe.com https://hooks.stripe.com ${VIDEO_EMBED_ORIGINS.join(' ')}`,
     frameAncestors,
     `base-uri 'self'`,
     `form-action 'self'`,

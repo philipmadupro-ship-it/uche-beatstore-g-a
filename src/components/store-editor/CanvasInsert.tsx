@@ -53,6 +53,10 @@ export function CanvasInsert({ onInsert, zoom = 1 }: {
               <button
                 key={preset.id}
                 type="button"
+                // Named by its label alone; the hint is a description, not part of
+                // the name, so "Video" is findable as Video.
+                aria-label={preset.label}
+                title={preset.hint}
                 onClick={() => { onInsert(preset); setOpen(false); }}
                 className="rounded-lg border border-transparent px-3 py-2 text-left transition-colors hover:border-white/15 hover:bg-white/[0.06]"
               >

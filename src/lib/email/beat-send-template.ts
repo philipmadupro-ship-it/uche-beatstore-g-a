@@ -36,8 +36,13 @@ export interface BeatSendEmailOpts {
   message: string;
   /** Whether downloads are enabled — shown in permissions row. */
   allowDownloads: boolean;
-  /** Expiry days (0 = never). Shown in permissions row. */
-  expiresDays: number;
+  /**
+   * The share row's `expires_at` (null = never). Shown in permissions row.
+   * An absolute timestamp, not a day count: the same link is re-sent by the
+   * follow-up nudge weeks later, and "expires in N days" computed at send
+   * time was wrong the moment it was not the day the link was created.
+   */
+  expiresAt: string | null;
   /** Subject line (returned separately so callers can pass to Resend). */
   subject?: string;
   /** "tracks" | "project" — changes the eyebrow label and button text. */
@@ -46,14 +51,33 @@ export interface BeatSendEmailOpts {
   tracks?: Array<{ title: string; bpm?: number | null; key?: string | null; type?: string | null }>;
   /** Producer display name. Falls back to "U2C Beatstore". */
   producerName?: string;
+  /**
+   * What the recipient may do on the page beyond listening ("You can leave
+   * feedback on this project."). Rendered under the meta line; omitted for a
+   * viewer. Built by `accessNoteFor` in beat-send-input.ts.
+   */
+  accessNote?: string | null;
+}
+
+/**
+ * Permissions-row copy for a share's expiry. Formatted in UTC so the date in
+ * the email does not depend on the server's region.
+ */
+export function shareExpiryText(expiresAt: string | null | undefined): string {
+  if (!expiresAt) return 'No expiry';
+  const t = new Date(expiresAt);
+  if (!Number.isFinite(t.getTime())) return 'No expiry';
+  const date = t.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `Link expires ${date}`;
 }
 
 /** Returns the full email HTML string. */
 export function buildBeatSendEmail(opts: BeatSendEmailOpts): string {
   const {
     recipientName, shareUrl, packTitle, packMeta, coverUrl, message,
-    allowDownloads, expiresDays, kind = 'tracks', tracks = [], producerName = 'U2C Beatstore',
+    allowDownloads, expiresAt, kind = 'tracks', tracks = [], producerName = 'U2C Beatstore', accessNote,
   } = opts;
+  const safeAccessNote = accessNote ? escapeHtml(accessNote) : '';
 
   const first = escapeHtml(recipientName.split(' ')[0] || recipientName);
   const safeUrl = escapeHtml(shareUrl);
@@ -64,7 +88,7 @@ export function buildBeatSendEmail(opts: BeatSendEmailOpts): string {
   const eyebrow = kind === 'project' ? 'Project share' : 'New music';
   const btnLabel = kind === 'project' ? 'Open project' : 'Listen to the pack';
 
-  const expiryText = expiresDays === 0 ? 'No expiry' : `Link expires in ${expiresDays} day${expiresDays === 1 ? '' : 's'}`;
+  const expiryText = shareExpiryText(expiresAt);
 
   const coverBlock = coverUrl
     ? `<img src="${escapeHtml(coverUrl)}" alt="" style="width:100%;display:block;max-height:260px;object-fit:cover;border-bottom:1px solid ${BORDER};">`
@@ -111,7 +135,8 @@ export function buildBeatSendEmail(opts: BeatSendEmailOpts): string {
         <!-- Eyebrow + title -->
         <p style="font-size:10px;color:${MUTED};letter-spacing:3px;text-transform:uppercase;margin:0 0 10px">${eyebrow}</p>
         <h1 style="font-size:24px;font-weight:700;color:${TEXT};margin:0 0 6px;line-height:1.2">${safeTitle}</h1>
-        <p style="font-size:12px;color:${FAINT};font-family:monospace;margin:0 0 28px;letter-spacing:1px;text-transform:uppercase">${safeMeta}</p>
+        <p style="font-size:12px;color:${FAINT};font-family:monospace;margin:0 0 ${safeAccessNote ? '6px' : '28px'};letter-spacing:1px;text-transform:uppercase">${safeMeta}</p>
+        ${safeAccessNote ? `<p style="font-size:12px;color:${FAINT};font-family:monospace;margin:0 0 28px;letter-spacing:1px;text-transform:uppercase">${safeAccessNote}</p>` : ''}
 
         <!-- Greeting -->
         <p style="font-size:14px;color:${TEXT};line-height:1.6;margin:0 0 16px">Hey ${first},</p>
