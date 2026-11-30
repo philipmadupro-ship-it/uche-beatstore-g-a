@@ -78,7 +78,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // Song project files (migration 211) cascade with the track row, so the objects they own are
+  // Song project files (migration 212) cascade with the track row, so the objects they own are
   // read BEFORE the delete (the rows are gone after) and swept only once it has succeeded.
   let trackFileRefs: string[] = [];
   try {

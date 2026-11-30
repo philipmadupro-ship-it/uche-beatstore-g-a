@@ -12,8 +12,9 @@ import coverArt from './manifests/cover-art.json';
 import batchVideo from './manifests/batch-video.json';
 import promoPack from './manifests/promo-pack.json';
 import stemsPack from './manifests/stems-pack.json';
+import youtubePublisher from './manifests/youtube-publisher.json';
 
-export const ADDONS: AddonManifest[] = [u2cStudio, coverArt, batchVideo, promoPack, stemsPack].map((m) => AddonManifestSchema.parse(m));
+export const ADDONS: AddonManifest[] = [u2cStudio, coverArt, batchVideo, promoPack, stemsPack, youtubePublisher].map((m) => AddonManifestSchema.parse(m));
 
 export const getAddon = (id: string): AddonManifest | undefined => ADDONS.find((a) => a.id === id);
 

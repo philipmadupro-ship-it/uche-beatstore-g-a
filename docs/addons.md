@@ -21,7 +21,7 @@ An add-on is a tool built elsewhere that lives inside the beatstore's **Catalog 
 | `capabilities` | `track.read`, `track.audio`, `track.cover`, `output.send`. |
 | `outputs` | What it can hand back: `visualizer` today. An output needs `output.send`. Each output kind has its own routes (see `docs/visualizer-api.md`). |
 | `local` | Always `true`. |
-| `cloud` | `null`, or `{ "features": ["upload", "render"] }`. `upload` needs `output.send`; `render` needs the `visualizer:render` scope. |
+| `cloud` | `null`, or `{ "features": ["upload", "render", "publish"] }`. `upload` needs `output.send`; `render` needs the `visualizer:render` scope; `publish` sends a beat's video to the producer's own social channel (`docs/youtube-publisher.md`). |
 | `tokenScopes` | Scopes a plugin / script of this add-on uses. Empty = browser only. Settings → Access tokens offers a preset per add-on from this (`lib/addons/token-presets.ts`): "<name>: plugin or script" and, when `cloud.features` has `render`, "<name>: render worker". |
 
 ## Host ⇄ add-on protocol (embedded add-ons)
@@ -54,4 +54,7 @@ Three `native` add-ons ship with the app. Their pages sit under prefixes that ar
 - **Batch videos** — `POST /api/addons/batch-render` queues one render job per beat (`lib/addons/batch.ts#planBatch`: ≤ 50 per request, duplicates, missing / audio-less beats, a beat already holding 2 open jobs and the per-account cap of 100 open jobs come back as `skipped` with a reason, never silently dropped). `GET ?ids=` reports progress. The Library's selection bar hands its ids over once through `sessionStorage` (`lib/addons/batch-handoff.ts`).
 - **Promo pack** — drawn on canvases in the browser (`lib/addons/promo.ts` is the pure layout, `promo-draw.ts` the drawing), zipped with fflate; nothing is uploaded. The QR code points at the beat's public store page; a cover that cannot be read CORS-safe falls back to the deterministic gradient.
 - **Stems pack** — `GET /api/tracks/[id]/stems-pack` (owner) and `format=stems_pack` on `/api/store/download-file` (a buyer whose tier has `stems_included`) stream ONE stored zip through `zipStream` + `streamAudioSource`: named stems, the chord MIDI (`chord-midi.ts`) when chords were detected, a README. Naming is pure in `lib/addons/stems-pack.ts`.
-- **Presets** — `lib/addons/presets.ts` (kinds `video | promo | stems`, Zod per kind, built-ins + your own). Your own live in `addon_presets` (mig 209, service-role routes `/api/addons/presets{,/[id]}`); before 209 is applied the routes answer `schemaReady: false` / 503 and `useAddonPresets` keeps them in `localStorage` instead.
+- **Presets** — `lib/addons/presets.ts` (kinds `video | promo | stems | publish`, Zod per kind, built-ins + your own). Your own live in `addon_presets` (mig 209, service-role routes `/api/addons/presets{,/[id]}`); before 209 is applied the routes answer `schemaReady: false` / 503 and `useAddonPresets` keeps them in `localStorage` instead.
+
+## YouTube publisher
+`youtube-publisher` (native, `/library/publish?track=`, ⋯ → **Publish to YouTube**). Publishes a finished beat to the producer's YouTube channel with the store's title, description, tags, BPM, key and buy link and one of its rendered videos. Local side: the copy is built from a template (preset kind `publish`) and every field can be copied by hand. Cloud side (`publish`): Settings → Connected accounts → Connect YouTube, then a resumable server upload. Migration 211. Setup, Google's limits and how to add TikTok / Reels: `docs/youtube-publisher.md`.

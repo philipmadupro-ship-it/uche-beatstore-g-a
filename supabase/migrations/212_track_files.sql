@@ -17,7 +17,7 @@
 -- track has user_id NULL, an org project file has user_id NULL, so neither can
 -- equal the owner. Expand only; no backfill; idempotent.
 --
--- Rollback: supabase/rollback/211_track_files.down.sql
+-- Rollback: supabase/rollback/212_track_files.down.sql
 
 CREATE TABLE IF NOT EXISTS public.track_files (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),

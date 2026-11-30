@@ -60,7 +60,7 @@ describe('TrackFilesSection — song project files', () => {
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ project_asset_id: 'pa1' });
   });
 
-  it('renders nothing for the song files before migration 211 is applied (and no master to list)', async () => {
+  it('renders nothing for the song files before migration 212 is applied (and no master to list)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ schemaReady: false, files: [] })));
     const { container } = render(<TrackFilesSection trackId={T} />);
     await waitFor(() => expect(container.innerHTML).toBe(''));
