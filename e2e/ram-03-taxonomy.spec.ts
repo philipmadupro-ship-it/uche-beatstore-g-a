@@ -199,10 +199,11 @@ test('the editor fits a phone: no horizontal overflow, controls reachable', asyn
 
 /** Review screenshots (RAM03_SHOTS=<dir>): the editor on both tabs and the list with the producer's own values. */
 for (const w of [1440, 390]) {
+  test.describe(`shots ${w}`, () => {
+  test.use({ viewport: { width: w, height: w === 390 ? 844 : 900 }, deviceScaleFactor: 2 });
   test(`screenshots at ${w}`, async ({ page }) => {
     test.skip(!process.env.RAM03_SHOTS, 'screenshot run only');
     const out = `${process.env.RAM03_SHOTS}/${process.env.RAM03_PHASE ?? 'after'}`;
-    await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
     const fake: Fake = {
       ready: true, patches: [],
       rows: [
@@ -229,5 +230,5 @@ for (const w of [1440, 390]) {
     await page.getByRole('button', { name: 'More actions for Pia Press' }).click();
     await expect(page.getByRole('menuitemcheckbox', { name: 'Hot lead' })).toBeVisible();
     await page.screenshot({ path: `${out}/taxonomy-row-menu-${w}.png` });
-  });
+  });  });
 }
