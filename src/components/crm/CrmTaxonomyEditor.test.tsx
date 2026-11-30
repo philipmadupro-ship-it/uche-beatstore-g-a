@@ -81,11 +81,11 @@ describe('CrmTaxonomyEditor', () => {
     expect(screen.queryByRole('button', { name: 'Blue for Rapper' })).toBeNull();
   });
 
-  it('before mig 212 it says so and every control is disabled', () => {
+  it('before mig 213 it says so and every control is disabled', () => {
     useCrmTaxonomyStore.setState({ schemaReady: false });
     fakeServer(() => ({ json: {} }));
     render(<CrmTaxonomyEditor onClose={() => {}} />);
-    expect(screen.getByRole('status').textContent).toContain('212');
+    expect(screen.getByRole('status').textContent).toContain('213');
     expect((screen.getByRole('button', { name: 'Hide Prospect' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText('New stage name') as HTMLInputElement).disabled).toBe(true);
   });

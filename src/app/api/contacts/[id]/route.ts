@@ -47,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const before = await getOwned('contacts', id);
     if (isErrorResponse(before)) return before;
     previousStage = ((before as { crm_status?: CrmStage | null } | null)?.crm_status) ?? null;
-    // The schema only checks the key's shape; membership is per owner (mig 212).
+    // The schema only checks the key's shape; membership is per owner (mig 213).
     // A stage the contact already holds stays savable, whatever the list says now.
     const auth = isSupabaseConfigured() ? await requireUser() : null;
     if (auth && !auth.ok) return auth.res;

@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
       contacts = contacts.map((c) => ({ ...c, secondary_category: byId.get(c.id) ?? null }));
     } else if (!isMissingSchema(extra.error)) throw extra.error;
 
-    // The owner's own roles (mig 212): a custom role files under the tab they chose.
+    // The owner's own roles (mig 213): a custom role files under the tab they chose.
     const lookup = roleLookup((await loadTaxonomy(admin, userId)).roles);
     const inGroup = contacts.filter((c) => contactGroups(c, false, lookup).includes(group));
     if (inGroup.length === 0) return NextResponse.json({ contacts: [] });

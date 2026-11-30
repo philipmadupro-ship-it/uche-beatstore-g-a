@@ -104,7 +104,7 @@ export function ContactStageCell({
     } finally { setSaving(false); }
   };
 
-  // The producer's own list (mig 212); the built-ins until it loads. A value the
+  // The producer's own list (mig 213); the built-ins until it loads. A value the
   // contact holds that is hidden or gone stays selectable, so nothing renders blank.
   const { stages } = useCrmTaxonomy();
   const options = [

@@ -31,7 +31,7 @@ describe('checkStageWrite', () => {
     expect((await checkStageWrite(admin([]), 'u1', 'legacy', ['legacy'])).ok).toBe(true);
     expect((await checkStageWrite(admin([]), 'u1', 'legacy', ['other'])).ok).toBe(false);
   });
-  it('before mig 212 only the built-ins are accepted, and nothing throws', async () => {
+  it('before mig 213 only the built-ins are accepted, and nothing throws', async () => {
     const a = admin('missing');
     expect((await checkStageWrite(a, 'u1', 'customer')).ok).toBe(true);
     expect((await checkStageWrite(a, 'u1', 'vip')).ok).toBe(false);

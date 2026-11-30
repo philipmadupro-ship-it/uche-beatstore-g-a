@@ -1,7 +1,7 @@
 /**
  * RAM-03 against a REAL database (scripts/local-db): the producer's own
  * stages and roles through the real /api/crm/taxonomy route and the real
- * crm_taxonomy table (mig 212). Acceptance: create or change a stage / role,
+ * crm_taxonomy table (mig 213). Acceptance: create or change a stage / role,
  * reload, and it persists, and a contact can be put on it.
  *
  * Skipped unless E2E_REAL_DB=1. Run: `npm run e2e:real-db`.

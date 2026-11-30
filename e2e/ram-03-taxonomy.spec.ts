@@ -8,7 +8,7 @@ import { buildTaxonomy, normalizeRowInput, positionsFor, slugKey, type TaxonomyR
  * STATEFUL stand-in of /api/crm/taxonomy (same pure rules as the real route:
  * keys, validation, order), so "change it, reload, it is still there" is
  * exercised in a browser. The real route, table and constraints are covered by
- * route.test.ts and supabase/local/checks/212_crm_taxonomy.sql.
+ * route.test.ts and supabase/local/checks/213_crm_taxonomy.sql.
  */
 const day = 86_400_000;
 const ago = (n: number) => new Date(Date.now() - n * day).toISOString();
@@ -33,7 +33,7 @@ async function stubApis(page: Page, fake: Fake, contacts: C[] = FIXTURE) {
     const p = new URL(req.url()).pathname;
     if (p === '/api/crm/taxonomy') {
       if (req.method() === 'GET') return route.fulfill({ json: lists() });
-      if (!fake.ready) return route.fulfill({ status: 503, json: { error: 'needs migration 212' } });
+      if (!fake.ready) return route.fulfill({ status: 503, json: { error: 'needs migration 213' } });
       const b = req.postDataJSON();
       if (req.method() === 'PUT') {
         const entries = buildTaxonomy(b.kind, fake.rows);
@@ -174,7 +174,7 @@ test('before the migration is applied: the editor opens, says why, and nothing c
   await stubApis(page, fake);
   await openList(page);
   await customise(page);
-  await expect(page.getByRole('status')).toContainText('212');
+  await expect(page.getByRole('status')).toContainText('213');
   await expect(page.getByRole('button', { name: 'Hide Prospect' })).toBeDisabled();
   await expect(page.getByLabel('New stage name')).toBeDisabled();
   await page.keyboard.press('Escape');

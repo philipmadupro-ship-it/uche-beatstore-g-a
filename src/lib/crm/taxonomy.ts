@@ -7,7 +7,7 @@
  * (kind.ts 'prospect', relationship.ts cold/archived, link-buyer 'customer',
  * the store routes, ROLE_SENDS, the portal audience, Label OS and the SQL
  * lists) switches on those keys. A producer's own rows (`crm_taxonomy`,
- * mig 212) only ever
+ * mig 213) only ever
  *   - OVERRIDE a built-in key: label, colour, order, hidden, or
  *   - ADD a custom key, which derived logic treats as neutral (a stage) or as
  *     the group the producer filed it under (a role).

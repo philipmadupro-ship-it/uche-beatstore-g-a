@@ -64,7 +64,7 @@ export function CrmTaxonomyEditor({ onClose, initialKind = 'stage' }: { onClose:
       <div className="space-y-4">
         {!schemaReady && (
           <p role="status" className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/60">
-            Customising needs the crm_taxonomy migration (212), which has not been applied yet. The built-in lists are in use.
+            Customising needs the crm_taxonomy migration (213), which has not been applied yet. The built-in lists are in use.
           </p>
         )}
 

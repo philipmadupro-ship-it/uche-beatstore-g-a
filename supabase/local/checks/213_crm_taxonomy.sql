@@ -1,13 +1,13 @@
--- Behaviour checks for 212_crm_taxonomy.sql. Every check RAISEs on failure.
+-- Behaviour checks for 213_crm_taxonomy.sql. Every check RAISEs on failure.
 -- Proven: API roles read and write nothing; the service role can; kind, key
 -- shape, label length, colour, position and role_group rules are enforced; a key
 -- is unique per owner and kind but two owners may share one; deleting the
 -- owner's account removes only their rows.
 
 
-\set P1 '''a2120000-0000-4000-8000-000000000001'''
-\set P2 '''a2120000-0000-4000-8000-000000000002'''
-INSERT INTO auth.users (id, email) VALUES (:P1, 'p1-212@local.test'), (:P2, 'p2-212@local.test');
+\set P1 '''a2130000-0000-4000-8000-000000000001'''
+\set P2 '''a2130000-0000-4000-8000-000000000002'''
+INSERT INTO auth.users (id, email) VALUES (:P1, 'p1-213@local.test'), (:P2, 'p2-213@local.test');
 
 CREATE FUNCTION public.check_eq(label text, got anyelement, want anyelement) RETURNS void
 LANGUAGE plpgsql AS $$

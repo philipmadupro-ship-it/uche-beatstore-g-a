@@ -1,11 +1,11 @@
--- 212_crm_taxonomy.sql
+-- 213_crm_taxonomy.sql
 -- RAM-03: the producer's own CRM vocabulary. Stages (contacts.crm_status) and
 -- roles (contacts.category / secondary_category) were hardcoded lists; a row
 -- here either OVERRIDES a built-in value (label, colour, order, hidden) or
 -- ADDS a custom one. The built-in keys live in code (lib/crm/taxonomy.ts) and
 -- never need a row, so derived logic that switches on them keeps working.
 --
--- NOT APPLIED. Independent of 206-211.
+-- NOT APPLIED. Independent of 206-212.
 --
 -- contacts.crm_status and category are free text with NO check constraint
 -- (mig 092 left stages to Zod on purpose), so this migration changes no

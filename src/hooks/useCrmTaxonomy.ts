@@ -5,14 +5,14 @@ import { useEffect, useMemo } from 'react';
 import { buildTaxonomy, roleLookup, type RoleLookup, type TaxonomyEntry, type TaxonomyKind } from '@/lib/crm/taxonomy';
 
 /**
- * The producer's CRM stages and roles (mig 212), fetched once per session.
+ * The producer's CRM stages and roles (mig 213), fetched once per session.
  * Starts as the built-in lists, so the first paint is the old one and an
  * unapplied migration or a failed fetch changes nothing visible.
  */
 interface State {
   stages: TaxonomyEntry[];
   roles: TaxonomyEntry[];
-  /** False until mig 212 is applied: the editor is disabled, the lists are the built-ins. */
+  /** False until mig 213 is applied: the editor is disabled, the lists are the built-ins. */
   schemaReady: boolean;
   loaded: boolean;
   loading: boolean;

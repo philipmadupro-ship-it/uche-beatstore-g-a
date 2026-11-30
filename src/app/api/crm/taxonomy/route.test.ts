@@ -1,7 +1,7 @@
 /**
  * The taxonomy route through the real handlers over an in-memory table: the
  * owner filter, validation, the cap, the 409 on a value in use, reset of a
- * built-in, reorder, and the answer before mig 212 is applied.
+ * built-in, reorder, and the answer before mig 213 is applied.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
@@ -75,7 +75,7 @@ describe('GET', () => {
     expect(j.stages.map((s: { key: string }) => s.key)).toEqual(['prospect', 'active', 'engaged', 'customer', 'cold', 'archived']);
     expect(j.roles.length).toBeGreaterThan(10);
   });
-  it('before mig 212: still the built-ins, flagged not ready', async () => {
+  it('before mig 213: still the built-ins, flagged not ready', async () => {
     state.missing = true;
     const j = await (await GET()).json();
     expect(j.schemaReady).toBe(false);
@@ -129,11 +129,11 @@ describe('PUT', () => {
     for (let i = 0; i < 40; i += 1) state.taxonomy.push({ user_id: 'owner', kind: 'stage', key: `s${i}`, label: `S${i}`, hidden: false });
     expect((await PUT(json('PUT', { kind: 'stage', label: 'One too many' }))).status).toBe(409);
   });
-  it('503 naming 212 before the migration is applied; 401 signed out', async () => {
+  it('503 naming 213 before the migration is applied; 401 signed out', async () => {
     state.missing = true;
     const res = await PUT(json('PUT', { kind: 'stage', label: 'X' }));
     expect(res.status).toBe(503);
-    expect((await res.json()).error).toContain('212');
+    expect((await res.json()).error).toContain('213');
     state.missing = false; state.authed = false;
     expect((await PUT(json('PUT', { kind: 'stage', label: 'X' }))).status).toBe(401);
   });

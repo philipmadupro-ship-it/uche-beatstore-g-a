@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 const log = createLogger('api.crm.taxonomy');
 
 const notReady = () => NextResponse.json(
-  { error: 'Customising stages and roles needs migration 212 (crm_taxonomy), which has not been applied yet.', schemaReady: false },
+  { error: 'Customising stages and roles needs migration 213 (crm_taxonomy), which has not been applied yet.', schemaReady: false },
   { status: 503 },
 );
 

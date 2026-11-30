@@ -493,7 +493,7 @@ export const CRM_STAGES = ['prospect', 'active', 'engaged', 'customer', 'cold', 
 export type BuiltinCrmStage = (typeof CRM_STAGES)[number];
 /**
  * A stage KEY. The built-ins above plus any custom key the producer made
- * (mig 212, lib/crm/taxonomy); the route checks a written key against the
+ * (mig 213, lib/crm/taxonomy); the route checks a written key against the
  * caller's own list, so the schema only checks its shape.
  */
 export type CrmStage = BuiltinCrmStage | (string & {});
@@ -2477,7 +2477,7 @@ export const RenderJobCompleteBodySchema = z.object({ visualizer_id: z.string().
 export const RenderJobFailBodySchema = z.object({ error: z.string().trim().min(1).max(500) }).strict();
 
 
-// ── CRM taxonomy (mig 212) ──────────────────────────────────────────────────
+// ── CRM taxonomy (mig 213) ──────────────────────────────────────────────────
 // Per-owner stages and roles. Value rules (key shape, colour palette, group)
 // live in lib/crm/taxonomy.ts `normalizeRowInput`, the one copy the route and
 // the tests share; these schemas only check the wire shape.
