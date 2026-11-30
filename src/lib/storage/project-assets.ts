@@ -158,6 +158,33 @@ export async function readProjectAssetHead(ref: string, bytes: number): Promise<
 }
 
 /**
+ * Bytes [start, endInclusive] of a stored project file (the social publisher
+ * sends a video to YouTube in chunks). Same allow-list as the other readers;
+ * null when it is gone or outside the allowed buckets.
+ */
+export async function readProjectAssetRange(ref: string, start: number, endInclusive: number): Promise<Uint8Array | null> {
+  if (!(start >= 0 && endInclusive >= start)) return null;
+  const length = endInclusive - start + 1;
+  if (ref.startsWith('local://')) {
+    let file: string;
+    try { file = localPath(ref.slice(8)); } catch { return null; }
+    if (!fs.existsSync(file)) return null;
+    const fd = fs.openSync(file, 'r');
+    try {
+      const buf = Buffer.alloc(length);
+      const read = fs.readSync(fd, buf, 0, length, start);
+      return new Uint8Array(buf.subarray(0, read));
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+  const r = parseR2ObjectRef(ref);
+  if (!r || !projectAssetBuckets().includes(r.bucket)) return null;
+  const object = await getStoredObject(ref, `bytes=${start}-${endInclusive}`);
+  return object?.Body ? await object.Body.transformToByteArray() : null;
+}
+
+/**
  * A stored project file as bytes to put into an archive (the legal pack,
  * LABEL-31): the whole object, not a Range response, and never a URL. Null
  * when the object is gone or the reference is outside the allowed buckets.
