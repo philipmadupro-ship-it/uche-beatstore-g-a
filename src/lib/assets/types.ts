@@ -13,7 +13,7 @@
  *  - views are built field by field, never by spreading a row.
  */
 
-export const ASSET_SOURCES = ['track_audio', 'track_wav', 'track_stem', 'project_file'] as const;
+export const ASSET_SOURCES = ['track_audio', 'track_wav', 'track_stem', 'project_file', 'track_file'] as const;
 export type AssetSource = (typeof ASSET_SOURCES)[number];
 
 /** `project` = a DAW session (FL Studio, Ableton, …; AUDIO-02). Derived from the file name, never stored. */

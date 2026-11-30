@@ -38,6 +38,15 @@ vi.mock('@/lib/audio/mp3-deliverable.server', () => ({
   pruneTrackMp3s: (...args: unknown[]) => mockPrune(...args),
 }));
 
+vi.mock('@/lib/auth/ownership', () => ({ createServiceClient: () => ({}) }));
+
+const mockListRefs = vi.fn();
+const mockSweep = vi.fn();
+vi.mock('@/lib/tracks/track-files-store', () => ({
+  listOwnedTrackFileRefs: (...a: unknown[]) => mockListRefs(...a),
+  sweepTrackFileObjects: (...a: unknown[]) => mockSweep(...a),
+}));
+
 const mockPruneStems = vi.fn();
 vi.mock('@/lib/stems/cache.server', () => ({
   pruneTrackStemCache: (...args: unknown[]) => mockPruneStems(...args),
@@ -199,5 +208,24 @@ describe('DELETE /api/tracks/[id]', () => {
 
     expect(mockPrune).not.toHaveBeenCalled();
     expect(mockPruneStems).not.toHaveBeenCalled();
+  });
+
+  it('sweeps song project file objects read BEFORE the delete, and only after it succeeded', async () => {
+    const order: string[] = [];
+    mockListRefs.mockImplementationOnce(async () => { order.push('list'); return ['r2://priv/track-files/t-1/abcdef12.flp']; });
+    mockDeleteOwned.mockImplementationOnce(async () => { order.push('delete'); return true; });
+    mockSweep.mockImplementationOnce(async () => { order.push('sweep'); return 1; });
+    const mod = await loadRoute();
+    await mod.DELETE(buildReq('DELETE'), { params: Promise.resolve({ id: 't-1' }) });
+    expect(order).toEqual(['list', 'delete', 'sweep']);
+    expect(mockSweep).toHaveBeenCalledWith('t-1', ['r2://priv/track-files/t-1/abcdef12.flp']);
+  });
+
+  it('sweeps nothing when the delete is refused', async () => {
+    mockListRefs.mockResolvedValueOnce(['r2://priv/track-files/t-1/abcdef12.flp']);
+    mockDeleteOwned.mockResolvedValueOnce(NextResponse.json({ error: 'Forbidden' }, { status: 403 }));
+    const mod = await loadRoute();
+    await mod.DELETE(buildReq('DELETE'), { params: Promise.resolve({ id: 't-1' }) });
+    expect(mockSweep).not.toHaveBeenCalled();
   });
 });
