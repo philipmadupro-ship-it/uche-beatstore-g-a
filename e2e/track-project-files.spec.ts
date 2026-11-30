@@ -100,7 +100,7 @@ test('upload, link, details and remove a song project file from the drawer', asy
   expect(calls).toEqual(['upload', 'link', 'unlink']);
 });
 
-test('nothing about song files shows before migration 211 is applied', async ({ page }) => {
+test('nothing about song files shows before migration 212 is applied', async ({ page }) => {
   await page.route(`**${F}`, (r) => r.fulfill({ json: { schemaReady: false, files: [] } }));
   await page.goto(`/projects/${P}`);
   await page.getByRole('button', { name: 'Track actions' }).first().click();

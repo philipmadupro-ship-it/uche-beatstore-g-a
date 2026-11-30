@@ -19,7 +19,7 @@ export const maxDuration = 60;
 const log = createLogger('api.tracks.files');
 
 /**
- * Song-level project files (AUDIO-02b, migration 211): a DAW session attached to
+ * Song-level project files (AUDIO-02b, migration 212): a DAW session attached to
  * a TRACK, not only parked in a project.
  *
  * GET  /api/tracks/[id]/files — the song's files (no stored reference).
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!auth.ok) return auth.res;
   const { admin, userId } = auth;
 
-  // Before migration 211 PostgREST answers an INSERT into the missing table with a bare 404;
+  // Before migration 212 PostgREST answers an INSERT into the missing table with a bare 404;
   // a read reports it properly. Check first so nothing is stored for a row that cannot be written.
   const probe = await admin.from('track_files').select('id').eq('track_id', id).limit(1);
   if (probe.error && isMissingSchema(probe.error)) return NextResponse.json(TRACK_FILES_NOT_READY, { status: 503 });

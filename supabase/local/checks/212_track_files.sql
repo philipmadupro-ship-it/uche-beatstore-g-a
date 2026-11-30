@@ -1,4 +1,4 @@
--- Behaviour checks for 211_track_files.sql (AUDIO-02b), run by
+-- Behaviour checks for 212_track_files.sql (AUDIO-02b), run by
 -- scripts/local-db/check.sh. Every check RAISEs on failure.
 -- Proven: an owned file (own object under track-files/<track>/) and a linked
 -- project file can be stored; exactly one source; the object must sit in the

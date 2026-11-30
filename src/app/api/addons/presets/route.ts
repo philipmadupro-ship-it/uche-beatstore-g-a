@@ -6,7 +6,7 @@ import { AddonPresetBodySchema } from '@/lib/contracts';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
 import { isMissingSchema } from '@/lib/artists/workspace-load';
-import { presetsNotReady } from '@/lib/addons/presets-http';
+import { isCheckViolation, presetsNotReady, publishPresetsNotReady } from '@/lib/addons/presets-http';
 import { PRESETS_PER_KIND_MAX, parsePreset, type AddonPreset } from '@/lib/addons/presets';
 
 export const runtime = 'nodejs';
@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
     if (error || !data) throw error ?? new Error('no row');
     return NextResponse.json({ preset: toPresets([data])[0] }, { status: 201 });
   } catch (err) {
+    if (body.kind === 'publish' && isCheckViolation(err)) return publishPresetsNotReady();
     log.error('save failed', { error: errorMessage(err) });
     return NextResponse.json({ error: 'Could not save the preset' }, { status: 500 });
   }

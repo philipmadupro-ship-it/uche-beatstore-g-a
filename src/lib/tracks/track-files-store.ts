@@ -2,7 +2,7 @@
  * Server reads and object cleanup for song-level files (AUDIO-02b). Every
  * function takes the service client AFTER the route proved ownership of the
  * track, and still filters by `user_id` itself (the service role bypasses RLS).
- * Before migration 211 a missing table reads as "nothing here" (`schemaReady:
+ * Before migration 212 a missing table reads as "nothing here" (`schemaReady:
  * false`), never a 500.
  */
 import { isMissingSchema } from '@/lib/artists/workspace-load';
@@ -21,8 +21,8 @@ import {
 const log = createLogger('lib.tracks.track-files');
 
 export const TRACK_FILES_NOT_READY = {
-  error: 'Song project files need migration 211 applied on Supabase.',
-  migration: '211',
+  error: 'Song project files need migration 212 applied on Supabase.',
+  migration: '212',
   schemaReady: false,
 } as const;
 

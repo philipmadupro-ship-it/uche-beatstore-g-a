@@ -868,7 +868,7 @@ export const ProjectAssetPatchBodySchema = z.object({
 }).strict().refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 export type ProjectAssetPatchBody = z.infer<typeof ProjectAssetPatchBodySchema>;
 
-// ── Song-level project files (AUDIO-02b, mig 211) ────────────────────────
+// ── Song-level project files (AUDIO-02b, mig 212) ────────────────────────
 /** POST /api/tracks/[id]/files/presign — a presigned PUT for a large session file. */
 export const TrackFilePresignBodySchema = z.object({
   file_name: z.string().min(1).max(300),

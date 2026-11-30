@@ -7,7 +7,7 @@ const CAPABILITY_WORDS: Record<(typeof ADDON_CAPABILITIES)[number], string> = {
   'output.send': 'send results to the store',
 };
 
-const CLOUD_WORDS = { upload: 'send to the store', render: 'render on a worker' } as const;
+const CLOUD_WORDS = { upload: 'send to the store', render: 'render on a worker', publish: 'publish to your channel' } as const;
 
 const chipBase = 'rounded-full border px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider';
 const chipQuiet = `${chipBase} border-white/10 text-white/50`;
