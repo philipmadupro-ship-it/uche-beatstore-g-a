@@ -41,6 +41,7 @@ interface Props {
   onStageChange: (id: string, next: CrmStage | null) => void;
   onPatch: (c: Contact, patch: ContactPatch, okText?: string) => Promise<boolean>;
   onDelete: (c: Contact) => void;
+  onCustomise?: () => void;
 
   dropHoverId: string | null;
   onRowDragOver: (id: string, e: React.DragEvent) => void;
@@ -123,6 +124,7 @@ export function ContactsTable(p: Props) {
             onStageChange={p.onStageChange}
             onPatch={p.onPatch}
             onDelete={p.onDelete}
+            onCustomise={p.onCustomise}
           />
         );
       })}

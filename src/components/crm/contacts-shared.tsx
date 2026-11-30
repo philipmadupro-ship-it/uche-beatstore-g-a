@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { CRM_STAGES, type CrmStage } from '@/lib/contracts';
+import type { CrmStage } from '@/lib/contracts';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { entryFor, optionsFor, paletteCss } from '@/lib/crm/taxonomy';
 import { toast } from '@/hooks/useToast';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { KIND_META, type ContactKind } from '@/lib/contacts/kind';
@@ -37,17 +39,6 @@ export function BuyerPipelineBadge({ status }: { status: BuyerPipelineStatus }) 
     </span>
   );
 }
-
-// ── CRM lifecycle stage metadata ──────────────────────────────────────────
-export const STAGE_META: Record<CrmStage, { label: string; dot: string; text: string }> = {
-  prospect:  { label: 'Prospect',  dot: 'bg-[#7aa8e8]', text: 'text-[#7aa8e8]' },
-  active:    { label: 'Active',    dot: 'bg-[#6DC6A4]', text: 'text-[#6DC6A4]' },
-  engaged:   { label: 'Engaged',   dot: 'bg-white', text: 'text-white' },
-  // Brand accent — the one stage that means money changed hands.
-  customer:  { label: 'Customer',  dot: 'bg-[#D4BFA0]', text: 'text-[#D4BFA0]' },
-  cold:      { label: 'Cold',      dot: 'bg-white/60', text: 'text-white/60' },
-  archived:  { label: 'Archived',  dot: 'bg-white/40', text: 'text-white/40' },
-};
 
 // ── Derived activity tone (read-only) ─────────────────────────────────────
 export type ActivityTone = 'active' | 'engaged' | 'cold';
@@ -113,22 +104,28 @@ export function ContactStageCell({
     } finally { setSaving(false); }
   };
 
+  // The producer's own list (mig 213); the built-ins until it loads. A value the
+  // contact holds that is hidden or gone stays selectable, so nothing renders blank.
+  const { stages } = useCrmTaxonomy();
   const options = [
     { value: '', label: `Auto · ${ACTIVITY_META[derivedTone].label}` },
-    ...CRM_STAGES.map((s) => ({ value: s, label: STAGE_META[s].label })),
+    ...optionsFor(stages, value).map((s) => ({ value: s.key, label: s.label })),
   ];
-  const m = value ? STAGE_META[value] : null;
+  const entry = entryFor(stages, value);
+  const m = value ? { css: paletteCss(entry?.color) } : null;
 
   return (
-    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${m ? m.dot : ACTIVITY_META[derivedTone].dot} ${!m ? 'opacity-50' : ''}`} />
+    <div className="flex min-w-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()} style={m ? ({ '--stage': m.css } as React.CSSProperties) : undefined}>
+      {m
+        ? <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: m.css }} />
+        : <span className={`w-1.5 h-1.5 rounded-full shrink-0 opacity-50 ${ACTIVITY_META[derivedTone].dot}`} />}
       <Dropdown
         value={value ?? ''}
         onChange={(v) => setStage(v === '' ? null : (v as CrmStage))}
         options={options}
         placeholder={`Auto · ${ACTIVITY_META[derivedTone].label}`}
         menuWidth={150}
-        className={`!h-7 !py-0.5 !px-2 !text-[11px] !rounded-md border-transparent hover:border-[var(--border-hover)] ${m ? m.text : 'text-white/40'} ${!value ? 'italic' : 'font-medium'}`}
+        className={`!h-7 !py-0.5 !px-2 !text-[11px] !rounded-md !max-w-[8.5rem] border-transparent hover:border-[var(--border-hover)] ${m ? '!text-[color:var(--stage)]' : 'text-white/40'} ${!value ? 'italic' : 'font-medium'}`}
         aria-label={name ? `CRM stage for ${name}` : 'CRM stage'}
       />
       {saving && <Loader2 size={10} className="animate-spin text-white/40 shrink-0" />}

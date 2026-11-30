@@ -28,7 +28,8 @@ import { ContactTagPicker } from '@/components/crm/ContactTagPicker';
 import { ContactStageCell, relativeDays } from '@/components/crm/contacts-shared';
 import { ContactSentList } from '@/components/crm/ContactSentList';
 import { Dropdown } from '@/components/ui/Dropdown';
-import { CONTACT_CATEGORIES } from '@/lib/contacts/roles';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { optionsFor } from '@/lib/crm/taxonomy';
 import { kindHint, nextSendPreset, roleChoices, roleLine, rolePatch, tabLabelFor } from '@/lib/contacts/row-model';
 import { NudgeModal } from '@/components/crm/NudgeModal';
 import { ContactActivityTimeline } from '@/components/crm/ContactActivityTimeline';
@@ -59,6 +60,7 @@ const PIPELINE_TONES: Record<string, { dot: string; text: string; ring: string; 
 export default function ContactDetailPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = React.use(paramsPromise);
   const router = useRouter();
+  const { roles, lookup } = useCrmTaxonomy();
   const [contact, setContact] = useState<Contact | null>(null);
   const [sends, setSends] = useState<BeatSend[]>([]);
   const [loading, setLoading] = useState(true);
@@ -221,7 +223,7 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
 
   const ready = workspace && workspace.schemaReady ? workspace : null;
   const workspaceMode = !!ready?.workspaceMode;
-  const sendPreset = nextSendPreset(contact, workspaceMode);
+  const sendPreset = nextSendPreset(contact, workspaceMode, lookup);
 
   const crmNotes = (
     <>
@@ -323,7 +325,7 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                     (has been sent music / has bought) is only a quiet hint: as a
                     badge it read like a role and contradicted the real one. */}
                 <p className="mt-2 text-[11px] text-white/60" data-testid="contact-role-line">
-                  {roleLine(contact) ?? 'No role set'}
+                  {roleLine(contact, lookup) ?? 'No role set'}
                   {kindHint(kind) && <span className="text-white/40"> · {kindHint(kind)}</span>}
                   {(activitySummary?.revenue ?? 0) > 0 && (
                     <span className="font-mono tabular-nums text-white/40">
@@ -339,12 +341,11 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
                       if (!patch) return;
                       void patchField('category', patch.category);
                       if ('secondary_category' in patch) void patchField('secondary_category', null);
-                      toast.success(`Role set · shows under ${tabLabelFor(v)}`);
+                      toast.success(`Role set · shows under ${tabLabelFor(v, lookup)}`);
                     }}
                     options={[
-                      ...(contact.category && !(CONTACT_CATEGORIES as readonly string[]).includes(contact.category) ? [{ value: contact.category, label: contact.category }] : []),
                       ...(contact.category ? [] : [{ value: '', label: 'Choose a role' }]),
-                      ...roleChoices(CONTACT_CATEGORIES).map((r) => ({ value: r.value, label: r.label })),
+                      ...roleChoices(optionsFor(roles, contact.category).map((e) => e.key), lookup).map((r) => ({ value: r.value, label: r.label })),
                     ]}
                     aria-label="Change role"
                   />

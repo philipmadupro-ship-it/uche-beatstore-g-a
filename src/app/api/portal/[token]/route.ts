@@ -18,6 +18,8 @@ import { isSchemaNotReady } from '@/lib/artists/http';
 import { loadPublicArtworkTheme } from '@/lib/artwork/public-theme';
 import { loadSongBeats } from '@/lib/tracks/song-beats-store';
 import { cleanPitchNote, orderForAudience, portalAudience } from '@/lib/artist-portal/audience';
+import { loadTaxonomy } from '@/lib/crm/taxonomy-store';
+import { roleLookup } from '@/lib/crm/taxonomy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -87,7 +89,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     ]);
     if (statesRes.error) throw statesRes.error;
     // The portal's shape follows the contact's MAIN role (lib/artist-portal/audience).
-    const audience = portalAudience((contactRes.data as { category?: string | null } | null)?.category);
+    const roleSet = roleLookup((await loadTaxonomy(admin, ownerId)).roles);
+    const audience = portalAudience((contactRes.data as { category?: string | null } | null)?.category, roleSet);
     const [pitchNotes, uploadable] = await Promise.all([
       audience === 'label' ? loadPitchNotes(admin, portal, projectIds) : Promise.resolve(new Map<string, string>()),
       loadUploadableProjects(admin, portal, projectIds),

@@ -5,6 +5,8 @@ import { selectIn } from '@/lib/db/chunked-in';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
 import { isMissingSchema } from '@/lib/artists/workspace-load';
+import { loadTaxonomy } from '@/lib/crm/taxonomy-store';
+import { roleLookup } from '@/lib/crm/taxonomy';
 import { contactGroups, sentByType, type RoleGroup } from '@/lib/contacts/roles';
 
 export const runtime = 'nodejs';
@@ -42,7 +44,9 @@ export async function GET(req: NextRequest) {
       contacts = contacts.map((c) => ({ ...c, secondary_category: byId.get(c.id) ?? null }));
     } else if (!isMissingSchema(extra.error)) throw extra.error;
 
-    const inGroup = contacts.filter((c) => contactGroups(c).includes(group));
+    // The owner's own roles (mig 213): a custom role files under the tab they chose.
+    const lookup = roleLookup((await loadTaxonomy(admin, userId)).roles);
+    const inGroup = contacts.filter((c) => contactGroups(c, false, lookup).includes(group));
     if (inGroup.length === 0) return NextResponse.json({ contacts: [] });
     const ids = inGroup.map((c) => c.id);
 

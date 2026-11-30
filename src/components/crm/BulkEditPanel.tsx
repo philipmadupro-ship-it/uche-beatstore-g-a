@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Loader2, Tag, Layers } from 'lucide-react';
-import { CRM_STAGES } from '@/lib/contracts';
-import { STAGE_META } from './contacts-shared';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { paletteCss, visibleEntries } from '@/lib/crm/taxonomy';
 import { toast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
@@ -17,6 +17,7 @@ type Mode = 'stage' | 'addTags' | 'removeTags';
  * tags → POST /api/contacts/tags/bulk (merge / remove, never overwrite).
  */
 export function BulkEditPanel({ mode, ids, onClose, onDone, tagsEndpoint = '/api/contacts/tags/bulk' }: { mode: Mode; ids: string[]; onClose: () => void; onDone: () => void; tagsEndpoint?: string }) {
+  const { stages } = useCrmTaxonomy();
   const [busy, setBusy] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -63,13 +64,13 @@ export function BulkEditPanel({ mode, ids, onClose, onDone, tagsEndpoint = '/api
     >
         {mode === 'stage' ? (
           <div className="p-3 grid grid-cols-1 gap-1">
-            {CRM_STAGES.map((s) => {
-              const m = STAGE_META[s];
+            {visibleEntries(stages).map((s) => {
+              const css = paletteCss(s.color);
               return (
-                <button key={s} disabled={busy} onClick={() => applyStage(s)}
+                <button key={s.key} disabled={busy} onClick={() => applyStage(s.key)}
                   className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-50 text-left">
-                  <span className={`w-2 h-2 rounded-full ${m.dot}`} />
-                  <span className={`text-[13px] font-medium ${m.text}`}>{m.label}</span>
+                  <span className="w-2 h-2 rounded-full" style={{ background: css }} />
+                  <span className="text-[13px] font-medium" style={{ color: css }}>{s.label}</span>
                 </button>
               );
             })}

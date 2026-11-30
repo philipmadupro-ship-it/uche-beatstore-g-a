@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, ChevronDown, Plus, Download, RefreshCw, Bookmark, BookmarkPlus, X, Check, Pencil, Save } from 'lucide-react';
+import { Search, ChevronDown, Plus, Download, RefreshCw, SlidersHorizontal, Bookmark, BookmarkPlus, X, Check, Pencil, Save } from 'lucide-react';
 import { Popover } from '@/components/ui/Popover';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { Dropdown } from '@/components/ui/Dropdown';
@@ -38,7 +38,7 @@ interface Props {
   segments: Segment[]; activeSegmentId: string | null;
   onApplySegment: (s: Segment) => void; onSaveSegment: () => void; onDeleteSegment: (s: Segment) => void;
   onRenameSegment: (s: Segment) => void; onUpdateSegmentFilters: (s: Segment) => void;
-  onExport: () => void; onAddContact: () => void; onRefresh: () => void; refreshing: boolean;
+  onExport: () => void; onCustomise?: () => void; onAddContact: () => void; onRefresh: () => void; refreshing: boolean;
   /** Sort lives here too: the table's sortable headers are hidden on phones. */
   sortMode: ContactSortMode; sortDir: SortDir;
   setSort: (mode: ContactSortMode) => void; toggleSortDir: () => void;
@@ -219,6 +219,12 @@ export function ContactsToolbar(p: Props) {
           className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
           <Download size={12} /> Export
         </button>
+        {p.onCustomise && (
+          <button type="button" onClick={p.onCustomise} title="Customise stages and roles" aria-label="Customise stages and roles"
+            className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
+            <SlidersHorizontal size={12} />
+          </button>
+        )}
         <button onClick={p.onRefresh} title="Refresh" disabled={p.refreshing}
           className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors disabled:opacity-50">
           <RefreshCw size={12} className={p.refreshing ? 'animate-spin' : ''} />

@@ -9,22 +9,24 @@
  */
 import { ROLE_GROUP_LABEL, ROLE_SENDS, contactGroups, groupOfCategory, type RoleGroup, type RoleInput } from './roles';
 import type { ContactKind } from './kind';
+import { humanizeKey, type RoleLookup } from '@/lib/crm/taxonomy';
 
 const DAY = 86_400_000;
 
 /** "Rapper" from "rapper", "A&R" from "a&r". Words keep their own casing rules. */
-export function roleName(category: string | null | undefined): string | null {
+export function roleName(category: string | null | undefined, lookup?: RoleLookup): string | null {
   const c = (category ?? '').trim();
   if (!c) return null;
+  if (lookup) return lookup.label(c) || null;
   if (c.toLowerCase() === 'a&r' || c.toLowerCase() === 'ar') return 'A&R';
   if (c.toLowerCase() === 'dj') return 'DJ';
   return c.charAt(0).toUpperCase() + c.slice(1).toLowerCase();
 }
 
 /** One line: "Rapper · also Producer". Falls back to the free-text role or label, then null. */
-export function roleLine(c: RoleInput & { role?: string | null; label?: string | null }): string | null {
-  const main = roleName(c.category);
-  const extra = roleName(c.secondary_category);
+export function roleLine(c: RoleInput & { role?: string | null; label?: string | null }, lookup?: RoleLookup): string | null {
+  const main = roleName(c.category, lookup);
+  const extra = roleName(c.secondary_category, lookup);
   if (main && extra && extra !== main) return `${main} · also ${extra}`;
   if (main) return main;
   if (extra) return `also ${extra}`;
@@ -112,29 +114,32 @@ export function sentCountText(s: SentSummary): string {
 export type SendPreset = (typeof ROLE_SENDS)[RoleGroup][number];
 
 /** The send that fits the contact's MAIN role (Send beats / loops / toplines…), the row's primary action. */
-export function nextSendPreset(c: RoleInput, inWorkspace = false): SendPreset {
-  const group = contactGroups(c, inWorkspace)[0] ?? 'other';
+export function nextSendPreset(c: RoleInput, inWorkspace = false, lookup?: RoleLookup): SendPreset {
+  const group = contactGroups(c, inWorkspace, lookup)[0] ?? 'other';
   return ROLE_SENDS[group][0];
 }
 
 /** Presets for every role the contact holds, main first — the ⋯ menu offers each. */
-export function sendPresetsFor(c: RoleInput, inWorkspace = false): SendPreset[] {
+export function sendPresetsFor(c: RoleInput, inWorkspace = false, lookup?: RoleLookup): SendPreset[] {
   const out: SendPreset[] = [];
-  for (const g of contactGroups(c, inWorkspace)) for (const p of ROLE_SENDS[g]) if (!out.some((x) => x.id === p.id)) out.push(p);
+  for (const g of contactGroups(c, inWorkspace, lookup)) for (const p of ROLE_SENDS[g]) if (!out.some((x) => x.id === p.id)) out.push(p);
   return out;
 }
 
 /** Sorted choices for "Change role": the groups' own labels order, the stored value is the category. */
-export function roleChoices(categories: readonly string[]): Array<{ value: string; label: string; group: RoleGroup }> {
+export function roleChoices(categories: readonly string[], lookup?: RoleLookup): Array<{ value: string; label: string; group: RoleGroup }> {
   const order: RoleGroup[] = ['artist', 'producer', 'label', 'other'];
   return categories
-    .map((value) => ({ value, label: roleName(value) ?? value, group: groupOfCategory(value) ?? 'other' }))
-    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    .map((value) => ({ value, label: roleName(value, lookup) ?? humanizeKey(value) ?? value, group: groupOfCategory(value, lookup) ?? 'other' }))
+    // Stable: within a group the producer's own order (the input order) is kept.
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => order.indexOf(a.r.group) - order.indexOf(b.r.group) || a.i - b.i)
+    .map(({ r }) => r);
 }
 
 /** Where a role change lands: the tab (group) label, so the toast can say it. */
-export function tabLabelFor(category: string | null | undefined): string {
-  return ROLE_GROUP_LABEL[groupOfCategory(category) ?? 'other'];
+export function tabLabelFor(category: string | null | undefined, lookup?: RoleLookup): string {
+  return ROLE_GROUP_LABEL[groupOfCategory(category, lookup) ?? 'other'];
 }
 
 /**

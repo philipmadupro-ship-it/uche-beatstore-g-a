@@ -3,6 +3,7 @@ import { scopedList, insertOwned, isErrorResponse, isSupabaseConfigured, createS
 import { safeSellerId } from '@/lib/auth/ownership';
 import { readBody, parsePagination } from '@/lib/validate';
 import { errorMessage } from '@/lib/errors';
+import { checkStageWrite, labelMap } from '@/lib/crm/taxonomy-store';
 import { ContactsBatchPatchBodySchema, ContactCreateBodySchema, type CrmStage } from '@/lib/contracts';
 import { normalizeEmailOrNull } from '@/lib/contacts/email';
 import { selectInChunks } from '@/lib/db-in-chunks';
@@ -26,9 +27,10 @@ async function logBulkStageChanges(
   updatedIds: string[],
   priorStages: Map<string, CrmStage | null>,
   next: CrmStage | null,
+  labels?: Record<string, string>,
 ): Promise<void> {
   const rows = updatedIds.flatMap((id) => {
-    const change = describeStageChange(priorStages.get(id) ?? null, next);
+    const change = describeStageChange(priorStages.get(id) ?? null, next, labels);
     if (!change) return [];
     return [{
       contact_id: id,
@@ -111,6 +113,13 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return parsed.res;
   const { name, email, ...rest } = parsed.data;
 
+  if (rest.crm_status) {
+    const auth = isSupabaseConfigured() ? await requireUser() : null;
+    if (auth && !auth.ok) return auth.res;
+    const ok = await checkStageWrite(auth?.ok ? auth.admin : null, auth?.ok ? auth.userId : '', rest.crm_status, []);
+    if (!ok.ok) return NextResponse.json({ error: ok.error }, { status: 400 });
+  }
+
   const result = await insertOwned('contacts', {
     ...rest,
     name: name.trim(),
@@ -147,6 +156,12 @@ export async function PATCH(req: NextRequest) {
       // the contact's timeline. Only when the batch actually touches
       // crm_status — a category-only bulk edit skips the extra read.
       const changingStage = 'crm_status' in patch;
+      let stageLabels: Record<string, string> | undefined;
+      if (changingStage) {
+        const ok = await checkStageWrite(auth.admin, auth.userId, patch.crm_status, []);
+        if (!ok.ok) return NextResponse.json({ error: ok.error }, { status: 400 });
+        stageLabels = labelMap(ok.stages);
+      }
       let priorStages = new Map<string, CrmStage | null>();
       if (changingStage) {
         const { data: before } = await auth.admin
@@ -176,6 +191,7 @@ export async function PATCH(req: NextRequest) {
           ((data ?? []) as ContactRow[]).map((r) => r.id),
           priorStages,
           patch.crm_status ?? null,
+          stageLabels,
         );
       }
 
