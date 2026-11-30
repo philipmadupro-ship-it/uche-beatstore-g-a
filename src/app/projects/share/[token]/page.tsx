@@ -6,8 +6,8 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import {
   Play, Pause, SkipBack, SkipForward, Download,
-  Music, Lock, Loader2, Shield, MessageSquare, Send, Eye, Edit3,
-  ChevronUp, ChevronDown, Check, X as XIcon, Pencil,
+  Music, Lock, Loader2, Shield, MessageSquare, Send, Eye, Pencil,
+  ChevronUp, ChevronDown, Check, X as XIcon,
 } from 'lucide-react';
 import { publicAudioSrc } from '@/lib/audio/url';
 import { useWaveSurfer } from '@/hooks/useWaveSurfer';
@@ -23,6 +23,7 @@ import { RapperShareVariant } from '@/components/share/variants/RapperShareVaria
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
 import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
 import { downloadFilename } from '@/lib/share/download-filename';
 import { ArtworkThemeProvider } from '@/components/providers/ArtworkThemeProvider';
 import type { PublicArtworkTheme } from '@/lib/artwork/public-theme';
@@ -728,6 +729,11 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
     ? { allowed: share.allow_downloads === true, onDownload: downloadTrack, downloadingId }
     : undefined;
 
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: passwordRef.current, trackIds: tracks.map((t) => t.id) }
+    : null;
+
   const transportValue: ShareTransport = {
     track: activeTrack,
     index: activeIndex,
@@ -768,7 +774,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
 
   if (!workspace && share?.recipient_kind === 'client' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <ClientShareVariant
           project={displayProject}
@@ -800,13 +806,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           waveRef={waveRef}
           onSeek={(seconds) => seek(seconds)}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'producer' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -834,13 +840,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'rapper' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -868,13 +874,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (!workspace && share?.recipient_kind === 'friend' && displayProject) {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
       {purchaseBannerNode}
       {/* The page's ONE audio engine draws its waveform inside the variant's
           vinyl, so the disc, the waveform and the sound share a single clock.
@@ -902,7 +908,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
           }
         }}
       />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
@@ -1072,15 +1078,15 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
               {/* Track-level transport stays visible in DAW mode too —
                   PlayerCanvas only owns intra-track play/pause; switching
                   tracks is still the share-page's responsibility. */}
-              <button onClick={prevTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === 0}>
+              <button aria-label="Previous track" onClick={prevTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === 0}>
                 <SkipBack size={14} fill="currentColor" />
               </button>
               {!useDawCanvas && (
-                <button onClick={togglePlay} className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center">
+                <button aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay} className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center">
                   {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
                 </button>
               )}
-              <button onClick={nextTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === tracks.length - 1}>
+              <button aria-label="Next track" onClick={nextTrack} className="text-white/40 hover:text-white transition-colors disabled:opacity-30" disabled={activeIndex === tracks.length - 1}>
                 <SkipForward size={14} fill="currentColor" />
               </button>
 
@@ -1324,7 +1330,7 @@ function RoleBadge({ role }: { role: ShareInfo['role'] }) {
   const map = {
     viewer:    { icon: Eye,           label: 'View only' },
     commenter: { icon: MessageSquare, label: 'Commenter' },
-    editor:    { icon: Edit3,         label: 'Editor' },
+    editor:    { icon: Pencil,         label: 'Editor' },
   } as const;
   const { icon: Icon, label } = map[role];
   return (

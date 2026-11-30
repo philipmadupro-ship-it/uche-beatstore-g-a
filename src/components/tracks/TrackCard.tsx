@@ -4,6 +4,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
+import { trackActionHref, type TrackAddonAction } from '@/lib/addons/track-actions';
 import { InlineText } from '@/components/ui/InlineText';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { CoverImage } from '@/components/ui/CoverImage';
@@ -13,6 +14,7 @@ import { isInteractiveDragStartTarget, setTrackDragData } from '@/lib/dnd';
 import { SessionFitMarkers } from './SessionFitMarkers';
 import { RowWaveform } from './RowWaveform';
 import { useOfflineTrack } from '@/hooks/useOfflineCache';
+import { assetContentKey } from '@/lib/assets';
 import { offlineActionLabel } from '@/lib/offline/status';
 import { toast } from '@/hooks/useToast';
 import { gridTemplate, type LibraryColumn, type TrackWithTags } from '@/lib/library/columns';
@@ -46,6 +48,10 @@ interface TrackCardProps {
   onOpenLyrics?: (track: Track) => void;
   /** When provided, exposes "Send to studio". Library only, like lyrics. */
   onOpenStudio?: (track: Track) => void;
+  /** Entries of the "Add-ons" menu group (lib/addons/track-actions), decided by the add-on manifests. */
+  addonActions?: TrackAddonAction[];
+  /** Called with the finished URL of an add-on action on this track. */
+  onAddonAction?: (href: string) => void;
   /** Dashboard rows only. Turns on inline rename — the title cell becomes a
    *  field and the ⋯ menu grows a Rename item that focuses it. The public
    *  storefront row omits it, so a visitor never gets an editor. */
@@ -154,6 +160,8 @@ function TrackCardImpl({
   onShare,
   onOpenLyrics,
   onOpenStudio,
+  addonActions,
+  onAddonAction,
   editable = false,
   onChanged,
   selectable = false,
@@ -202,7 +210,7 @@ function TrackCardImpl({
     announcement: offlineAnnouncement,
     download: downloadOffline,
     remove: removeOffline,
-  } = useOfflineTrack(track.id);
+  } = useOfflineTrack(track.id, assetContentKey(track.audio_url));
 
   const toggleOffline = async () => {
     if (isCached) {
@@ -210,9 +218,11 @@ function TrackCardImpl({
       return;
     }
     if (!track.audio_url) return;
-    const url = track.audio_url.startsWith('http')
-      ? track.audio_url
-      : `${window.location.origin}${track.audio_url}`;
+    // Hand over the stored reference as-is: `download` routes it through the
+    // owner-gated audio proxy. Prefixing the page origin onto an `r2://` master
+    // (as this used to) produced a source nothing could fetch — OfflineToggle
+    // always passed the raw reference, so the two surfaces disagreed.
+    const url = track.audio_url;
     // Errors surface through `offlineStatus`/the row's live region — see
     // useOfflineTrack, which sets its own `error` state rather than throwing.
     await downloadOffline(url, track.title);
@@ -343,6 +353,21 @@ function TrackCardImpl({
           onSelect: () => onOpenStudio?.(track),
         },
       ],
+    },
+    {
+      id: 'addons',
+      label: 'Add-ons',
+      items: (addonActions ?? []).map((a) => ({
+        id: `addon-${a.key}`,
+        label: a.label,
+        shortcut: a.shortcut?.toUpperCase(),
+        shortcutKey: a.shortcut,
+        hidden: !onAddonAction,
+        onSelect: () => {
+          const href = trackActionHref(a.path, track.id);
+          if (href) onAddonAction?.(href);
+        },
+      })),
     },
     {
       id: 'order',

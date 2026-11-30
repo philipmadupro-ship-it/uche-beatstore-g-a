@@ -53,6 +53,7 @@ const FORMAT_META: Record<string, { icon: React.ReactNode; accent: string; bg: s
   drums:    { icon: <Waves size={12} />,  accent: 'text-[#e87a5a]', bg: 'bg-[#1f1010]/60',   border: 'border-[#8B3A2A]/20' },
   bass:     { icon: <Waves size={12} />,  accent: 'text-[#8ecf9f]', bg: 'bg-[#0d1f14]/60',   border: 'border-[#3A7A50]/20' },
   other:    { icon: <Waves size={12} />,  accent: 'text-white', bg: 'bg-white/10',   border: 'border-white/20' },
+  stems_pack: { icon: <Waves size={12} />, accent: 'text-white', bg: 'bg-white/10',   border: 'border-white/20' },
 };
 
 function getFormatMeta(format: string) {
@@ -249,10 +250,10 @@ function DownloadPortal() {
             const isCurrent = currentTrack?.id === track.id;
             const isTrackPlaying = isCurrent && isPlaying;
             const stems = (track.downloads ?? []).filter((d) =>
-              ['vocals', 'drums', 'bass', 'other'].includes(d.format),
+              ['stems_pack', 'vocals', 'drums', 'bass', 'other'].includes(d.format),
             );
             const nonStems = (track.downloads ?? []).filter((d) =>
-              !['vocals', 'drums', 'bass', 'other'].includes(d.format),
+              !['stems_pack', 'vocals', 'drums', 'bass', 'other'].includes(d.format),
             );
 
             return (
@@ -411,7 +412,7 @@ function FileDownloadRow({
         <div>
           <p className="text-[11px] font-medium text-white">{file.label}</p>
           <p className="text-[9px] font-mono text-white/40 uppercase tracking-wider">
-            {['vocals', 'drums', 'bass', 'other'].includes(file.format) ? 'Stem · WAV' : file.format.replace('-main', '').toUpperCase()}
+            {['vocals', 'drums', 'bass', 'other'].includes(file.format) ? 'Stem · WAV' : file.format === 'stems_pack' ? 'Zip · stems + MIDI' : file.format.replace('-main', '').toUpperCase()}
           </p>
         </div>
       </div>

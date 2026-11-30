@@ -17,6 +17,7 @@ import { RapperShareVariant } from '@/components/share/variants/RapperShareVaria
 import { FriendShareVariant } from '@/components/share/variants/FriendShareVariant';
 import { usePreviewPrefetch } from '@/hooks/usePreviewPrefetch';
 import { ShareTransportProvider, type ShareTransport } from '@/components/share/ShareTransport';
+import { ShareVideoProvider, type ShareVideoSource } from '@/components/share/BeatVideo';
 import { downloadFilename } from '@/lib/share/download-filename';
 import { toast } from '@/hooks/useToast';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -488,6 +489,11 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   const rowDownload = share
     ? { allowed: allowDownloads, onDownload: downloadTrack, downloadingId }
     : undefined;
+  // Beat videos of this link's tracks (the server applies the link's gate and download rule).
+  const videoSource: ShareVideoSource | null = tracks.length > 0
+    ? { listUrl: `/api/share/${encodeURIComponent(token)}/videos`, password: password || null, trackIds: tracks.map((t) => t.id) }
+    : null;
+
   const transportValue: ShareTransport = {
     track: activeTrack,
     index: activeIndex,
@@ -525,7 +531,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
   if (share?.recipient_kind === 'client') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -569,13 +575,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             }
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'producer') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -605,13 +611,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'rapper') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -641,13 +647,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
   if (share?.recipient_kind === 'friend') {
     return (
-      <ShareTransportProvider value={transportValue}>
+      <ShareTransportProvider value={transportValue}><ShareVideoProvider source={videoSource}>
         {purchaseBannerNode}
         <FallbackAudio
           refEl={fallbackAudioRef}
@@ -677,7 +683,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             if (idx >= 0) selectTrack(idx);
           }}
         />
-      </ShareTransportProvider>
+      </ShareVideoProvider></ShareTransportProvider>
     );
   }
 
@@ -788,15 +794,15 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
 
             {/* Controls */}
             <div className="flex items-center gap-3">
-              <button onClick={prevTrack} disabled={activeIndex === 0}
+              <button aria-label="Previous track" onClick={prevTrack} disabled={activeIndex === 0}
                 className="w-8 h-8 flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-colors shrink-0">
                 <SkipBack size={16} fill="currentColor" />
               </button>
-              <button onClick={togglePlay}
+              <button aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay}
                 className="glass-play glass-play-surface w-10 h-10 rounded-full flex items-center justify-center shrink-0">
                 {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
               </button>
-              <button onClick={nextTrack} disabled={activeIndex === tracks.length - 1}
+              <button aria-label="Next track" onClick={nextTrack} disabled={activeIndex === tracks.length - 1}
                 className="w-8 h-8 flex items-center justify-center text-white/40 hover:text-white disabled:opacity-20 transition-colors shrink-0">
                 <SkipForward size={16} fill="currentColor" />
               </button>
@@ -861,7 +867,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
                     <span className="text-[11px] font-mono text-white/40 tabular-nums">{fmt(track.duration_seconds)}</span>
                   )}
                   {allowDownloads && (
-                    <button onClick={(e) => { e.stopPropagation(); downloadTrack(track); }}
+                    <button aria-label={`Download ${track.title}`} onClick={(e) => { e.stopPropagation(); downloadTrack(track); }}
                       className="p-2 text-white/40 hover:text-white transition-colors opacity-0 group-hover:opacity-100">
                       <Download size={12} />
                     </button>

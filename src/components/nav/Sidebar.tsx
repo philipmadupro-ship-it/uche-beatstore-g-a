@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   Disc3,
+  Puzzle,
   Layers,
   ListMusic,
   Users,
@@ -53,6 +54,7 @@ const NAV_ITEMS = [
   { label: 'Sales',     icon: Receipt,   href: '/sales',     description: 'Completed purchases — tracks and projects.' },
   { label: 'Analytics', icon: BarChart3, href: '/analytics', description: 'Plays, sales, gross — last 30 days + top tracks.' },
   { label: 'Offline',   icon: CloudOff,  href: '/offline',   description: 'Cached tracks for offline play.' },
+  { label: 'Add-ons',   icon: Puzzle,    href: '/addons',    description: 'Tools built elsewhere, inside your beatstore.' },
   { label: 'Settings',  icon: Settings,  href: '/settings',  description: 'Account, team, integrations.' },
 ];
 

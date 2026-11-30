@@ -179,7 +179,7 @@ export async function proxy(request: NextRequest) {
     '/library', '/projects', '/playlists', '/contacts',
     '/calendar', '/links', '/settings', '/studio', '/profile',
     '/campaigns', '/store-editor', '/sales', '/analytics', '/offline',
-    '/cover-art',
+    '/cover-art', '/visualizer', '/addons', '/link',
   ];
   const path = request.nextUrl.pathname;
 
