@@ -23,9 +23,13 @@ const LOCAL_ROOT = path.join(process.cwd(), 'data');
 /** An org file's local key (LABEL-15): `orgs/<org>/assets/<project>/<file>`, still under `data/`. */
 const ORG_LOCAL_KEY = /^orgs\/[0-9a-f-]{36}\/assets\/[0-9a-f-]{36}\/[A-Za-z0-9_-]{6,64}\.[a-z0-9]{1,8}$/;
 
+/** A song-level file's local key (AUDIO-02b): `track-files/<track>/<file>`, under `data/`, never `public/`. */
+const TRACK_FILE_LOCAL_KEY = /^track-files\/[0-9a-f-]{36}\/[A-Za-z0-9_-]{6,64}\.[a-z0-9]{1,8}$/;
+
 function localPath(key: string): string {
   const full = path.resolve(LOCAL_ROOT, key);
   if (full.startsWith(path.resolve(LOCAL_ROOT, 'project-assets') + path.sep)) return full;
+  if (TRACK_FILE_LOCAL_KEY.test(key) && full.startsWith(path.resolve(LOCAL_ROOT, 'track-files') + path.sep)) return full;
   if (ORG_LOCAL_KEY.test(key) && full.startsWith(path.resolve(LOCAL_ROOT, 'orgs') + path.sep)) return full;
   throw new Error('Invalid local asset path');
 }

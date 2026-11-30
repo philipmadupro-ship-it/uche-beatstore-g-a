@@ -3,10 +3,7 @@ import { requireRowOwnership } from '@/lib/auth/ownership';
 import { isSupabaseConfigured } from '@/lib/db';
 import { errorMessage } from '@/lib/errors';
 import { createLogger } from '@/lib/log';
-import { DAW_EXTENSIONS, DAW_SNIFF_BYTES, DAW_APP_LABEL, dawOf } from '@/lib/projects/daw';
-import { DAW_META_HEAD_BYTES, readDawMetadata } from '@/lib/projects/daw-meta';
-import { fileExtension } from '@/lib/projects/assets';
-import { readProjectAssetHead } from '@/lib/storage/project-assets';
+import { dawMetaBody, readStoredDawMetadata } from '@/lib/projects/daw-meta-read';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,22 +36,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .maybeSingle();
     if (error) throw error;
     if (!data) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
-    const row = data as { url: string; file_name: string };
-    const ext = fileExtension(row.file_name);
-
-    if (DAW_EXTENSIONS[ext]) {
-      const head = await readProjectAssetHead(row.url, DAW_META_HEAD_BYTES);
-      const meta = head ? await readDawMetadata(ext, head) : null;
-      if (!meta) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
-      return NextResponse.json({ app: meta.app, appVersion: meta.appVersion, bpm: meta.bpm }, { headers: NO_STORE });
-    }
-    if (ext === 'zip') {
-      const head = await readProjectAssetHead(row.url, DAW_SNIFF_BYTES);
-      const bundle = dawOf(row.file_name, head);
-      if (!bundle) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
-      return NextResponse.json({ app: DAW_APP_LABEL[bundle.app], appVersion: null, bpm: null }, { headers: NO_STORE });
-    }
-    return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
+    const meta = await readStoredDawMetadata(data as { url: string; file_name: string });
+    if (!meta) return NextResponse.json({ error: 'Not found' }, { status: 404, headers: NO_STORE });
+    return NextResponse.json(dawMetaBody(meta), { headers: NO_STORE });
   } catch (err) {
     log.error('meta failed', { id, assetId, error: errorMessage(err) });
     return NextResponse.json({ error: 'Could not read the file' }, { status: 500, headers: NO_STORE });

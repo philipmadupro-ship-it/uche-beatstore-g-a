@@ -16,6 +16,7 @@ import { currentSongBeats, writeSongBeats } from '@/lib/tracks/song-beats-store'
 import { replaceMainBeat } from '@/lib/tracks/song-beats';
 import { pruneTrackMp3s } from '@/lib/audio/mp3-deliverable.server';
 import { pruneTrackStemCache } from '@/lib/stems/cache.server';
+import { listOwnedTrackFileRefs, sweepTrackFileObjects } from '@/lib/tracks/track-files-store';
 
 const log = createLogger('api.tracks.item');
 
@@ -77,8 +78,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Song project files (migration 211) cascade with the track row, so the objects they own are
+  // read BEFORE the delete (the rows are gone after) and swept only once it has succeeded.
+  let trackFileRefs: string[] = [];
+  try {
+    trackFileRefs = await listOwnedTrackFileRefs(createServiceClient(), id);
+  } catch (err) {
+    log.warn('track file refs not read', { id, error: errorMessage(err) });
+  }
   const result = await deleteOwned('tracks', id);
   if (isErrorResponse(result)) return result;
+  await sweepTrackFileObjects(id, trackFileRefs);
   // Ownership is proven and the row is gone: its lease MP3s have no purpose.
   // Best-effort (never throws); the master and previews are not touched here.
   await pruneTrackMp3s({ id, audio_url: null });

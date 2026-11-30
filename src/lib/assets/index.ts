@@ -8,3 +8,4 @@ export * from './availability';
 export * from './resolve';
 export * from './studio';
 export * from './studio-resolve';
+export * from './from-track-files';

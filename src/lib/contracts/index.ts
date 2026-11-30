@@ -868,6 +868,35 @@ export const ProjectAssetPatchBodySchema = z.object({
 }).strict().refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' });
 export type ProjectAssetPatchBody = z.infer<typeof ProjectAssetPatchBodySchema>;
 
+// ── Song-level project files (AUDIO-02b, mig 211) ────────────────────────
+/** POST /api/tracks/[id]/files/presign — a presigned PUT for a large session file. */
+export const TrackFilePresignBodySchema = z.object({
+  file_name: z.string().min(1).max(300),
+  size_bytes: z.number().int().positive(),
+}).strict();
+export type TrackFilePresignBody = z.infer<typeof TrackFilePresignBodySchema>;
+
+/** POST|PUT /api/tracks/[id]/files (JSON) — register a file uploaded with a presigned PUT. */
+export const TrackFileRegisterBodySchema = z.object({
+  url: z.string().min(1).max(500),
+  file_name: z.string().min(1).max(300),
+  label: z.string().max(200).optional(),
+}).strict();
+export type TrackFileRegisterBody = z.infer<typeof TrackFileRegisterBodySchema>;
+
+/** POST /api/tracks/[id]/files/link — attach a DAW file that already lives in one of the song's projects. */
+export const TrackFileLinkBodySchema = z.object({
+  project_asset_id: z.string().uuid(),
+  label: z.string().trim().min(1).max(200).optional(),
+}).strict();
+export type TrackFileLinkBody = z.infer<typeof TrackFileLinkBodySchema>;
+
+/** PATCH /api/tracks/[id]/files/[fileId] */
+export const TrackFilePatchBodySchema = z.object({
+  label: z.string().trim().min(1).max(200),
+}).strict();
+export type TrackFilePatchBody = z.infer<typeof TrackFilePatchBodySchema>;
+
 // ── Contact uploads through the portal (PORTAL-UP, mig 191) ──────────────
 // The kind is guessed from the name and the file always lands in the portal
 // (the artist sees what they sent); the producer recategorises it later.
