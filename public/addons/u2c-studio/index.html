@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U2C Studio</title>
+<meta name="description" content="Beat-video editor: upload a beat, get the U2C lab looks locked to its grid, then decide what happens when on a keyframe timeline and export an MP4.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%230b0b0b%22/%3E%3Crect x=%227%22 y=%2211%22 width=%2212%22 height=%2210%22 rx=%224%22 fill=%22none%22 stroke=%22%23f2f2f2%22 stroke-width=%222.4%22/%3E%3Crect x=%2213%22 y=%2211%22 width=%2212%22 height=%2210%22 rx=%224%22 fill=%22none%22 stroke=%22%23f2f2f2%22 stroke-width=%222.4%22/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+/* Tokens. Tactical-telemetry studio chrome, dark first; --accent follows the stage (NIGREDO white, ALBEDO iron oxide,
+   CITRINITAS ochre, RUBEDO violet). Sharp corners everywhere (one radius: 2px). */
+:root{
+  --st-acc:#f2f2f2; --st-acc-light:#161616;
+  --bg:#0c0c0c; --bg-2:#111111; --panel:#141414; --stage:#060606;
+  --fg:#ececec; --muted:#9a9a9a; --faint:#8a8a8a;
+  --line:rgba(236,236,236,.08); --line-2:rgba(236,236,236,.17); --lane:rgba(255,255,255,.022);
+  --accent:var(--st-acc); --on-accent:#0c0c0c; --tint:rgba(236,236,236,.07); --danger:#ff6b5a;
+  --sans:"Synkopy","Space Grotesk","Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  --display:"Akira Expanded","Unbounded","Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --glass:rgba(20,20,20,.72); --hi:rgba(255,255,255,.06);
+  --radius:2px; --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#ecebe7; --bg-2:#f3f2ef; --panel:#f7f6f3; --stage:#121212;
+    --fg:#141414; --muted:#545454; --faint:#5e5e5e;
+    --line:rgba(20,20,20,.10); --line-2:rgba(20,20,20,.22); --lane:rgba(0,0,0,.025);
+    --accent:var(--st-acc-light); --on-accent:#f7f6f3; --tint:rgba(20,20,20,.06); --danger:#b3261e;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#ecebe7; --bg-2:#f3f2ef; --panel:#f7f6f3; --stage:#121212;
+  --fg:#141414; --muted:#545454; --faint:#5e5e5e;
+  --line:rgba(20,20,20,.10); --line-2:rgba(20,20,20,.22); --lane:rgba(0,0,0,.025);
+  --accent:var(--st-acc-light); --on-accent:#f7f6f3; --tint:rgba(20,20,20,.06); --danger:#b3261e;
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--fg)}
+</style>
+<link rel="stylesheet" href="src/styles.css">
+
+<header class="top">
+  <div class="brand"><i class="mark" aria-hidden="true"></i><b>U2C</b><span>/ studio</span></div>
+  <div class="proj"><input id="projTitle" aria-label="Beat title" value="Night Shift"><span class="saved" id="savedTxt">saved locally</span></div>
+  <button class="btn small" id="projBtn" aria-haspopup="dialog" title="Projects (Shift+Cmd/Ctrl+S)">Projects</button>
+  <button class="btn small kbtn" id="palBtn" aria-haspopup="dialog" aria-label="Command palette" title="Command palette (Cmd/Ctrl+K)"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.2"/><path d="M9.2 9.2L13 13"/></svg><kbd id="palKbd">Ctrl K</kbd></button>
+  <button class="ib sm" id="keysBtn" aria-haspopup="dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+  <button class="btn small" id="creditsBtn" aria-expanded="false">Credits</button>
+  <button class="btn small" id="backBtn" hidden>Looks</button>
+  <button class="btn primary" id="exportTop" hidden>Export</button>
+  <div class="pop" id="credits" hidden>
+    <div class="lbl">Open-source credits</div>
+    <ul id="creditList"></ul>
+    <p class="note">U2C artwork, chain logo and elephant © Uche2Crazy. Spectrogram, stereo and surface meters follow the methods of Aurora by Joe Croskey (AGPL-3.0); ideas only, no Aurora code. Meter ideas (documented behaviour and numbers only, all code written fresh, no names or trade dress on screen) from LSP plugins (LGPL-3.0), x42 fil4 and Audacity (GPL), iZotope Ozone Imager, FabFilter Pro-Q, TDR Nova, Voxengo SPAN, Youlean Loudness Meter, dpMeter, adieu sounds ghost, Ableton Live, Logic Pro and FL Studio (proprietary); formulas from the RBJ Audio EQ Cookbook, ITU-R BS.1770-4 / EBU R128, IEC 60268-18 and the K-system. Everything runs in this tab; your audio never leaves it.</p>
+  </div>
+</header>
+
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" tabindex="-1">
+<section id="home">
+ <div class="home-in">
+  <header class="home-title">
+   <span class="fig-l" aria-hidden="true">FIG 000 · U2C STUDIO · BEAT-PREVIEW EDITOR</span>
+   <h1><span>Your beat,</span> <span>in chains.</span></h1>
+   <span class="home-echo" aria-hidden="true">U2C</span>
+   <ol class="home-steps" aria-label="How it works"><li><i>[01]</i> drop a beat</li><li><i>[02]</i> pick a look</li><li><i>[03]</i> export</li></ol>
+  </header>
+  <div class="coach" id="coachHome" role="note" aria-label="First-run guide" hidden></div>
+  <div class="hero">
+   <div class="drop" id="drop">
+     <div>
+       <span class="lbl fig-n">[01] Drop a beat</span>
+       <p>Drop a beat. U2C Studio measures it, builds the lab looks on its grid, and gives you a timeline to decide what happens when.</p>
+     </div>
+     <div class="row">
+       <label class="btn primary" for="file">Choose audio</label>
+       <input type="file" id="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.aif,.aiff,.ogg" hidden>
+       <button class="btn" id="demoBtn">Reload demo beat</button>
+       <span class="hint">mp3 · wav · flac · m4a, or drag a file here</span>
+     </div>
+     <div class="prog"><i id="anaProg"></i></div>
+     <div class="status" id="status" role="status">Loading…</div>
+   </div>
+   <div class="fields">
+     <div class="field wide"><label class="lbl" for="fTitle">Title</label><input class="inp" id="fTitle"></div>
+     <div class="field"><label class="lbl" for="fBpm">BPM <span id="bpmSrc" class="hint"></span></label>
+       <div class="inrow"><input class="inp mono" id="fBpm" type="number" min="40" max="250" step="0.01" style="width:96px"><button class="btn small" data-bpm="0.5">÷2</button><button class="btn small" data-bpm="2">×2</button></div></div>
+     <div class="field"><label class="lbl" for="fKey">Key</label><input class="inp mono" id="fKey" placeholder="detected"></div>
+     <div class="field wide"><label class="lbl" for="fTag">Producer</label><input class="inp" id="fTag"></div>
+     <div class="field wide"><span class="hint" id="trackInfo">Title, producer and caption fields are remembered for next time.</span></div>
+   </div>
+  </div>
+  <section class="recent" id="recent" aria-labelledby="recentTtl" hidden>
+   <div class="looks-head"><h2 id="recentTtl">Recent projects</h2><div class="inrow"><button class="btn small" id="recentImport">Import .u2cproj</button><button class="btn small" id="recentAll">All projects</button></div></div>
+   <ul class="pj-list home" id="recentList"></ul>
+  </section>
+  <div>
+   <div class="looks-head">
+     <h2>Pick a look. Each card is playing your beat.</h2>
+     <div class="inrow"><span class="lbl">Stage</span><div class="seg" id="gridStage"></div><span class="lbl">Format</span><div class="seg" id="gridAspect"><button data-a="916" aria-pressed="true">9:16</button><button data-a="169" aria-pressed="false">16:9</button></div></div>
+   </div>
+   <p class="note" id="loopNote" style="margin:8px 0 16px">Previews loop the loudest 8 bars, muted. Hover a card to hear it.</p>
+   <div class="grid" id="grid"></div>
+  </div>
+ </div>
+</section>
+
+<section id="studio" hidden>
+ <aside class="layers" id="layers" aria-label="Layers">
+  <div class="rail" data-pane="layers">
+  <div class="pane-h rail-tabs" id="railTabs" role="tablist"><button role="tab" data-pane="layers" aria-selected="true">Layers</button><button role="tab" data-pane="media" aria-selected="false">Media</button><button role="tab" data-pane="markers" aria-selected="false">Markers</button><span class="hint" id="layerCount"></span></div>
+  <div class="layer-list" id="layerList"></div>
+  <div class="media" id="pane-media" aria-label="Media bin">
+    <div class="group-h"><span class="lbl">Covers</span><span class="inrow"><button class="btn small" id="mediaAdd">Add images</button><button class="btn small" id="mediaReset">Reset</button></span></div>
+    <p class="hint" id="mediaInfo"></p>
+    <div class="cv-grid" id="mediaCovers"></div>
+    <input type="file" id="mediaFile" accept="image/*" multiple hidden>
+    <div class="group-h"><span class="lbl">Video layer</span></div>
+    <div class="inrow"><label class="btn small" for="vidFile">Load video</label><span class="hint" id="mediaVid">drop a DAW screen recording here</span></div>
+    <div class="group-h"><span class="lbl">Intro voice</span></div>
+    <div class="inrow"><label class="btn small" for="voiceFile">Load voice take</label><input type="file" id="voiceFile" accept="audio/*" hidden><button class="btn small" id="voiceClear" hidden>Remove</button><button class="btn small" id="voicePrompt" title="Copy an ElevenLabs prompt built from the voice lines (Text → voice.lines)">Copy ElevenLabs prompt</button><span class="hint" id="mediaVoice">one take with pauses between the phrases (e.g. ElevenLabs): split at the pauses, placed on the intro</span></div>
+    <div class="group-h"><span class="lbl">Audio</span></div>
+    <div class="inrow"><label class="btn small" for="file">Replace beat</label><span class="hint" id="mediaAud"></span></div>
+    <p class="hint">Drop images, a video or a beat anywhere on this panel. Everything stays in this browser.</p>
+  </div>
+  <div class="markers" id="pane-markers" aria-label="Markers">
+    <div class="group-h"><span class="hint" id="markerCount"></span><button class="btn small" id="markerAdd" title="Add a marker at the playhead (M)">+ Marker</button></div>
+    <input class="inp small" id="markerFilter" placeholder="filter markers" aria-label="Filter markers">
+    <ul class="mk-list" id="markerItems"></ul>
+  </div>
+  </div>
+  <div class="col-grip" id="gripL" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0"></div>
+ </aside>
+ <div class="stage-col">
+  <div class="coach slim" id="coachStudio" role="note" aria-label="First-run guide" hidden></div>
+  <div class="stage-bar">
+    <div class="inrow"><span class="lbl" id="metaLine">9:16 · 1080×1920 · 30 fps</span><span class="hint" id="measuring"></span></div>
+    <div class="ctrls">
+      <button class="ib sm" id="leftToggle" aria-pressed="true" aria-label="Show the left panel" title="Left panel (Cmd/Ctrl+Alt+[)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="2" width="11" height="10"/><path d="M5 2v10"/></svg></button>
+      <div class="seg" id="aspectSeg"><button data-a="916" aria-pressed="true">9:16</button><button data-a="169" aria-pressed="false">16:9</button></div>
+      <div class="seg" id="zoomSeg"><button data-z="fit" aria-pressed="true">Fit</button><button data-z="100" aria-pressed="false">100%</button></div>
+      <button class="btn small" id="blurBtn" aria-pressed="false" title="Preview the export's motion blur (same sub-frames as the MP4)">Blur</button>
+      <button class="btn small" id="safeBtn" aria-pressed="false">Safe area</button>
+      <span class="menuwrap"><button class="btn small" id="guidesBtn" aria-pressed="false" aria-expanded="false" aria-haspopup="true" aria-controls="guideMenu">Guides</button>
+        <div class="pop menu" id="guideMenu" hidden role="group" aria-label="Viewer guides">
+          <label class="tog"><input type="checkbox" data-g="action"> Action safe 93 %</label><label class="tog"><input type="checkbox" data-g="title"> Title safe 90 %</label>
+          <label class="tog"><input type="checkbox" data-g="thirds"> Rule of thirds</label><label class="tog"><input type="checkbox" data-g="center"> Centre cross</label></div></span>
+      <select class="inp mono small" id="resSel" aria-label="Preview resolution" title="Preview resolution (export is always full)"><option value="1">Full</option><option value="0.5">1/2</option><option value="0.25">1/4</option></select>
+      <button class="btn small" id="abBtn" aria-pressed="false" title="Compare A/B: current (left) vs snapshot B (right)">A/B</button>
+      <button class="btn small" id="abSnap" title="Snapshot B = the current state">Snap B</button>
+      <button class="btn small" id="fsBtn">Fullscreen</button>
+      <button class="ib sm" id="rightToggle" aria-pressed="true" aria-label="Show the right panel" title="Right panel (Cmd/Ctrl+Alt+])"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="2" width="11" height="10"/><path d="M9 2v10"/></svg></button>
+    </div>
+  </div>
+  <div class="stage" id="stage"><span class="fig" aria-hidden="true">FIG 001 · PROGRAM</span><span class="echo" id="stageEcho" aria-hidden="true"></span><div class="cwrap" id="cwrap"><canvas id="view" width="540" height="960" aria-label="Video preview. Click a window to edit its properties; drag it to move it."></canvas><div class="safe" id="safe" hidden></div><div class="guides" id="guides" hidden aria-hidden="true"></div><div class="abwipe" id="abWipe" hidden role="slider" tabindex="0" aria-label="A/B wipe position" aria-valuemin="0" aria-valuemax="100"><span>A</span><span>B</span></div><span class="abinfo hint" id="abInfo" hidden></span><div class="pick" id="pickBox" hidden></div></div></div>
+  <div class="transport">
+    <button class="play" id="playBtn" aria-label="Play"><svg id="playIco" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="currentColor"/></svg></button>
+    <button class="ib" id="restartBtn" aria-label="Back to bar 1"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2v10M12 2L5 7l7 5z" stroke="currentColor" fill="currentColor" stroke-width="1.5"/></svg></button>
+ <button class="ib" id="frBack" aria-label="One frame back (,)" title="One frame back (,)"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 3L4 7l5 4z" fill="currentColor"/><path d="M11 3v8" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="ib" id="frFwd" aria-label="One frame forward (.)" title="One frame forward (.)"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l5 4-5 4z" fill="currentColor"/><path d="M3 3v8" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <button class="ib" id="loopIOBtn" aria-pressed="false" aria-label="Loop in to out (I / O)" title="Loop the in / out range (I / O set it)"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 2v10M16 2v10M5 7h8M10 4l3 3-3 3"/></svg></button>
+    <button class="ib" id="loopBtn" aria-label="Loop the video" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 6a3 3 0 013-3h6l-2-2M13 10a3 3 0 01-3 3H4l2 2"/></svg></button>
+    <span class="tc" id="tc">00:00.000</span>
+    <span class="pill" id="barPill">1.1.0</span>
+    <div class="vol"><span class="lbl">Vol</span><input type="range" id="vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></div>
+    <div class="readout" id="readout"></div>
+  </div>
+ </div>
+ <aside class="panel">
+  <div class="col-grip" id="gripR" role="separator" aria-orientation="vertical" aria-label="Resize the right panel" tabindex="0"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-inspect" aria-controls="pane-inspect" data-tab="inspect" aria-selected="true">Inspect</button>
+    <button role="tab" id="tab-look" aria-controls="pane-look" data-tab="look" aria-selected="false">Look</button>
+    <button role="tab" id="tab-text" aria-controls="pane-text" data-tab="text" aria-selected="false">Text</button>
+    <button role="tab" id="tab-meta" aria-controls="pane-meta" data-tab="meta" aria-selected="false">Meta</button>
+    <button role="tab" id="tab-beat" aria-controls="pane-beat" data-tab="beat" aria-selected="false">Beat</button>
+    <button role="tab" id="tab-export" aria-controls="pane-export" data-tab="export" aria-selected="false">Export</button>
+    <i class="ul" id="tabUl"></i>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-inspect" aria-labelledby="tab-inspect" data-pane="inspect">
+    <div class="quick" id="quick" aria-label="Controls by task"></div>
+    <p class="hint quick-note" id="quickNote" hidden><span>Advanced view: every property by its raw path.</span><button class="btn tiny" id="quickBack">Back to the simple controls</button></p>
+    <details class="adv" id="advInsp"><summary><b>Advanced</b><span class="hint">every property, raw paths, key editing</span></summary>
+    <div id="inspHome"><div class="insp" id="insp"></div></div>
+    </details>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-look" aria-labelledby="tab-look" data-pane="look" hidden>
+    <div class="group"><div class="lbl">Look</div><div class="lookgrid" id="lookGrid"></div></div>
+    <div class="group"><div class="lbl">Stage</div><div class="stagegrid" id="stageGrid"></div><p class="hint">A stage is a condition, not a recolour: camera, swing, tape and residue change with it.</p></div>
+    <div class="group"><div class="group-h"><span class="lbl">Cue sheet preset</span><button class="btn small" id="regenBtn">Rebuild from analysis</button></div><div class="presets" id="presetList"></div>
+      <p class="hint">Applying a preset replaces the timeline (Cmd/Ctrl+Z brings it back). Tracks you edited are kept when the analysis or section changes.</p></div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-text" aria-labelledby="tab-text" data-pane="text" hidden>
+    <div class="group"><div class="group-h"><span class="lbl">Tags</span><input class="inp mono small" id="tagFilter" placeholder="filter" aria-label="Filter tags"></div><p class="hint">Every word on screen. {title}, {bpm}, {key}, {stage}, {lufs}… are filled in. To change one at a time, use ◆ on Tags in Inspect, or add a Text cue on the timeline.</p><div class="tags" id="tagList"></div></div>
+    <div class="group">
+      <div class="lbl">Caption builder</div>
+      <div class="grid2"><div class="field"><label class="lbl" for="wA">Artist A</label><input class="inp" id="wA"></div><div class="field"><label class="lbl" for="wB">Artist B</label><input class="inp" id="wB"></div>
+      <div class="field"><label class="lbl" for="wPrice">Lease price</label><input class="inp mono" id="wPrice"></div><div class="field"><label class="lbl" for="wLink">Store link / CTA</label><input class="inp mono" id="wLink"></div></div>
+      <div class="field"><label class="lbl" for="capFmt">Title format</label><input class="inp mono" id="capFmt"></div>
+      <textarea class="inp" id="capOut" rows="8" readonly aria-label="Generated title, captions and tags"></textarea>
+      <div class="inrow"><button class="btn small" id="capCopy">Copy all</button><button class="btn small" id="capSave">Save .txt</button><span class="hint" id="capInfo"></span></div>
+    </div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-meta" aria-labelledby="tab-meta" data-pane="meta" hidden>
+    <div class="group"><div class="group-h"><span class="lbl">Metadata</span><span class="hint">the metadata card, now playing, captions</span></div><div class="metaform" id="metaForm"></div></div>
+    <div class="group"><div class="group-h"><label class="lbl" for="wordSearch">Every word on screen</label><span class="hint" id="wordCount"></span></div>
+      <input class="inp" id="wordSearch" type="search" placeholder="search text or path, e.g. lab, cta, bpm" autocomplete="off">
+      <div class="tags" id="wordResults"></div></div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-beat" aria-labelledby="tab-beat" data-pane="beat" hidden>
+    <div class="group">
+      <div class="field"><label class="lbl" for="sBpm">BPM</label><div class="inrow"><input class="inp mono" id="sBpm" type="number" min="40" max="250" step="0.01" style="width:96px"><button class="btn small" data-bpm="0.5">÷2</button><button class="btn small" data-bpm="2">×2</button><button class="btn small" id="tapBtn">Tap</button></div></div>
+      <div class="field"><label class="lbl" for="sKey">Key (shown on screen)</label><input class="inp mono" id="sKey" placeholder="detected"></div>
+      <div class="field"><span class="lbl">Downbeat</span><div class="inrow"><button class="btn small" data-nudge="-b">−1 beat</button><button class="btn small" data-nudge="+b">+1 beat</button><button class="btn small" data-nudge="-ms">−10 ms</button><button class="btn small" data-nudge="+ms">+10 ms</button></div></div>
+      <div class="hint" id="gridInfo"></div>
+    </div>
+    <div class="group"><div class="lbl">Sections</div><div class="sections" id="sectionList"></div></div>
+    <div class="group"><div class="lbl">Analysis</div><dl class="kv" id="anaKv"></dl></div>
+  </div>
+  <div class="pane" role="tabpanel" id="pane-export" aria-labelledby="tab-export" data-pane="export" hidden>
+    <div class="group queue">
+      <div class="group-h"><span class="lbl">Export queue</span><span class="inrow"><button class="btn small primary" id="qRun">Run queue</button><button class="btn small" id="qCancel" hidden>Cancel</button><button class="btn small" id="qClear">Clear</button></span></div>
+      <div class="inrow" id="qPresets" role="group" aria-label="Add a delivery preset"></div>
+      <div class="field"><label class="lbl" for="qTpl">File name template <span class="hint">{title} {preset} {aspect} {len} {look} {stage} {bpm} {key} {date} {time} {n}</span></label><input class="inp mono small" id="qTpl" spellcheck="false"></div>
+      <ul class="q-list" id="qList" aria-live="polite"></ul>
+    </div>
+    <div class="group">
+      <div class="group-h"><span class="lbl" id="exLenLbl">Length</span><span class="hint" id="exLenInfo"></span></div>
+      <div class="seg full" id="exLen" role="group" aria-labelledby="exLenLbl"><button data-len="30" aria-pressed="false">30 s</button><button data-len="60" aria-pressed="false">1 min</button><button data-len="full" aria-pressed="false">Full beat</button></div>
+      <label class="row-sw" for="exSeam"><span>Seamless loop<small>the last bar rewinds into the intro (outro.rewind) and the audio crossfades into bar 1</small></span><span class="sw"><input type="checkbox" role="switch" id="exSeam"><i aria-hidden="true"></i></span></label>
+      <label class="row-sw" for="exBoth"><span>Render both formats<small>one 9:16 and one 16:9 file, same look and cue sheet</small></span><span class="sw"><input type="checkbox" role="switch" id="exBoth"><i aria-hidden="true"></i></span></label>
+    </div>
+    <div class="group">
+      <label class="row-sw" for="exPre"><span>Click-to-play intro<small>player look: 1.9 s silent browse, the cursor clicks play, the beat starts on the click</small></span><span class="sw"><input type="checkbox" role="switch" id="exPre"><i aria-hidden="true"></i></span></label>
+      <label class="row-sw" for="exClicks"><span>UI click sounds<small>a soft mouse click under the beat at every cursor click</small></span><span class="sw"><input type="checkbox" role="switch" id="exClicks"><i aria-hidden="true"></i></span></label>
+      <label class="row-sw" for="exBlur"><span>Motion blur<small>adaptive sub-frames while the camera or intro moves (export only, the preview stays sharp)</small></span><span class="sw"><input type="checkbox" role="switch" id="exBlur"><i aria-hidden="true"></i></span></label>
+      <div class="ctl"><label class="lbl" for="exShutter">Shutter</label><input type="range" id="exShutter" min="0.1" max="1" step="0.05"><output for="exShutter"></output></div>
+    </div>
+    <div class="group">
+      <dl class="kv" id="exKv"></dl>
+      <div class="inrow"><span class="lbl w70">Frame rate</span><div class="seg" id="exFps"><button data-v="30" aria-pressed="true">30</button><button data-v="60" aria-pressed="false">60</button></div></div>
+      <div class="inrow"><span class="lbl w70">Bitrate</span><div class="seg" id="exMbps"><button data-v="10">10</button><button data-v="12">12</button><button data-v="14">14 Mbps</button></div></div>
+      <div class="inrow"><span class="lbl w70">Loudness</span><div class="seg" id="exLufs"><button data-v="-14">−14 LUFS</button><button data-v="-12">−12</button><button data-v="off">off</button></div></div>
+      <label class="tog"><span class="sw"><input type="checkbox" role="switch" id="exLoop"><i aria-hidden="true"></i></span> Loop-safe audio (1-beat crossfade into bar 1)</label>
+      <label class="tog"><span class="sw"><input type="checkbox" role="switch" id="exDraft"><i aria-hidden="true"></i></span> Draft (720p, fast)</label>
+      <div class="exfoot inrow"><button class="btn" id="reviewBtn">Review</button><button class="btn primary" id="exBtn">Export MP4</button><button class="btn" id="exCancel" hidden>Cancel</button><button class="btn small" id="cueSave">Cue sheet .json</button></div>
+      <div class="prog"><i id="exProg"></i></div>
+      <div class="hint mono" id="exRate" aria-live="polite"></div>
+      <div class="status" id="exStatus">Frame-exact offline render (WebCodecs) from the cue sheet. Falls back to real-time recording if the browser cannot encode.</div>
+      <dl class="kv" id="loudKv"></dl>
+    </div>
+    <div class="group">
+      <div class="group-h"><span class="lbl">Video layer</span><label class="tog"><span class="sw"><input type="checkbox" role="switch" id="vidOn"><i aria-hidden="true"></i></span> on</label></div>
+      <div class="inrow"><label class="btn small" for="vidFile">Upload video</label><input type="file" id="vidFile" accept="video/*,.mp4,.mov,.webm,.m4v" hidden><button class="btn small" id="vidClear" hidden>Remove</button><span class="hint" id="vidInfo">a DAW screen recording blends into the film</span></div>
+      <p class="hint">Stays in this browser tab. Target, blend, opacity, offset, fit and desaturate: Inspector, Scene, Video layer.</p>
+    </div>
+    <div class="group">
+      <div class="group-h"><span class="lbl">Cover</span></div>
+      <div class="inrow"><label class="btn small" for="coverFile">Upload cover</label><input type="file" id="coverFile" accept="image/*" hidden><span class="hint" id="coverInfo">the beat's cover (cover 0)</span></div>
+    </div>
+    <div class="group">
+      <div class="group-h"><span class="lbl">Voice tag</span><label class="tog"><span class="sw"><input type="checkbox" role="switch" id="vtOn"><i aria-hidden="true"></i></span> tagged export</label></div>
+      <div class="inrow"><label class="btn small" for="vtFile">Upload tag audio</label><input type="file" id="vtFile" accept="audio/*" hidden><span class="hint" id="vtInfo">none loaded</span></div>
+      <div class="ctl"><label class="lbl" for="vtEvery">Repeat every</label><input type="range" id="vtEvery" min="10" max="40" step="1"><output for="vtEvery"></output></div>
+    </div>
+    <div class="group">
+      <div class="group-h"><span class="lbl">Batch</span><button class="btn small" id="batchBtn">Export batch</button></div>
+      <div class="checks" id="batchTpl"></div>
+      <div class="inrow"><span class="lbl">Lengths</span><label class="tog"><input type="checkbox" data-blen="15"> 15s</label><label class="tog"><input type="checkbox" data-blen="30"> 30s</label><label class="tog"><input type="checkbox" data-blen="60"> 60s</label></div>
+      <p class="hint">Each look × length is rendered from its own auto-picked section with a cue sheet rebuilt from the analysis.</p>
+    </div>
+    <div class="results" id="results"></div>
+  </div>
+ </aside>
+ <section class="dock" id="dock" aria-label="Timeline">
+  <div class="dock-grip" id="dockGrip" role="separator" aria-orientation="horizontal" aria-label="Resize the timeline" tabindex="0"></div>
+  <div class="song"><div id="wave"></div>
+    <div class="songbar"><span class="lbl">Section</span><button class="btn tiny" data-len="15">15 s</button><button class="btn tiny" data-len="30">30 s</button><button class="btn tiny" data-len="60">60 s</button><button class="btn tiny" data-len="full">Full</button><span class="hint" id="lgCounts"></span></div></div>
+  <div class="cuebar" role="toolbar" aria-label="Timeline tools">
+    <div class="inrow"><button class="ib sm" id="undoBtn" aria-label="Undo" title="Undo (Cmd/Ctrl+Z)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2L1 5l3 3M1 5h8a4 4 0 010 8H5"/></svg></button><button class="ib sm" id="redoBtn" aria-label="Redo" title="Redo (Shift+Cmd/Ctrl+Z)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2l3 3-3 3M13 5H5a4 4 0 000 8h4"/></svg></button>
+      <span class="sep"></span><span class="lbl">Snap</span><div class="seg" id="snapSeg"><button data-s="bar">Bar</button><button data-s="beat">Beat</button><button data-s="1/8">1/8</button><button data-s="1/16">1/16</button><button data-s="off">Off</button></div><button class="ib sm" id="magnetBtn" aria-pressed="true" aria-label="Magnet: snap to markers, keys and the playhead (N)" title="Magnet: snap to markers, keys, playhead (N · Alt while dragging: off)"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2v5a4 4 0 008 0V2M3 4.5h2.5M8.5 4.5H11"/></svg></button></div>
+    <div class="inrow"><button class="btn small" id="addTrackBtn" aria-label="Add track">+ Track</button><select class="inp mono small" id="presetSel" aria-label="Cue sheet preset"></select>
+      <button class="btn small" id="cueImport">Import</button><input type="file" id="cueFile" accept=".json,application/json" hidden><button class="btn small" id="cueExport">Export</button>
+      <span class="sep"></span><button class="ib sm wide" id="ripInBtn" aria-label="Insert a bar at the playhead (R)" title="Ripple: insert a bar at the playhead (R)">+bar</button><button class="ib sm wide" id="ripOutBtn" aria-label="Delete the bar at the playhead (Shift+R)" title="Ripple: delete the bar at the playhead (Shift+R)">−bar</button><button class="ib sm wide" id="graphBtn" aria-pressed="false" aria-label="Graph editor for the focused number lane (E)" title="Graph editor: the focused number lane (E)">Graph</button><button class="ib sm wide" id="compactBtn" aria-pressed="false" aria-label="Compact lanes" title="Compact lanes (fit every lane)">Compact</button>
+      <span class="sep"></span><button class="ib sm" id="zoomOut" aria-label="Zoom out (−)">−</button><button class="ib sm" id="zoomFit" aria-label="Fit the video">Fit</button><button class="ib sm" id="zoomIn" aria-label="Zoom in (+)">+</button><button class="ib sm" id="lanesBtn" aria-pressed="false" aria-label="Collapse lanes">≡</button><button class="ib sm wide" id="thumbsBtn" aria-pressed="true" aria-label="Filmstrip along the ruler" title="Filmstrip: frames of the film along the timeline">Film</button></div>
+  </div>
+  <div class="thumbs" id="thumbs" title="Filmstrip: click to jump"><canvas id="thumbCv" aria-hidden="true"></canvas></div>
+  <div class="cuewrap"><canvas id="cueCv" tabindex="0" role="application" aria-label="Cue timeline. Space play, J K L shuttle, I O loop, S split, Delete, arrows nudge, brackets previous and next key, M marker, Q quantise, B interpolation, G lane height, E graph, Z zoom to selection, R ripple a bar, Cmd+Z undo, plus and minus zoom."></canvas></div>
+  <div class="keys hint" id="keysHint"><kbd>Space</kbd> play <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> shuttle <kbd>I</kbd><kbd>O</kbd> loop <kbd>S</kbd> split <kbd>Del</kbd> delete <kbd>←</kbd><kbd>→</kbd> nudge <kbd>⌘Z</kbd> undo <kbd>[</kbd><kbd>]</kbd> prev / next key <kbd>M</kbd> marker <kbd>Q</kbd> quantise <kbd>B</kbd> curve <kbd>G</kbd> lane height <kbd>E</kbd> graph <kbd>Z</kbd> zoom sel <kbd>R</kbd> ripple bar <kbd>N</kbd> magnet · double-click a lane to add a key · <kbd>?</kbd> all shortcuts · <kbd>Ctrl K</kbd> commands</div>
+ </section>
+ <div class="sheet" id="sheet" aria-live="polite"><div class="sheet-h"><span class="lbl">Key</span><button class="btn small" id="sheetClose">Done</button></div><div id="sheetBody"></div></div>
+</section>
+</main>
+<footer class="statusbar" id="statusBar" aria-label="Status"><div class="sb-items"></div><div class="sb-pos" id="sbPos" aria-live="off"></div></footer>
+<dialog class="review" id="review" aria-labelledby="revTtl">
+  <div class="rev-h"><h2 class="ttl" id="revTtl">Review before export</h2><span class="hint" id="revSum"></span><button class="btn small" id="revClose">Close</button></div>
+  <div class="rev-body">
+    <div class="rev-frames" id="revFrames"></div>
+    <div class="rev-side">
+      <div class="group-h"><span class="lbl">Checks</span></div><ul class="rev-checks" id="revChecks"></ul>
+      <div class="group-h"><span class="lbl">Every word in the video</span></div><div class="rev-fields" id="revFields"></div>
+    </div>
+  </div>
+  <div class="rev-f"><span class="hint" id="revNote">Text edits apply live. Click a frame to move the playhead there.</span><button class="btn" id="revRefresh">Refresh frames</button><button class="btn primary" id="revExport">Export MP4</button></div>
+</dialog>
+<dialog class="review pjdlg" id="projects" aria-labelledby="pjTtl">
+  <div class="rev-h"><h2 class="ttl" id="pjTtl">Projects</h2><span class="hint" id="pjCount"></span><button class="btn small" id="pjClose">Close</button></div>
+  <div class="pj-bar"><label class="lbl" for="pjName">Name</label><input class="inp" id="pjName"><button class="btn primary small" id="pjSave">Save</button><button class="btn small" id="pjSaveAs">Save as new</button>
+    <span class="sep"></span><button class="btn small" id="pjExport">Export .u2cproj</button><label class="tog"><input type="checkbox" id="pjAudio"> include audio</label><button class="btn small" id="pjImport">Import</button><input type="file" id="pjFile" accept=".u2cproj,.json,application/json" hidden></div>
+  <ul class="pj-list" id="pjList"></ul>
+  <div class="rev-f"><span class="hint">Projects live in this browser (IndexedDB). A .u2cproj file holds the cue sheet, tags, settings and covers (and the beat if you tick include audio).</span></div>
+</dialog>
+<dialog class="palette" id="palette" aria-label="Command palette">
+  <div class="pal-h"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.2"/><path d="M9.2 9.2L13 13"/></svg><input id="palIn" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" placeholder="Type a command, a property or a word on screen…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+  <ul id="palList" role="listbox" aria-label="Commands"></ul>
+</dialog>
+<dialog class="review keysdlg" id="keysDlg" aria-labelledby="keysTtl">
+  <div class="rev-h"><h2 class="ttl" id="keysTtl">Keyboard shortcuts</h2><span class="hint">press ? anywhere to toggle</span><button class="btn small" id="keysClose">Close</button></div>
+  <div class="keys-body" id="keysBody"></div>
+</dialog>
+<script type="module" src="src/main.js"></script>
+
+<!-- u2c-store-bridge --><script type="module" src="bridge/entry.js"></script>

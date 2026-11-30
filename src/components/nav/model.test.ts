@@ -29,6 +29,7 @@ const PRODUCER_HUBS = [
       { label: 'Playlists', href: '/playlists', icon: 'ListMusic' },
       { label: 'Studio', href: '/studio', icon: 'AudioLines' },
       { label: 'Offline', href: '/offline', icon: 'CloudOff' },
+      { label: 'Add-ons', href: '/addons', icon: 'Puzzle' },
     ],
   },
   {

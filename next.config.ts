@@ -47,6 +47,13 @@ const nextConfig: NextConfig = {
     // beat-match upload, which has since been removed; kept because the
     // default 10MB is low for any audio-bearing action.
     serverActions: { bodySizeLimit: '25mb' },
+    // src/proxy.ts runs on /api/*, and Next buffers a request body for it up to
+    // this size (default 10 MB) and silently TRUNCATES the rest. The local
+    // visualizer upload (no R2: PUT /api/tracks/[id]/visualizer/upload/…) takes
+    // MP4s up to 300 MB (MAX_VISUALIZER_BYTES), so a 15 s render (~10.5 MB) was
+    // stored cut short. With R2 the bytes go straight to the bucket, and Vercel
+    // caps request bodies far below this anyway.
+    proxyClientMaxBodySize: '300mb',
   },
   // Cover art lives in Cloudflare R2's public bucket. Allowlist it so
   // next/image can optimize (resize + AVIF/WebP) the storefront covers —

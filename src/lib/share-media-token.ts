@@ -37,6 +37,18 @@ export function signedSharePeaksUrl(token: string, trackId: string): string {
   return `/api/share/${encodeURIComponent(token)}/peaks/${encodeURIComponent(trackId)}?expires=${expires}&sig=${encodeURIComponent(sig)}`;
 }
 
+/**
+ * A signed grant for a share / portal visualizer video. `subject` is
+ * `videoGrantSubject(vizId, download)` (lib/visualizers/shared), so a watch
+ * grant cannot be replayed as a download. `path` is the unsigned route.
+ */
+export function signedShareVideoUrl(path: string, token: string, subject: string): string {
+  const expires = Math.floor(Date.now() / 1000) + GRANT_TTL_SECONDS;
+  const sig = signature(token, subject, expires);
+  const download = subject.startsWith('video-dl:');
+  return `${path}?${download ? 'download=1&' : ''}expires=${expires}&sig=${encodeURIComponent(sig)}`;
+}
+
 export function verifyShareMediaGrant(
   token: string,
   trackId: string,

@@ -16,6 +16,7 @@
  */
 import { sanitizeStoreTheme } from '@/lib/store-editor/theme-schema';
 import { z } from 'zod';
+import { TOKEN_SCOPES } from '@/lib/auth/api-token';
 import { isCurrency as isFinanceCurrency } from '@/lib/labelos/finance/currency';
 import { STORE_EVENT_TYPES } from '@/lib/store/funnel';
 import { DECISIONS } from '@/lib/contacts/decisions';
@@ -48,6 +49,16 @@ import {
   REFERENCE_VISIBILITIES,
   safeReferenceUrl,
 } from '@/lib/labelos/direction';
+import {
+  MAX_CUE_SHEET_BYTES,
+  MAX_VISUALIZER_BYTES,
+  MAX_VISUALIZER_SECONDS,
+  VISUALIZER_ASPECTS,
+  VISUALIZER_LOOKS,
+  VISUALIZER_SOURCES,
+  VISUALIZER_STAGES,
+  jsonByteSize,
+} from '@/lib/visualizers/rules';
 
 // ── Tracks ──────────────────────────────────────────────────────────────
 
@@ -2354,3 +2365,105 @@ export const PressOutreachPatchBodySchema = z
   .partial()
   .strict()
   .refine((b) => Object.keys(b).length > 0, 'Name something to change');
+
+// ── Track visualizers (U2C Studio x Beatstore, mig 206) ───────────────────
+
+/** POST /api/tracks/[id]/visualizer/presign — a presigned PUT for the rendered MP4. */
+export const VisualizerPresignBodySchema = z.object({
+  size_bytes: z.number().int().positive().max(MAX_VISUALIZER_BYTES),
+}).strict();
+export type VisualizerPresignBody = z.infer<typeof VisualizerPresignBodySchema>;
+
+/**
+ * POST /api/tracks/[id]/visualizer (JSON) — register an upload this track's
+ * presign issued. `upload_id` is the opaque nonce the presign returned; the
+ * server rebuilds the storage key from it, so a client never names a key.
+ */
+export const VisualizerRegisterBodySchema = z.object({
+  upload_id: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.number().positive().max(MAX_VISUALIZER_SECONDS),
+  stage: z.enum(VISUALIZER_STAGES).nullish(),
+  look: z.enum(VISUALIZER_LOOKS).nullish(),
+  source: z.enum(VISUALIZER_SOURCES).optional().default('studio-web'),
+  cue_sheet: z.record(z.string(), z.unknown())
+    .refine((v) => jsonByteSize(v) <= MAX_CUE_SHEET_BYTES, 'cue_sheet is too large')
+    .nullish(),
+}).strict();
+export type VisualizerRegisterBody = z.infer<typeof VisualizerRegisterBodySchema>;
+
+/** POST /api/settings/tokens — make a personal access token (shown once). */
+export const ApiTokenCreateBodySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  scopes: z.array(z.enum(TOKEN_SCOPES)).min(1).max(TOKEN_SCOPES.length).optional(),
+  /** Days until it stops working; omitted = never. */
+  expires_in_days: z.number().int().min(1).max(365).nullish(),
+}).strict();
+export type ApiTokenCreateBody = z.infer<typeof ApiTokenCreateBodySchema>;
+
+// ── DAW plugin (mig 209) ──────────────────────────────────────────────────
+/** POST /api/plugin/link — start "Sign in with the store" from the plugin. */
+export const PluginLinkStartBodySchema = z.object({
+  client_name: z.string().max(200).optional(),
+}).strict();
+/** POST /api/plugin/link/poll — the plugin's secret device code. */
+export const PluginLinkPollBodySchema = z.object({
+  device_code: z.string().regex(/^u2cdev_[A-Za-z0-9_-]{43}$/),
+}).strict();
+/** POST /api/plugin/link/decide — the producer approves or denies a code (cookie only). */
+export const PluginLinkDecideBodySchema = z.object({
+  code: z.string().min(8).max(20),
+  approve: z.boolean(),
+}).strict();
+/** POST /api/plugin/beats/presign — a beat bounce the plugin is about to upload. */
+export const PluginBeatPresignBodySchema = z.object({
+  file_name: z.string().min(3).max(200),
+  size_bytes: z.number().int().positive(),
+}).strict();
+/**
+ * POST /api/plugin/beats — register an uploaded bounce. `analysis` is what the
+ * DAW knows (project tempo, key); validated per field like a browser's claim.
+ */
+export const PluginBeatRegisterBodySchema = z.object({
+  upload_id: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
+  file_name: z.string().min(3).max(200),
+  title: z.string().max(200).nullish(),
+  analysis: z.record(z.string(), z.unknown()).nullish(),
+  replace_track_id: z.string().uuid().nullish(),
+}).strict();
+
+/** PATCH /api/tracks/[id]/visualizer/[vizId] — show or hide a video on the public store. */
+export const VisualizerPatchBodySchema = z.object({
+  is_public: z.boolean(),
+}).strict();
+export type VisualizerPatchBody = z.infer<typeof VisualizerPatchBodySchema>;
+
+// ── Cloud render jobs (mig 208) ───────────────────────────────────────────
+/** POST /api/tracks/[id]/visualizer/render — queue a cloud render of this beat. */
+export const RenderJobCreateBodySchema = z.object({
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  look: z.enum(VISUALIZER_LOOKS).optional().default('exe'),
+  stage: z.enum(VISUALIZER_STAGES).optional().default('nigredo'),
+  title: z.string().trim().min(1).max(80).nullish(),
+  /** Re-render the same edit: copy the cue sheet of one of THIS track's videos. */
+  from_visualizer_id: z.string().uuid().nullish(),
+}).strict();
+export type RenderJobCreateBody = z.infer<typeof RenderJobCreateBodySchema>;
+
+/** POST /api/addons/batch-render — one preset on many beats, one render job per beat (cookie only). */
+export const BatchRenderBodySchema = z.object({
+  track_ids: z.array(z.string().uuid()).min(1).max(50),
+  aspect: z.enum(VISUALIZER_ASPECTS),
+  length_s: z.union([z.literal(15), z.literal(30), z.literal(60)]),
+  look: z.enum(VISUALIZER_LOOKS),
+  stage: z.enum(VISUALIZER_STAGES),
+}).strict();
+export type BatchRenderBody = z.infer<typeof BatchRenderBodySchema>;
+
+export { AddonPresetBodySchema, type AddonPresetBody } from '@/lib/addons/presets';
+
+/** POST /api/render/jobs/[id]/complete — the worker's uploaded video. */
+export const RenderJobCompleteBodySchema = z.object({ visualizer_id: z.string().uuid() }).strict();
+/** POST /api/render/jobs/[id]/fail — why a render could not be made. */
+export const RenderJobFailBodySchema = z.object({ error: z.string().trim().min(1).max(500) }).strict();

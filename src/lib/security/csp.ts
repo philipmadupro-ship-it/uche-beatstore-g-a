@@ -61,10 +61,12 @@ export function buildCsp(nonce: string, framable = false): string {
     // tfjs + its WASM backend) and fetch the basic-pitch model from 'self'.
     // blob: stays for any worker built from a Blob; nothing third-party.
     `worker-src 'self' blob:`,
-    // Stripe's embedded checkout, plus the storefront `video` section's two
-    // embed origins. That section only ever emits these (see
+    // Same-origin frames: the dashboard hosts the U2C Studio add-on from
+    // /addons/<id>/ in an iframe (components/addons/AddonHost). No new
+    // external origin. Then Stripe's embedded checkout, plus the storefront
+    // `video` section's two embed origins. That section only ever emits these (see
     // lib/store-editor/video-embed.ts), so this list and it cannot drift.
-    `frame-src https://js.stripe.com https://*.js.stripe.com https://*.stripe.com https://hooks.stripe.com ${VIDEO_EMBED_ORIGINS.join(' ')}`,
+    `frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://*.stripe.com https://hooks.stripe.com ${VIDEO_EMBED_ORIGINS.join(' ')}`,
     frameAncestors,
     `base-uri 'self'`,
     `form-action 'self'`,

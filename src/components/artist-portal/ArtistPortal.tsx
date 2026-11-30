@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BeatVideoButton, ShareVideoProvider } from '@/components/share/BeatVideo';
 import { Download, ExternalLink, FileText, Heart, Layers, Lock, Mail, MessageSquare, Music, X } from 'lucide-react';
 import { PortalThread } from './PortalComments';
 import { PortalMessages } from './PortalMessages';
@@ -474,6 +475,10 @@ export function ArtistPortal({ token }: { token: string }) {
 
   return (
     <ArtworkThemeProvider theme={v.artworkTheme}>
+      <ShareVideoProvider
+        source={{ listUrl: `/api/portal/${encodeURIComponent(token)}/videos`, password: passwordRef.current || null, trackIds: v.tracks.map((t) => t.id) }}
+        onBeforePlay={() => { if (isPlaying) setPlaying(false); }}
+      >
       <Shell>
         <header className="flex items-end justify-between gap-4 border-b border-white/10 pb-6">
           <div className="min-w-0">
@@ -721,6 +726,7 @@ export function ArtistPortal({ token }: { token: string }) {
                             <span className="sr-only sm:hidden">Ask for stems</span>
                           </button>
                         )}
+                        <BeatVideoButton track={t} className="rounded-lg" />
                         {t.canDownload && (
                           <button
                             type="button"
@@ -780,6 +786,7 @@ export function ArtistPortal({ token }: { token: string }) {
           </>
         )}
       </Shell>
+      </ShareVideoProvider>
     </ArtworkThemeProvider>
   );
 }

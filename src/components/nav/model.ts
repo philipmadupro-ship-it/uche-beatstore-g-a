@@ -1,7 +1,7 @@
 import {
   Layers, ListMusic, Users, Calendar, User, BarChart3, Palette,
   Building2, UsersRound, Mic2, Inbox, Disc3, Scale, Music2,
-  ShieldCheck, LayoutDashboard,
+  ShieldCheck, LayoutDashboard, Puzzle,
 } from 'lucide-react';
 import { ICONS } from '@/lib/ui/icons';
 import { ORG_KINDS, type Capability } from '@/lib/labelos/capabilities';
@@ -47,6 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Playlists', href: '/playlists', icon: ListMusic },
       { label: 'Studio', href: '/studio', icon: ICONS.studio },
       { label: 'Offline', href: '/offline', icon: ICONS.offline },
+      { label: 'Add-ons', href: '/addons', icon: Puzzle },
     ],
   },
   {
