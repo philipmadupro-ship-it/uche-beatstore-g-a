@@ -7,15 +7,8 @@ import { Dropdown } from '@/components/ui/Dropdown';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
-
-// Order matters — the first five (after the blank) are the CRM
-// "segments" the /contacts page filters by (rappers / producers / a&r
-// / friends). The rest are legacy categories kept for back-compat
-// with imported CSVs and pre-segmentation contacts.
-const CONTACT_CATEGORIES = [
-  '', 'rapper', 'producer', 'a&r', 'label', 'friend',
-  'artist', 'manager', 'dj', 'curator', 'engineer', 'press', 'other',
-] as const;
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { visibleEntries } from '@/lib/crm/taxonomy';
 
 interface AddContactModalProps {
   onClose: () => void;
@@ -23,6 +16,7 @@ interface AddContactModalProps {
 }
 
 export function AddContactModal({ onClose, onSuccess }: AddContactModalProps) {
+  const { roles } = useCrmTaxonomy();
   const [loading, setLoading] = useState(false);
   // The Contact schema supports far more than the previous 5 fields. The
   // category and notes columns in particular drive the CRM filters /
@@ -138,10 +132,10 @@ export function AddContactModal({ onClose, onSuccess }: AddContactModalProps) {
             <Dropdown
               value={formData.category || 'none'}
               onChange={(val) => setFormData({ ...formData, category: val === 'none' ? '' : val })}
-              options={CONTACT_CATEGORIES.map((c) => ({
-                value: c || 'none',
-                label: c ? c.toUpperCase() : 'NONE',
-              }))}
+              options={[
+                { value: 'none', label: 'NONE' },
+                ...visibleEntries(roles).map((r) => ({ value: r.key, label: r.label.toUpperCase() })),
+              ]}
               aria-label="Contact category"
               className="min-h-11 w-full rounded-xl border-[var(--border)] bg-[var(--bg-page)] px-4 py-3 text-xs uppercase tracking-widest text-[var(--text-primary)] focus:border-[var(--accent)]"
             />

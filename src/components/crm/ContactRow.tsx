@@ -6,15 +6,16 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { ListRow } from '@/components/ui/ListRow';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { InlineText } from '@/components/ui/InlineText';
-import { CRM_STAGES, type CrmStage } from '@/lib/contracts';
+import type { CrmStage } from '@/lib/contracts';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { optionsFor } from '@/lib/crm/taxonomy';
 import type { Contact } from '@/lib/types';
 import type { ContactKind } from '@/lib/contacts/kind';
-import { CONTACT_CATEGORIES } from '@/lib/contacts/roles';
 import {
   kindHint, nextSendPreset, roleChoices, roleLine, rolePatch, sendPresetsFor, sentCountText, tabLabelFor,
   type SendPreset, type SentSummary,
 } from '@/lib/contacts/row-model';
-import { ContactAvatar, ContactStageCell, STAGE_META, relativeDays, type ActivityTone } from './contacts-shared';
+import { ContactAvatar, ContactStageCell, relativeDays, type ActivityTone } from './contacts-shared';
 
 export type ContactPatch = Partial<Pick<Contact, 'name' | 'category' | 'secondary_category' | 'crm_status'>>;
 
@@ -51,6 +52,8 @@ export interface ContactRowProps {
   onStageChange: (id: string, next: CrmStage | null) => void;
   onPatch: (c: Contact, patch: ContactPatch, okText?: string) => Promise<boolean>;
   onDelete: (c: Contact) => void;
+  /** Opens the stages-and-roles editor. */
+  onCustomise?: () => void;
 }
 
 /**
@@ -61,9 +64,10 @@ export interface ContactRowProps {
 export function ContactRow(p: ContactRowProps) {
   const { contact: c, summary } = p;
   const [renaming, setRenaming] = useState(false);
-  const presets = sendPresetsFor(c, p.inWorkspace);
-  const primary = nextSendPreset(c, p.inWorkspace);
-  const role = roleLine(c);
+  const { stages, roles, lookup } = useCrmTaxonomy();
+  const presets = sendPresetsFor(c, p.inWorkspace, lookup);
+  const primary = nextSendPreset(c, p.inWorkspace, lookup);
+  const role = roleLine(c, lookup);
   const hint = kindHint(p.kind);
   const tags = c.tags ?? [];
   const showLead = p.lead?.tier && p.lead.tier !== 'new' && LEAD_LABELS[p.lead.tier];
@@ -79,17 +83,23 @@ export function ContactRow(p: ContactRowProps) {
         { id: 'history', label: 'Send history', onSelect: () => p.onOpenHistory(c) },
       ],
     },
-    { id: 'edit', items: [{ id: 'rename', label: 'Rename', onSelect: () => setRenaming(true) }] },
+    {
+      id: 'edit',
+      items: [
+        { id: 'rename', label: 'Rename', onSelect: () => setRenaming(true) },
+        { id: 'customise', label: 'Stages and roles…', hidden: !p.onCustomise, onSelect: () => p.onCustomise?.() },
+      ],
+    },
     {
       id: 'role',
       label: 'Role',
-      items: roleChoices(CONTACT_CATEGORIES).map((r) => ({
+      items: roleChoices(optionsFor(roles, c.category).map((e) => e.key), lookup).map((r) => ({
         id: `role-${r.value}`,
         label: r.label,
         checked: (c.category ?? '').toLowerCase() === r.value,
         onSelect: async () => {
           const patch = rolePatch(c, r.value);
-          if (patch) await p.onPatch(c, patch, `${c.name} is now ${r.label} · shows under ${tabLabelFor(r.value)}`);
+          if (patch) await p.onPatch(c, patch, `${c.name} is now ${r.label} · shows under ${tabLabelFor(r.value, lookup)}`);
         },
       })),
     },
@@ -98,8 +108,8 @@ export function ContactRow(p: ContactRowProps) {
       label: 'Stage',
       items: [
         { id: 'stage-auto', label: 'Auto', checked: !c.crm_status, onSelect: () => { void p.onPatch(c, { crm_status: null }); } },
-        ...CRM_STAGES.map((s) => ({
-          id: `stage-${s}`, label: STAGE_META[s].label, checked: c.crm_status === s, onSelect: () => { void p.onPatch(c, { crm_status: s }); },
+        ...optionsFor(stages, c.crm_status).map((s) => ({
+          id: `stage-${s.key}`, label: s.label, checked: c.crm_status === s.key, onSelect: () => { void p.onPatch(c, { crm_status: s.key }); },
         })),
       ],
     },

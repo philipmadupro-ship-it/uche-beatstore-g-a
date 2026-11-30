@@ -6,6 +6,9 @@ import { Contact, BeatSend } from '@/lib/types';
 import { filterAndSortContacts, paginate, type ContactCategoryFilter, type ContactFilterState, type ContactSortMode, type ContactStatusFilter, type SortDir } from '@/lib/contacts/filters';
 import type { CrmStage } from '@/lib/contracts';
 import { AddContactModal } from '@/components/crm/AddContactModal';
+import { CrmTaxonomyEditor } from '@/components/crm/CrmTaxonomyEditor';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { stageRank } from '@/lib/crm/taxonomy';
 import { SendBeatModal } from '@/components/crm/SendBeatModal';
 import { BeatLog } from '@/components/crm/BeatLog';
 import { ImportContactsModal } from '@/components/crm/ImportContactsModal';
@@ -84,6 +87,8 @@ export function ContactsView({
   const [refreshing, setRefreshing] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showTaxonomy, setShowTaxonomy] = useState(false);
+  const { stages: stageList, lookup: roleLk } = useCrmTaxonomy();
   const [sendQueue, setSendQueue] = useState<Contact[] | null>(null);
   const [historyContact, setHistoryContact] = useState<Contact | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,7 +130,7 @@ export function ContactsView({
   // extra role. The table, its stats and its filters count only the people of
   // the tab on screen — producers under Producers, labels under Labels, and
   // everyone without an artist/producer/label role under Other contacts.
-  const byRole = useMemo(() => splitByRole(contacts, artistIds), [contacts, artistIds]);
+  const byRole = useMemo(() => splitByRole(contacts, artistIds, roleLk), [contacts, artistIds, roleLk]);
   const others = useMemo(
     () => (activeTab === 'producers' ? byRole.producer : activeTab === 'labels' ? byRole.label : byRole.other),
     [activeTab, byRole],
@@ -441,8 +446,8 @@ export function ContactsView({
 
   const filtered = useMemo(() => {
     const fState: ContactFilterState = { search: searchQuery, category: categoryFilter, status: statusFilter, sort: sortMode, sortDir, tags: tagFilter };
-    return filterAndSortContacts(others, fState, { lastSentByContact, needsNudgeIds, sendCountByContact, leadScoreByContact, revenueByContact });
-  }, [others, searchQuery, categoryFilter, sortMode, sortDir, statusFilter, tagFilter, lastSentByContact, needsNudgeIds, sendCountByContact, leadScoreByContact, revenueByContact]);
+    return filterAndSortContacts(others, fState, { lastSentByContact, needsNudgeIds, sendCountByContact, leadScoreByContact, revenueByContact, stageRank: (k) => stageRank(stageList, k) });
+  }, [others, searchQuery, categoryFilter, sortMode, sortDir, statusFilter, tagFilter, lastSentByContact, needsNudgeIds, sendCountByContact, leadScoreByContact, revenueByContact, stageList]);
 
   // Reset to page 1 whenever the result set changes.
   useEffect(() => { setCurrentPage(1); }, [searchQuery, categoryFilter, statusFilter, sortMode, sortDir, tagFilter, pageSize]);
@@ -595,7 +600,7 @@ export function ContactsView({
             segments={segments} activeSegmentId={activeSegmentId}
             onRenameSegment={renameSegment} onUpdateSegmentFilters={updateSegmentFilters}
             onApplySegment={applySegment} onSaveSegment={saveSegment} onDeleteSegment={deleteSegment}
-            onExport={exportFiltered} onAddContact={() => setShowAddModal(true)} onRefresh={refetch} refreshing={refreshing}
+            onExport={exportFiltered} onCustomise={() => setShowTaxonomy(true)} onAddContact={() => setShowAddModal(true)} onRefresh={refetch} refreshing={refreshing}
             sortMode={sortMode} sortDir={sortDir}
             setSort={(m) => { setSortMode(m); setSortDir(m === 'name' || m === 'category' ? 'asc' : 'desc'); }}
             toggleSortDir={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
@@ -687,6 +692,7 @@ export function ContactsView({
                 onStageChange={onStageChange}
                 onPatch={patchContact}
                 onDelete={deleteContact}
+                onCustomise={() => setShowTaxonomy(true)}
                 dropHoverId={dropHoverId}
                 onRowDragOver={onRowDragOver}
                 onRowDragLeave={onRowDragLeave}
@@ -727,7 +733,7 @@ export function ContactsView({
               </h2>
               <ListContainer className="bg-[#0D0D0A]">
                 {artistsWithoutWorkspace.map((c) => {
-                  const roleText = roleLine(c) ?? 'Artist';
+                  const roleText = roleLine(c, roleLk) ?? 'Artist';
                   return (
                     <ListRow
                       key={c.id}
@@ -767,6 +773,7 @@ export function ContactsView({
       )}
 
       {/* ── Modals (unchanged behaviour) ── */}
+      {showTaxonomy && <CrmTaxonomyEditor onClose={() => setShowTaxonomy(false)} />}
       {showAddModal && <AddContactModal onClose={() => setShowAddModal(false)} onSuccess={refetch} />}
       {showImportModal && <ImportContactsModal onClose={() => setShowImportModal(false)} onSuccess={refetch} />}
       {sendQueue && sendQueue.length > 0 && (() => {

@@ -14,6 +14,8 @@
  * roles, and an unlabelled collaborator must not vanish from it.
  */
 
+import type { RoleLookup } from '@/lib/crm/taxonomy';
+
 export const ROLE_GROUPS = ['artist', 'producer', 'label', 'other'] as const;
 export type RoleGroup = (typeof ROLE_GROUPS)[number];
 
@@ -38,9 +40,10 @@ export const ARTIST_GROUP_CATEGORIES: readonly string[] = Object.freeze(
   Object.keys(GROUP_OF).filter((c) => GROUP_OF[c] === 'artist'),
 );
 
-export function groupOfCategory(category: string | null | undefined): RoleGroup | null {
+export function groupOfCategory(category: string | null | undefined, lookup?: RoleLookup): RoleGroup | null {
   const c = (category ?? '').trim().toLowerCase();
   if (!c) return null;
+  if (lookup) return lookup.group(c) ?? 'other';
   return GROUP_OF[c] ?? 'other';
 }
 
@@ -54,9 +57,9 @@ export interface RoleInput {
  * (linked to a project or holding a portal) makes an otherwise
  * artist-less, producer-less, label-less contact an artist.
  */
-export function contactGroups(c: RoleInput, inWorkspace = false): RoleGroup[] {
-  const main = groupOfCategory(c.category);
-  const extra = groupOfCategory(c.secondary_category);
+export function contactGroups(c: RoleInput, inWorkspace = false, lookup?: RoleLookup): RoleGroup[] {
+  const main = groupOfCategory(c.category, lookup);
+  const extra = groupOfCategory(c.secondary_category, lookup);
   const out: RoleGroup[] = [];
   for (const g of [main, extra]) if (g && !out.includes(g)) out.push(g);
   const specific = out.filter((g) => g !== 'other');
@@ -71,15 +74,16 @@ export function contactGroups(c: RoleInput, inWorkspace = false): RoleGroup[] {
 export function splitByRole<T extends RoleInput & { id: string }>(
   contacts: readonly T[],
   workspaceIds: ReadonlySet<string>,
+  lookup?: RoleLookup,
 ): Record<RoleGroup, T[]> {
   const out: Record<RoleGroup, T[]> = { artist: [], producer: [], label: [], other: [] };
-  for (const c of contacts) for (const g of contactGroups(c, workspaceIds.has(c.id))) out[g].push(c);
+  for (const c of contacts) for (const g of contactGroups(c, workspaceIds.has(c.id), lookup)) out[g].push(c);
   return out;
 }
 
 /** "also Producer" — the badge a contact carries in the tab of its other role. */
-export function otherRoleBadge(c: RoleInput, inWorkspace: boolean, tab: RoleGroup): string | null {
-  const groups = contactGroups(c, inWorkspace).filter((g) => g !== tab && g !== 'other');
+export function otherRoleBadge(c: RoleInput, inWorkspace: boolean, tab: RoleGroup, lookup?: RoleLookup): string | null {
+  const groups = contactGroups(c, inWorkspace, lookup).filter((g) => g !== tab && g !== 'other');
   if (!groups.length) return null;
   return `also ${ROLE_GROUP_LABEL[groups[0]].replace(/s$/, '').replace(/s & A&R$/, ' / A&R')}`;
 }

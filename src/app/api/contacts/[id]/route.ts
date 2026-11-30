@@ -6,6 +6,7 @@ import { ContactPatchBodySchema, type CrmStage } from '@/lib/contracts';
 import { describeStageChange } from '@/lib/contacts/stage-change';
 import { createLogger } from '@/lib/log';
 import { errorMessage } from '@/lib/errors';
+import { checkStageWrite, labelMap } from '@/lib/crm/taxonomy-store';
 
 const log = createLogger('api.contacts.detail');
 
@@ -41,17 +42,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // notes or phone must not cost an extra read.
   const changingStage = 'crm_status' in parsed.data;
   let previousStage: CrmStage | null = null;
+  let stageLabels: Record<string, string> | undefined;
   if (changingStage) {
     const before = await getOwned('contacts', id);
     if (isErrorResponse(before)) return before;
     previousStage = ((before as { crm_status?: CrmStage | null } | null)?.crm_status) ?? null;
+    // The schema only checks the key's shape; membership is per owner (mig 212).
+    // A stage the contact already holds stays savable, whatever the list says now.
+    const auth = isSupabaseConfigured() ? await requireUser() : null;
+    if (auth && !auth.ok) return auth.res;
+    const ok = await checkStageWrite(auth?.ok ? auth.admin : null, auth?.ok ? auth.userId : '', parsed.data.crm_status, [previousStage]);
+    if (!ok.ok) return NextResponse.json({ error: ok.error }, { status: 400 });
+    stageLabels = labelMap(ok.stages);
   }
 
   const result = await updateOwned('contacts', id, parsed.data);
   if (isErrorResponse(result)) return result;
 
   if (changingStage) {
-    await logStageChange(id, previousStage, parsed.data.crm_status ?? null);
+    await logStageChange(id, previousStage, parsed.data.crm_status ?? null, stageLabels);
   }
 
   return NextResponse.json({ contact: result });
@@ -70,8 +79,9 @@ async function logStageChange(
   contactId: string,
   from: CrmStage | null,
   to: CrmStage | null,
+  labels?: Record<string, string>,
 ): Promise<void> {
-  const change = describeStageChange(from, to);
+  const change = describeStageChange(from, to, labels);
   if (!change || !isSupabaseConfigured()) return;
   try {
     const auth = await requireUser();

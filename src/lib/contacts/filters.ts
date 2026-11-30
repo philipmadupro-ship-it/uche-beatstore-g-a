@@ -47,6 +47,8 @@ export interface ContactFilterContext {
   leadScoreByContact?: Map<string, number>;
   /** Map contactId → lifetime revenue (USD). Required for the 'revenue' sort. */
   revenueByContact?: Map<string, number>;
+  /** Rank of a stage key for the 'stage' sort (higher = further along). Default: the built-in order. */
+  stageRank?: (key: string | null | undefined) => number;
 }
 
 /** True when a contact matches the given category segment (role-aware). */
@@ -100,6 +102,8 @@ export function filterAndSortContacts<T extends ContactLike>(
     return true;
   });
 
+  // The producer's own stage order when given (lib/crm/taxonomy stageRank), else the built-in ranks.
+  const rankOf = (k: string | null | undefined) => ctx.stageRank?.(k) ?? STAGE_RANK[k ?? ''] ?? -1;
   const sorted = [...matched];
   const lastSent = ctx.lastSentByContact;
   const sendCount = ctx.sendCountByContact;
@@ -127,7 +131,7 @@ export function filterAndSortContacts<T extends ContactLike>(
       break;
     case 'stage':
       cmp = (a, b) =>
-        (STAGE_RANK[a.crm_status ?? ''] ?? -1) - (STAGE_RANK[b.crm_status ?? ''] ?? -1) ||
+        rankOf(a.crm_status) - rankOf(b.crm_status) ||
         b.name.localeCompare(a.name);
       break;
     case 'revenue':

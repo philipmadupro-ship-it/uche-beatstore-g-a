@@ -1,4 +1,5 @@
 import type { CrmStage } from '@/lib/contracts';
+import { humanizeKey } from '@/lib/crm/taxonomy';
 
 /**
  * Human-readable description of a CRM pipeline transition.
@@ -14,7 +15,7 @@ import type { CrmStage } from '@/lib/contracts';
  * the same reason filterAndSortTracks and scoreLead live in lib/.
  */
 
-const STAGE_LABELS: Record<CrmStage, string> = {
+const STAGE_LABELS: Record<string, string> = {
   prospect: 'Prospect',
   active: 'Active',
   engaged: 'Engaged',
@@ -24,8 +25,13 @@ const STAGE_LABELS: Record<CrmStage, string> = {
 };
 
 /** Display label for a stage, or "Unset" for a null/cleared stage. */
-export function stageLabel(stage: CrmStage | null | undefined): string {
-  return stage ? STAGE_LABELS[stage] ?? stage : 'Unset';
+export function stageLabel(
+  stage: CrmStage | null | undefined,
+  /** The owner's own labels (lib/crm/taxonomy); built-in wording when absent. */
+  labels?: Readonly<Record<string, string>>,
+): string {
+  if (!stage) return 'Unset';
+  return labels?.[stage] ?? (STAGE_LABELS as Record<string, string>)[stage] ?? humanizeKey(stage);
 }
 
 export interface StageChange {
@@ -41,12 +47,13 @@ export interface StageChange {
 export function describeStageChange(
   from: CrmStage | null | undefined,
   to: CrmStage | null | undefined,
+  labels?: Readonly<Record<string, string>>,
 ): StageChange | null {
   const before = from ?? null;
   const after = to ?? null;
   if (before === after) return null;
 
-  if (after === null) return { title: `Stage cleared (was ${stageLabel(before)})`, body: null };
-  if (before === null) return { title: `Stage set to ${stageLabel(after)}`, body: null };
-  return { title: `Stage: ${stageLabel(before)} → ${stageLabel(after)}`, body: null };
+  if (after === null) return { title: `Stage cleared (was ${stageLabel(before, labels)})`, body: null };
+  if (before === null) return { title: `Stage set to ${stageLabel(after, labels)}`, body: null };
+  return { title: `Stage: ${stageLabel(before, labels)} → ${stageLabel(after, labels)}`, body: null };
 }

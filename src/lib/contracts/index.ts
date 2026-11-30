@@ -490,7 +490,15 @@ export type ContactResolveBody = z.infer<typeof ContactResolveBodySchema>;
 // Mig 092 enforces the allowed values in Zod rather than a CHECK constraint,
 // so adding a stage needs no schema change.
 export const CRM_STAGES = ['prospect', 'active', 'engaged', 'customer', 'cold', 'archived'] as const;
-export type CrmStage = (typeof CRM_STAGES)[number];
+export type BuiltinCrmStage = (typeof CRM_STAGES)[number];
+/**
+ * A stage KEY. The built-ins above plus any custom key the producer made
+ * (mig 212, lib/crm/taxonomy); the route checks a written key against the
+ * caller's own list, so the schema only checks its shape.
+ */
+export type CrmStage = BuiltinCrmStage | (string & {});
+/** Shape of a stage key on the wire. Not membership: that is `keyAccepted`, per owner. */
+export const CrmStageKeySchema = z.string().trim().min(1).max(40);
 
 // ── Contact create / edit ─────────────────────────────────────────────────
 // One field list shared by POST /api/contacts and PATCH /api/contacts/[id],
@@ -513,7 +521,7 @@ const ContactWritableFields = {
   twitter: z.string().max(120).nullable().optional(),
   website: z.string().max(300).nullable().optional(),
   notes: z.string().max(10000).nullable().optional(),
-  crm_status: z.enum(CRM_STAGES).nullable().optional(),
+  crm_status: CrmStageKeySchema.nullable().optional(),
   /** Mig 124. A URL /api/upload/image returned: public http(s) or an app path, never a private reference. */
   avatar_url: z.string().max(500)
     .refine((v) => /^https?:\/\//.test(v) || (v.startsWith('/') && !v.startsWith('//')), { message: 'Avatar must be an uploaded image URL' })
@@ -536,7 +544,7 @@ export type ContactPatchBody = z.infer<typeof ContactPatchBodySchema>;
 export const ContactsBatchPatchBodySchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(1000),
   patch: z.object({
-    crm_status: z.enum(CRM_STAGES).nullable().optional(),
+    crm_status: CrmStageKeySchema.nullable().optional(),
     category: z.string().max(40).nullable().optional(),
   }).strict(),
 }).strict();
@@ -2467,3 +2475,25 @@ export { AddonPresetBodySchema, type AddonPresetBody } from '@/lib/addons/preset
 export const RenderJobCompleteBodySchema = z.object({ visualizer_id: z.string().uuid() }).strict();
 /** POST /api/render/jobs/[id]/fail — why a render could not be made. */
 export const RenderJobFailBodySchema = z.object({ error: z.string().trim().min(1).max(500) }).strict();
+
+
+// ── CRM taxonomy (mig 212) ──────────────────────────────────────────────────
+// Per-owner stages and roles. Value rules (key shape, colour palette, group)
+// live in lib/crm/taxonomy.ts `normalizeRowInput`, the one copy the route and
+// the tests share; these schemas only check the wire shape.
+export const TaxonomyKindSchema = z.enum(['stage', 'role']);
+/** PUT: create a custom value (no `key`, a `label`), or change one (a `key`). */
+export const TaxonomyPutBodySchema = z.object({
+  kind: TaxonomyKindSchema,
+  key: z.string().trim().min(1).max(40).optional(),
+  label: z.string().trim().min(1).max(40).optional(),
+  color: z.string().max(12).nullable().optional(),
+  hidden: z.boolean().optional(),
+  role_group: z.string().max(12).nullable().optional(),
+}).strict();
+export type TaxonomyPutBody = z.infer<typeof TaxonomyPutBodySchema>;
+/** PATCH: write a whole order down. */
+export const TaxonomyOrderBodySchema = z.object({
+  kind: TaxonomyKindSchema,
+  order: z.array(z.string().trim().min(1).max(40)).min(1).max(80),
+}).strict();

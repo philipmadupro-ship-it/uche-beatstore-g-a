@@ -15,11 +15,12 @@
  */
 
 import { groupOfCategory } from '@/lib/contacts/roles';
+import type { RoleLookup } from '@/lib/crm/taxonomy';
 
 export type PortalAudience = 'artist' | 'producer' | 'label';
 
-export function portalAudience(category: string | null | undefined): PortalAudience {
-  const g = groupOfCategory(category);
+export function portalAudience(category: string | null | undefined, lookup?: RoleLookup): PortalAudience {
+  const g = groupOfCategory(category, lookup);
   return g === 'producer' || g === 'label' ? g : 'artist';
 }
 

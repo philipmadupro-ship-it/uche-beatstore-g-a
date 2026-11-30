@@ -8,19 +8,15 @@
  */
 
 import { Dropdown } from '@/components/ui/Dropdown';
-import { CONTACT_CATEGORIES, ROLE_GROUP_LABEL, contactGroups } from '@/lib/contacts/roles';
+import { ROLE_GROUP_LABEL, contactGroups } from '@/lib/contacts/roles';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
+import { optionsFor, type TaxonomyEntry } from '@/lib/crm/taxonomy';
 
 const LABEL = 'text-[10px] font-mono uppercase tracking-[0.2em] text-white/40';
 
-function label(c: string): string {
-  return c === 'a&r' ? 'A&R' : `${c[0].toUpperCase()}${c.slice(1)}`;
-}
-
-function options(current: string | null | undefined, exclude: string | null | undefined, none: string) {
-  const list: string[] = [...CONTACT_CATEGORIES];
-  // Keep a free-text value from an import or an older form selectable.
-  if (current && !list.includes(current)) list.push(current);
-  return [{ value: '', label: none }, ...list.filter((c) => c !== exclude).map((c) => ({ value: c, label: label(c) }))];
+function options(roles: readonly TaxonomyEntry[], current: string | null | undefined, exclude: string | null | undefined, none: string) {
+  // The producer's own list; a stored value that is hidden, imported free text or older stays selectable.
+  return [{ value: '', label: none }, ...optionsFor(roles, current).filter((e) => e.key !== exclude).map((e) => ({ value: e.key, label: e.label }))];
 }
 
 export function ContactRoleFields({ category, secondaryCategory, onSave }: {
@@ -28,7 +24,8 @@ export function ContactRoleFields({ category, secondaryCategory, onSave }: {
   secondaryCategory: string | null | undefined;
   onSave: (field: 'category' | 'secondary_category', value: string | null) => void;
 }) {
-  const tabs = contactGroups({ category, secondary_category: secondaryCategory });
+  const { roles, lookup } = useCrmTaxonomy();
+  const tabs = contactGroups({ category, secondary_category: secondaryCategory }, false, lookup);
   return (
     <div className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 sm:col-span-2" data-testid="contact-roles">
       <div className="flex flex-wrap items-center gap-3">
@@ -41,7 +38,7 @@ export function ContactRoleFields({ category, secondaryCategory, onSave }: {
                 onSave('category', v || null);
                 if (v && v === secondaryCategory) onSave('secondary_category', null);
               }}
-              options={options(category, null, 'Not set')}
+              options={options(roles, category, null, 'Not set')}
               aria-label="Main role"
             />
           </div>
@@ -52,7 +49,7 @@ export function ContactRoleFields({ category, secondaryCategory, onSave }: {
             <Dropdown
               value={secondaryCategory ?? ''}
               onChange={(v) => onSave('secondary_category', v || null)}
-              options={options(secondaryCategory, category, 'Nothing else')}
+              options={options(roles, secondaryCategory, category, 'Nothing else')}
               disabled={!category}
               aria-label="Extra role"
             />

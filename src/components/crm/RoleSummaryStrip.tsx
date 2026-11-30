@@ -16,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { Send } from 'lucide-react';
 import { ContactAvatar, relativeDays } from '@/components/crm/contacts-shared';
 import { ListContainer, ListRow } from '@/components/ui/ListRow';
+import { useCrmTaxonomy } from '@/hooks/useCrmTaxonomy';
 import { ROLE_SENDS, otherRoleBadge, type RoleGroup } from '@/lib/contacts/roles';
 
 export interface RoleSummary {
@@ -46,6 +47,7 @@ export function RoleSummaryStrip({ group, onSend, excludeIds, heading }: {
   /** Given, the strip titles itself and renders nothing when it is empty. */
   heading?: string;
 }) {
+  const { lookup } = useCrmTaxonomy();
   const [fetched, setRows] = useState<RoleSummary[] | null>(null);
   const rows = fetched && excludeIds ? fetched.filter((s) => !excludeIds.has(s.contact.id)) : fetched;
   const [all, setAll] = useState(false);
@@ -80,7 +82,7 @@ export function RoleSummaryStrip({ group, onSend, excludeIds, heading }: {
     <ListContainer className="bg-[#0D0D0A]">
       <div data-testid={`role-strip-${group}`} className="divide-y divide-white/10">
         {shown.map((s) => {
-          const badge = otherRoleBadge(s.contact, false, group);
+          const badge = otherRoleBadge(s.contact, false, group, lookup);
           return (
             <div key={s.contact.id} data-testid={`role-card-${s.contact.id}`}>
               <ListRow
