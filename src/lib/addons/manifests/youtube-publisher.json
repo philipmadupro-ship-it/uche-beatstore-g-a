@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "youtube-publisher",
+  "name": "YouTube publisher",
+  "tagline": "Store beat to your channel",
+  "description": "Publish a finished beat to YouTube with its store title, description, tags, BPM, key and a link to buy, using the beat's rendered video. Write and copy the text on this computer; uploading needs your YouTube connected in Settings. TikTok and Reels come later.",
+  "kind": "native",
+  "entry": "/library/publish",
+  "hub": "catalog",
+  "opensOn": ["track"],
+  "trackActions": [
+    { "id": "publish-youtube", "label": "Publish to YouTube", "shortcut": "y", "path": "/library/publish?track={track}" }
+  ],
+  "capabilities": ["track.read", "track.cover"],
+  "outputs": [],
+  "local": true,
+  "cloud": { "features": ["publish"] },
+  "tokenScopes": []
+}

@@ -9,8 +9,10 @@
  */
 import { z } from 'zod';
 import { VISUALIZER_ASPECTS, VISUALIZER_LOOKS, VISUALIZER_STAGES } from '../visualizers/rules';
+import { PublishPresetSettingsSchema, type PublishPresetSettings } from '../publishing/contracts';
+import { DEFAULT_DESCRIPTION_TEMPLATE, DEFAULT_TITLE_TEMPLATE } from '../publishing/metadata';
 
-export const PRESET_KINDS = ['video', 'promo', 'stems'] as const;
+export const PRESET_KINDS = ['video', 'promo', 'stems', 'publish'] as const;
 export type PresetKind = (typeof PRESET_KINDS)[number];
 
 export const PRESET_NAME_MAX = 40;
@@ -45,8 +47,13 @@ export const StemsPresetSettingsSchema = z.object({
 }).strict();
 export type StemsPresetSettings = z.infer<typeof StemsPresetSettingsSchema>;
 
+export { PublishPresetSettingsSchema, type PublishPresetSettings };
+
 export type PresetSettings<K extends PresetKind> =
-  K extends 'video' ? VideoPresetSettings : K extends 'promo' ? PromoPresetSettings : StemsPresetSettings;
+  K extends 'video' ? VideoPresetSettings
+    : K extends 'promo' ? PromoPresetSettings
+      : K extends 'publish' ? PublishPresetSettings
+        : StemsPresetSettings;
 
 const NAME = z.string().trim().min(1).max(PRESET_NAME_MAX).refine((s) => !/[\u0000-\u001f\u007f]/.test(s), 'no control characters');
 
@@ -54,6 +61,8 @@ export const AddonPresetBodySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('video'), name: NAME, settings: VideoPresetSettingsSchema }).strict(),
   z.object({ kind: z.literal('promo'), name: NAME, settings: PromoPresetSettingsSchema }).strict(),
   z.object({ kind: z.literal('stems'), name: NAME, settings: StemsPresetSettingsSchema }).strict(),
+  // Publish templates (YouTube publisher). Stored on the account once mig 211 widens the kind CHECK.
+  z.object({ kind: z.literal('publish'), name: NAME, settings: PublishPresetSettingsSchema }).strict(),
 ]);
 export type AddonPresetBody = z.infer<typeof AddonPresetBodySchema>;
 
@@ -69,6 +78,8 @@ export const BUILTIN_PRESETS: AddonPreset[] = [
   { id: 'builtin:video-youtube', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'video', name: 'YouTube 60s', settings: { aspect: '16:9', length_s: 60, look: 'player', stage: 'rubedo' } },
   { id: 'builtin:video-teaser', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'video', name: 'Teaser 15s', settings: { aspect: '9:16', length_s: 15, look: 'lab', stage: 'citrinitas' } },
   { id: 'builtin:promo-all', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'promo', name: 'Full pack', settings: { formats: ['post', 'story', 'thumbnail'], showPrice: true, showQr: true, tagline: '', accent: '#c8a47a' } },
+  { id: 'builtin:publish-store', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'publish', name: 'Store copy', settings: { titleTemplate: DEFAULT_TITLE_TEMPLATE, descriptionTemplate: DEFAULT_DESCRIPTION_TEMPLATE, privacy: 'unlisted' } },
+  { id: 'builtin:publish-type-beat', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'publish', name: 'Type beat', settings: { titleTemplate: '[[{genre} Type Beat - ]]"{title}"[[ | {bpm} BPM]]', descriptionTemplate: DEFAULT_DESCRIPTION_TEMPLATE, privacy: 'public' } },
   { id: 'builtin:stems-full', source: 'builtin', updatedAt: '2026-11-29T00:00:00Z', kind: 'stems', name: 'Stems + MIDI', settings: { includeMidi: true, includeMaster: false } },
 ];
 

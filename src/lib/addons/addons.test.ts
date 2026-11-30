@@ -42,7 +42,7 @@ describe('the manifest contract', () => {
     expect(AddonManifestSchema.safeParse(embedded({ cloud: { features: ['upload'] } })).success).toBe(false);
     expect(AddonManifestSchema.safeParse(embedded({ cloud: { features: ['render'] }, capabilities: ['output.send'] })).success).toBe(false);
     expect(AddonManifestSchema.safeParse(embedded({ cloud: { features: ['render'] }, capabilities: ['output.send'], tokenScopes: ['visualizer:render'] })).success).toBe(true);
-    expect(ADDON_CLOUD_FEATURES).toEqual(['upload', 'render']);
+    expect(ADDON_CLOUD_FEATURES).toEqual(['upload', 'render', 'publish']);
   });
 });
 
@@ -103,10 +103,10 @@ import { tokenPresetsFor } from './token-presets';
 describe('track actions (the library row menu)', () => {
   const studio = getAddon('u2c-studio')!;
   it('Studio contributes Make video + Open in Studio once installed, never before', () => {
-    // Native add-ons (promo pack, stems pack) are always there; Studio's items only once installed.
-    expect(trackActionsFor(ADDONS, new Set()).map((x) => x.label)).toEqual(['Promo pack', 'Stems pack']);
+    // Native add-ons (promo pack, stems pack, YouTube publisher) are always there; Studio's items only once installed.
+    expect(trackActionsFor(ADDONS, new Set()).map((x) => x.label)).toEqual(['Promo pack', 'Stems pack', 'Publish to YouTube']);
     const a = trackActionsFor(ADDONS, new Set(['u2c-studio']));
-    expect(a.map((x) => x.label)).toEqual(['Make video', 'Open in U2C Studio', 'Promo pack', 'Stems pack']);
+    expect(a.map((x) => x.label)).toEqual(['Make video', 'Open in U2C Studio', 'Promo pack', 'Stems pack', 'Publish to YouTube']);
     expect(a[0]).toMatchObject({ key: 'u2c-studio:make-video', shortcut: 'v', addonName: 'U2C Studio' });
   });
   it('a native add-on with no track actions adds nothing; accelerators are unique across add-ons', () => {

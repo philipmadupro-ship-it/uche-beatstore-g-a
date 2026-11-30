@@ -136,14 +136,24 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
         eyebrow="Visualizer"
         title={title ?? '…'}
         description="Beat videos for this track. Make one in Studio or anywhere else, then send it to the cloud so it lives with the beat."
-        actions={studio ? (
-          <Link
-            href={studioHref(trackId)}
-            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 text-xs text-white/80 hover:border-white/20 hover:bg-white/[0.10]"
-          >
-            Open Studio <ExternalLink size={12} />
-          </Link>
-        ) : undefined}
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/library/publish?track=${trackId}`}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 text-xs text-white/80 hover:border-white/20 hover:bg-white/[0.10]"
+            >
+              Publish to YouTube
+            </Link>
+            {studio && (
+              <Link
+                href={studioHref(trackId)}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2 text-xs text-white/80 hover:border-white/20 hover:bg-white/[0.10]"
+              >
+                Open Studio <ExternalLink size={12} />
+              </Link>
+            )}
+          </div>
+        )}
       />
 
       {!studio && (
