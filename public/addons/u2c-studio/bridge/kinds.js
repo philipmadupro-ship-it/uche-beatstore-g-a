@@ -8,4 +8,5 @@ export const ADDON_CAPABILITIES = ['track.read', 'track.audio', 'track.cover', '
 /** What an add-on can hand back to the store. Each kind has its own routes and rules. */
 export const ADDON_OUTPUT_KINDS = ['visualizer'];
 /** The optional cloud side. */
-export const ADDON_CLOUD_FEATURES = ['upload', 'render'];
+/** `publish`: send a beat's video to the producer's own social channel (lib/publishing). */
+export const ADDON_CLOUD_FEATURES = ['upload', 'render', 'publish'];
