@@ -681,12 +681,12 @@ function LinkMetric({
   tone?: 'default' | 'good';
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-      <div className="mb-1.5 flex items-center gap-1.5 text-white/40">
+    <div className="workspace-tile rounded-xl px-4 py-3">
+      <div className="mb-1.5 flex items-center gap-1.5 text-white/65">
         {icon}
         <p className="text-[9px] font-mono uppercase tracking-[0.18em]">{label}</p>
       </div>
-      <p className={`text-[20px] font-semibold leading-none tabular-nums ${tone === 'good' ? 'text-[#6DC6A4]' : 'text-white'}`}>
+      <p className={`text-[20px] font-semibold leading-none tabular-nums ${tone === 'good' ? 'text-white' : 'text-white/85'}`}>
         {value}
       </p>
     </div>

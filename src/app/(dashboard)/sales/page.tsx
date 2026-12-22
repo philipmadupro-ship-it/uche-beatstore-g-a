@@ -252,13 +252,14 @@ export default function SalesPage() {
                 variant="secondary"
                 size="sm"
                 leadingIcon={<Download size={11} aria-hidden="true" />}
+                className="workspace-pill"
                 title="Export visible sales as CSV"
               >
                 Export CSV
               </Button>
               <Link
                 href="/analytics"
-                className="ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="workspace-pill ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 Plays
                 <span className="grid size-5 place-items-center rounded-full bg-white/[0.06]" aria-hidden="true">

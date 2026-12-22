@@ -1,0 +1,46 @@
+/* Shared dashboard surfaces. Leave layout and density to the host component. */
+.workspace-pill, .workspace-field, .workspace-tile {
+  background-color: rgb(155 161 173 / 7%);
+  background-image: linear-gradient(165deg, #ffffff0a, transparent 70%);
+  border: 1px solid #ffffff20;
+  box-shadow: inset 0 1px #ffffff0b, 0 3px 12px #0001;
+  backdrop-filter: blur(16px);
+  color: #e6e7ea;
+  transition: background-color .18s, border-color .18s, box-shadow .22s, scale .15s;
+}
+.workspace-pill, .workspace-field {
+  min-height: 36px;
+  border-radius: 999px;
+}
+.workspace-pill {
+  font: 600 11px/1.3 var(--font-mono, monospace);
+  letter-spacing: .01em;
+  text-transform: none;
+}
+.workspace-pill:is([aria-pressed=true],[aria-expanded=true],[aria-current=page],[data-active=true]) {
+  color: white;
+  border-color: #ffffff52;
+  background-color: #ffffff20;
+}
+@media (hover: hover) {
+  .workspace-pill:not(:disabled):hover, a.workspace-tile:hover {
+    color: white;
+    background-image: linear-gradient(115deg,#81dcff29,#b9a2ff24 52%,#ffaab525);
+    border-color: #dedcff66;
+    box-shadow: inset 0 1px #fff3, -5px 2px 18px #76dfff12, 5px 2px 18px #ff96bc16;
+  }
+}
+.workspace-pill:focus-visible, .workspace-field:focus-visible, .workspace-tile:focus-visible {
+  outline: 2px solid #cdd9ff;
+  outline-offset: 2px;
+}
+.workspace-pill:not(:disabled):active {
+  background-color: #ffffff26;
+  box-shadow: inset 0 2px 5px #0004;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-pill:not(:disabled):active { scale: .97; }
+}
+@media (pointer: coarse) {
+  .workspace-pill, .workspace-field { min-height: 44px; }
+}

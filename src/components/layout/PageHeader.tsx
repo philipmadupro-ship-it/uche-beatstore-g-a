@@ -55,7 +55,7 @@ export function PageHeader({ eyebrow, title, description, actions, meta, childre
             could not be reached at all. Shared by every dashboard page that
             passes `actions`, so this was never a contacts-only problem. */}
         {(meta || actions) && (
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4 sm:shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-3 sm:gap-4 sm:shrink-0">
             {meta && (
               <span className="text-[11px] font-mono text-white/50 uppercase tracking-wider whitespace-nowrap">{meta}</span>
             )}

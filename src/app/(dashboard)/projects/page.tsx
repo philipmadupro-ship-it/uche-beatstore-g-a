@@ -192,7 +192,6 @@ export default function ProjectsPage() {
           eyebrow="Work in progress"
           title="Projects"
           description="Active production — tracks you're still working on, with stems, versions, and references."
-          meta={`${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
           actions={(
             <LiquidGlassButton
               size="md"

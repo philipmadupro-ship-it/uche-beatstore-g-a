@@ -16,15 +16,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
+import styles from '../CampaignTable.module.css';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Modal } from '@/components/ui/Modal';
-import { ListContainer, ListRow } from '@/components/ui/ListRow';
 import { SendBeatModal } from '@/components/crm/SendBeatModal';
 import { toast, confirmToast } from '@/hooks/useToast';
 import {
   ArrowLeft, Loader2, Megaphone, Plus, Search, Send, Trash2,
-  Users, Mail, TrendingUp, Check, X,
+  Users, TrendingUp, Check, X,
 } from 'lucide-react';
 import type { Contact } from '@/lib/types';
 
@@ -50,7 +50,7 @@ interface Target {
 
 const STATUS_STYLES: Record<Target['status'], string> = {
   sent: 'text-white/80 bg-white/[0.04] border-white/[0.08]',
-  opened: 'text-black bg-white font-semibold shadow-md hover:bg-white/90 border-white/20',
+  opened: 'text-white bg-white/10 border-white/20',
   interested: 'text-[#c8a47a] bg-[#c8a47a]/10 border-[#c8a47a]/25',
   negotiating: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   placed: 'text-[#6DC6A4] bg-[#6DC6A4]/10 border-[#6DC6A4]/20',
@@ -232,6 +232,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <Button
+                className="workspace-pill"
                 onClick={() => setSendOpen(true)}
                 variant="primary"
                 size="sm"
@@ -242,6 +243,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
                 Send beats
               </Button>
               <Button
+                className="workspace-pill"
                 onClick={() => setAddOpen(true)}
                 variant="secondary"
                 size="sm"
@@ -272,7 +274,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
           <div className="col-span-2 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 sm:col-span-1">
             <TrendingUp size={13} className="text-white" />
             <div>
-              <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-white/50">Placement</p>
+              <p className="text-[9px] font-mono uppercase tracking-wider text-white/50">Placement</p>
               <p className="text-[18px] font-medium tabular-nums leading-tight text-white">{funnel.rate}%</p>
             </div>
           </div>
@@ -285,7 +287,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
             title="No contacts in this campaign yet"
             description="Add contacts, then send them beats — their funnel status shows up here."
             action={
-              <Button onClick={() => setAddOpen(true)} variant="secondary" leadingIcon={<Plus size={12} aria-hidden="true" />}>
+              <Button className="workspace-pill" onClick={() => setAddOpen(true)} variant="secondary" leadingIcon={<Plus size={12} aria-hidden="true" />}>
                 Add contacts
               </Button>
             }
@@ -296,21 +298,22 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-2.5">
               <div className="flex flex-col gap-2 md:flex-row md:items-center">
                 <div className="relative min-w-0 flex-1">
-                  <Search size={12} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+                  <Search size={12} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
                   <input
                     value={targetSearch}
                     onChange={(e) => setTargetSearch(e.target.value)}
                     placeholder="Search contacts in this campaign…"
-                    className="w-full rounded-full border border-white/10 bg-[#090907] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/40 focus:border-white/60 focus:outline-none"
+                    className="workspace-field w-full rounded-full border border-white/10 bg-white/[0.025] backdrop-blur-md py-2 pl-8 pr-3 text-base sm:text-xs text-white transition-colors placeholder:text-white/40 focus:border-white/60 focus:outline-none"
                   />
                 </div>
-                <div className="flex overflow-x-auto rounded-full border border-white/10 bg-[#090907] p-1">
+                <div className="flex overflow-x-auto rounded-full border border-white/10 bg-white/[0.025] backdrop-blur-md p-1">
                   {TARGET_FILTERS.map((f) => (
                     <button
                       key={f}
+                      aria-pressed={targetFilter === f}
                       type="button"
                       onClick={() => setTargetFilter(f)}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                      className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition-colors ${
                         targetFilter === f ? 'bg-white/15 text-white font-bold' : 'text-white/60 hover:text-white'
                       }`}
                     >
@@ -320,7 +323,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
                 </div>
               </div>
               <div className="mt-2 flex items-center justify-between px-1">
-                <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/40">
+                <p className="text-[10px] font-mono tracking-normal text-white/40">
                   {visibleTargets.length} shown
                   {visibleTargets.length !== targets.length && ` · ${targets.length} total`}
                 </p>
@@ -328,7 +331,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
                   <button
                     type="button"
                     onClick={() => { setTargetSearch(''); setTargetFilter('All'); }}
-                    className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white"
+                    className="text-[10px] font-mono tracking-normal text-white/60 transition-colors hover:text-white"
                   >
                     Clear
                   </button>
@@ -344,57 +347,58 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
                 className="border-dashed py-20"
               />
             ) : (
-              <ListContainer
-                header={
-                  <span className="text-eyebrow">{visibleTargets.length} contact{visibleTargets.length === 1 ? '' : 's'}</span>
-                }
-              >
-                {visibleTargets.map((t) => (
-                  <ListRow
-                    key={t.id}
-                    href={t.contact ? `/contacts/${t.contact.id}` : undefined}
-                    label={t.contact ? `Open ${t.contact.name}` : undefined}
-                    media={
-                      <div className="grid size-9 place-items-center rounded-full bg-white/15 text-[11px] font-bold text-white">
-                        {(t.contact?.name ?? '?').charAt(0).toUpperCase()}
-                      </div>
-                    }
-                    title={t.contact?.name ?? 'Deleted contact'}
-                    meta={
-                      <>
-                        {t.contact?.email ?? 'no email'}
-                        {t.sends_count > 0 && (
-                          <> · {t.sends_count} send{t.sends_count === 1 ? '' : 's'} · last {fmtDate(t.last_sent_at)}</>
-                        )}
-                      </>
-                    }
-                    columns={
-                      t.nudge_count > 0 ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-white/50">
-                          <Mail size={10} /> {t.nudge_count} nudge{t.nudge_count === 1 ? '' : 's'}
-                        </span>
-                      ) : undefined
-                    }
-                    trailing={
-                      <>
-                        <span className={`inline-flex items-center rounded border px-2 py-0.5 text-[8px] font-mono uppercase tracking-wider ${STATUS_STYLES[t.status]}`}>
-                          {t.status}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeTarget(t)}
-                          disabled={removing === t.contact_id}
-                          className="tap grid size-7 place-items-center rounded-full text-white/40 transition-colors hover:bg-white/[0.04] hover:text-red-400 disabled:opacity-40"
-                          title="Remove from campaign"
-                          aria-label={`Remove ${t.contact?.name ?? 'contact'} from campaign`}
-                        >
-                          {removing === t.contact_id ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />}
-                        </button>
-                      </>
-                    }
-                  />
-                ))}
-              </ListContainer>
+              <div className={styles.frame}>
+                <table className={styles.table} aria-label="Campaign contacts">
+                  <thead>
+                    <tr>
+                      {['Contact', 'Sends', 'Last sent', 'Nudges', 'Status'].map(label => (
+                        <th key={label} scope="col">{label}</th>
+                      ))}
+                      <th scope="col"><span className="sr-only">Remove</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTargets.map((t) => (
+                      <tr key={t.id}>
+                        <td>
+                          {t.contact ? (
+                            <Link href={`/contacts/${t.contact.id}`} aria-label={`Open ${t.contact.name}`}>
+                              {t.contact.name}
+                            </Link>
+                          ) : 'Deleted contact'}
+                          <p className="mt-1 truncate text-xs text-white/60">{t.contact?.email ?? 'No email'}</p>
+                          <div className={styles.summary}>
+                            <p className="mt-1 text-[11px] text-white/65">
+                              {t.sends_count} sent · {t.nudge_count} nudges
+                              {t.last_sent_at && ` · Last ${fmtDate(t.last_sent_at)}`}
+                            </p>
+                          </div>
+                        </td>
+                        <td>{t.sends_count}</td>
+                        <td>{fmtDate(t.last_sent_at)}</td>
+                        <td>{t.nudge_count}</td>
+                        <td>
+                          <span className={`inline-flex rounded-full border px-2 py-1 text-[11px] capitalize ${STATUS_STYLES[t.status]}`}>
+                            {t.status}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => removeTarget(t)}
+                            disabled={removing === t.contact_id}
+                            className="relative mx-auto grid size-10 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-red-400 disabled:opacity-40"
+                            title="Remove from campaign"
+                            aria-label={`Remove ${t.contact?.name ?? 'contact'} from campaign`}
+                          >
+                            {removing === t.contact_id ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         )}
@@ -425,7 +429,7 @@ function FunnelStat({ label, value, tone = 'default' }: { label: string; value: 
   const color = tone === 'good' ? 'text-[#6DC6A4]' : tone === 'bad' ? 'text-[#e88a8a]' : 'text-white/80';
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-      <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-white/50">{label}</p>
+      <p className="text-[9px] font-mono uppercase tracking-wider text-white/50">{label}</p>
       <p className={`text-[18px] font-medium tabular-nums leading-tight ${color}`}>{value}</p>
     </div>
   );
@@ -503,13 +507,13 @@ function AddContactsModal({
     >
       <div className="space-y-3">
         <div className="relative">
-          <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search size={13} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or email…"
             autoFocus
-            className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-9 pr-3 text-[11px] text-white placeholder:text-white/40 focus:border-white/20 focus:outline-none"
+            className="w-full rounded-full border border-white/10 bg-white/[0.02] py-2 pl-9 pr-3 text-base sm:text-xs text-white placeholder:text-white/40 focus:border-white/20 focus:outline-none"
           />
         </div>
 
@@ -549,8 +553,9 @@ function AddContactsModal({
         )}
 
         <div className="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
-          <Button type="button" onClick={onClose} variant="secondary" size="sm">Cancel</Button>
+          <Button className="workspace-pill" type="button" onClick={onClose} variant="secondary" size="sm">Cancel</Button>
           <Button
+            className="workspace-pill"
             type="button"
             onClick={handleAdd}
             disabled={selected.size === 0}

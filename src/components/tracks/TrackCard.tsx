@@ -458,7 +458,7 @@ function TrackCardImpl({
           ? 'border-white/30 bg-white/[0.08]'
           : selected
             ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
+            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
       }`}
     >
       {/* Offline save/remove status, announced on transitions only — see
@@ -521,7 +521,7 @@ function TrackCardImpl({
             <ArtworkFallback src={track.cover_url} seed={track.id} tags={artworkTags} sizes="48px" className="object-cover">
               <Music size={13} aria-hidden />
             </ArtworkFallback>
-            <span className={`absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+            <span className={`absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'}`}>
               {isActive ? <PauseGlyph size={13} /> : <PlayGlyph size={13} className="ml-0.5" />}
             </span>
           </button>

@@ -6,8 +6,7 @@
  * only knew genre, state and type, so a BPM, key, scale, rating, stage or
  * offline filter narrowed All tracks but left every Browse row untouched — the
  * Filters button read "1" over rows that had not moved. One predicate means the
- * two views cannot disagree about what a filter means. (Free-text search is
- * deliberately not part of it: it is the toolbar's, applied by All tracks.)
+ * two views cannot disagree about what a filter means.
  *
  * Pure by design (CLAUDE.md: logic inside the component gets silently
  * reverted).
@@ -20,6 +19,7 @@ import { matchesTagFilter } from '@/lib/library/tag-filter';
 
 export interface FilterableTrack extends TriageTrack {
   id: string;
+  title?: string;
   type?: string | null;
   scale?: string | null;
   status?: string | null;
@@ -43,8 +43,7 @@ export function matchesLibraryFilters(
   if (filters.bpmMin != null && (t.bpm == null || t.bpm < filters.bpmMin)) return false;
   if (filters.bpmMax != null && (t.bpm == null || t.bpm > filters.bpmMax)) return false;
   if (filters.keys.size > 0 && (!t.key || !filters.keys.has(t.key))) return false;
-  if (filters.scale === 'major' && t.scale === 'minor') return false;
-  if (filters.scale === 'minor' && t.scale !== 'minor') return false;
+  if (filters.scale !== 'all' && t.scale !== filters.scale) return false;
   if (filters.statuses.size > 0 && (!t.status || !filters.statuses.has(t.status))) return false;
   if (!matchesRating(t.rating, filters.rating, filters.ratingMatch)) return false;
   // Pipeline stage — derived from the row, so it needs no extra fetch.
@@ -62,4 +61,13 @@ export function matchesLibraryFilters(
   // not category: see lib/library/tag-filter.
   if (!matchesTagFilter(t.track_tags, filters.tags)) return false;
   return true;
+}
+
+/** The caller normalizes the query once per search, outside the track loop. */
+export function matchesLibrarySearch(t: FilterableTrack, query: string): boolean {
+  if (!query) return true;
+  const key = t.key ?? '';
+  const fields = [t.title, key, t.scale, t.bpm, ...(t.track_tags ?? []).map(tag => tag.tag)];
+  if (t.scale === 'minor' && key) fields.push(key + 'm');
+  return fields.join(' ').toLowerCase().includes(query);
 }

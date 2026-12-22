@@ -1,6 +1,5 @@
 'use client';
 
-import { CoverMark } from './StudioMark';
 import Link from 'next/link';
 import { COLLECTION_DRAG_MIME } from '@/lib/collections/folders';
 import { useState } from 'react';
@@ -149,7 +148,6 @@ export function MediaCard({
         </div>
       )}
 
-      {!selectMode && !overlay && kind === 'project' && <CoverMark seed={artworkSeed ?? title} project />}
       {!selectMode && overlay}
     </div>
   );

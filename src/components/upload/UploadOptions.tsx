@@ -29,7 +29,7 @@ const TAG_GROUPS: Array<{ category: keyof typeof TAG_TAXONOMY; label: string }> 
 interface NamedRow { id: string; name: string }
 
 const chip = (on: boolean) => cn(
-  'tap min-h-8 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+  'workspace-pill tap min-h-8 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
   on
     ? 'border-white/30 bg-white/[0.14] text-white'
     : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80',

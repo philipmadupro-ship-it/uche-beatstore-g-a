@@ -53,7 +53,7 @@ function FilterButton({ label, badge, children, align = 'left' }: { label: strin
         <button
           ref={(el) => ref(el)}
           onClick={toggle}
-          className={`inline-flex shrink-0 items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${
+          aria-expanded={open} className={`workspace-pill inline-flex shrink-0 items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${
             open || badge ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'
           }`}
         >
@@ -77,20 +77,20 @@ export function ContactsToolbar(p: Props) {
           the one action you reach for is never scrolled off. */}
       <div className="flex items-center gap-2 sm:min-w-[180px] sm:max-w-sm sm:flex-1">
         <div className="relative min-w-0 flex-1">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+          <Search size={13} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             value={p.searchQuery}
             onChange={(e) => p.setSearchQuery(e.target.value)}
             placeholder="Search contacts"
             aria-label="Search contacts by name, role, email or tag"
-            className="h-10 w-full rounded-full border border-white/15 bg-transparent pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white transition-colors placeholder:text-white/60 focus:border-white/50 focus:outline-none"
+            className="workspace-field h-10 w-full rounded-full border border-white/15 bg-transparent pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white transition-colors placeholder:text-white/60 focus:border-white/50 focus:outline-none"
           />
         </div>
         <button
           type="button"
           onClick={p.onAddContact}
           aria-label="Add contact"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/[0.10] text-white transition-colors hover:bg-white/[0.14] sm:hidden"
+          className="workspace-pill inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/[0.10] text-white transition-colors hover:bg-white/[0.14] sm:hidden"
         >
           <Plus size={14} aria-hidden />
         </button>
@@ -105,7 +105,7 @@ export function ContactsToolbar(p: Props) {
           <div className="py-1">
             {CATEGORY_OPTS.map((seg) => (
               <button key={seg} onClick={() => { p.setCategoryFilter(seg); close(); }}
-                className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] capitalize transition-colors ${p.categoryFilter === seg ? 'text-black bg-white font-semibold shadow-md hover:bg-white/90' : 'text-white/80 hover:bg-white/5'}`}>
+                className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] capitalize transition-colors ${p.categoryFilter === seg ? 'text-white bg-white/15 font-semibold hover:bg-white/20' : 'text-white/80 hover:bg-white/5'}`}>
                 <span>{seg === 'nudge' ? 'Needs nudge' : seg}</span>
                 <span className="text-[10px] font-mono text-white/50">{p.categoryCount(seg)}</span>
               </button>
@@ -120,7 +120,7 @@ export function ContactsToolbar(p: Props) {
           <div className="py-1">
             {STATUS_OPTS.map((o) => (
               <button key={o.value} onClick={() => { p.setStatusFilter(o.value); close(); }}
-                className={`w-full text-left px-3 py-1.5 text-[11px] transition-colors ${p.statusFilter === o.value ? 'text-black bg-white font-semibold shadow-md hover:bg-white/90' : 'text-white/80 hover:bg-white/5'}`}>
+                className={`w-full text-left px-3 py-1.5 text-[11px] transition-colors ${p.statusFilter === o.value ? 'text-white bg-white/15 font-semibold hover:bg-white/20' : 'text-white/80 hover:bg-white/5'}`}>
                 {o.label}
               </button>
             ))}
@@ -142,7 +142,7 @@ export function ContactsToolbar(p: Props) {
                 const on = p.tagFilter.has(tag);
                 return (
                   <button key={tag} onClick={() => p.toggleTag(tag)}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] transition-colors ${on ? 'text-black bg-white font-semibold shadow-md hover:bg-white/90' : 'text-white/80 hover:bg-white/5'}`}>
+                    className={`w-full flex items-center justify-between px-3 py-1.5 text-[11px] transition-colors ${on ? 'text-white bg-white/15 font-semibold hover:bg-white/20' : 'text-white/80 hover:bg-white/5'}`}>
                     <span>{tag}</span>
                     {on && <Check size={12} className="text-white" />}
                   </button>
@@ -167,7 +167,7 @@ export function ContactsToolbar(p: Props) {
           open={segMenuOpen} onOpenChange={setSegMenuOpen}
           trigger={({ open, toggle, ref }) => (
             <button ref={(el) => ref(el)} onClick={toggle}
-              className={`inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${open || p.activeSegmentId ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'}`}>
+              aria-expanded={open} className={`workspace-pill inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${open || p.activeSegmentId ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'}`}>
               <Bookmark size={12} /> Segments <ChevronDown size={11} className={open ? 'rotate-180' : ''} />
             </button>
           )}
@@ -178,7 +178,7 @@ export function ContactsToolbar(p: Props) {
               {p.segments.map((seg) => (
                 <div key={seg.id} className="group flex items-center">
                   <button onClick={() => { p.onApplySegment(seg); close(); }}
-                    className={`flex-1 text-left px-3 py-1.5 text-[11px] transition-colors ${p.activeSegmentId === seg.id ? 'text-black bg-white font-semibold shadow-md hover:bg-white/90' : 'text-white/80 hover:bg-white/5'}`}>
+                    className={`flex-1 text-left px-3 py-1.5 text-[11px] transition-colors ${p.activeSegmentId === seg.id ? 'text-white bg-white/15 font-semibold hover:bg-white/20' : 'text-white/80 hover:bg-white/5'}`}>
                     {seg.name}
                   </button>
                   <button onClick={() => p.onRenameSegment(seg)} title="Rename segment"
@@ -205,6 +205,7 @@ export function ContactsToolbar(p: Props) {
             value={p.sortMode}
             onChange={(v) => p.setSort(v as ContactSortMode)}
             options={SORT_OPTIONS}
+            className="workspace-pill"
             aria-label="Sort contacts"
           />
           <button
@@ -212,19 +213,19 @@ export function ContactsToolbar(p: Props) {
             onClick={p.toggleSortDir}
             aria-label={p.sortDir === 'asc' ? 'Ascending — switch to descending' : 'Descending — switch to ascending'}
             title={p.sortDir === 'asc' ? 'Ascending' : 'Descending'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] font-mono text-[11px] text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.10] hover:text-white"
+            className="workspace-pill inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] font-mono text-[11px] text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.10] hover:text-white"
           >{p.sortDir === 'asc' ? '↑' : '↓'}</button>
         </div>
         <button onClick={p.onExport} title="Export filtered to CSV"
-          className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
+          className="workspace-pill inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
           <Download size={12} /> Export
         </button>
         <button onClick={p.onRefresh} title="Refresh" disabled={p.refreshing}
-          className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors disabled:opacity-50">
+          className="workspace-pill inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors disabled:opacity-50">
           <RefreshCw size={12} className={p.refreshing ? 'animate-spin' : ''} />
         </button>
         <span className="hidden sm:inline-flex">
-          <LiquidGlassButton onClick={p.onAddContact} active>
+          <LiquidGlassButton size="md" onClick={p.onAddContact} active>
             <Plus size={13} /> Add contact
           </LiquidGlassButton>
         </span>

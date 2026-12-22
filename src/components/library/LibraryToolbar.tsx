@@ -24,14 +24,14 @@ export function LibraryToolbar({ search, onSearch, showFilters, onToggleFilters,
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-6">
       <div className="relative flex-1 min-w-[160px] sm:max-w-sm">
-        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+        <Search size={13} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
         <input
           type="search"
           aria-label="Search tracks"
           placeholder="Search tracks"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          className="w-full bg-white/[0.03] border border-white/[0.06] rounded-full pl-8 pr-3 py-2 text-[11px] text-white placeholder-white/40 focus:outline-none focus:border-white/[0.12] transition-colors"
+          className="workspace-field w-full bg-white/[0.03] border border-white/[0.06] rounded-full pl-8 pr-3 py-2 text-[11px] text-white placeholder-white/40 focus:outline-none focus:border-white/[0.12] transition-colors"
         />
       </div>
       {/* Wraps below sm: an `ml-auto` group with nowrap keeps its full
@@ -41,7 +41,8 @@ export function LibraryToolbar({ search, onSearch, showFilters, onToggleFilters,
         <button
           onClick={onToggleFilters}
           aria-expanded={showFilters}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-medium transition-colors ${
+          data-active={filtersActive}
+          className={`workspace-pill flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-medium transition-colors ${
             showFilters || filtersActive
               ? 'bg-white/15 border border-white/40 text-white'
               : 'bg-white/[0.04] border border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.08]'

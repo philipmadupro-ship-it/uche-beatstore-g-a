@@ -119,7 +119,7 @@ export function PlayerBar({
   // (header, title, chips, scrubber, transport, volume) is fixed chrome; when the
   // viewport cannot hold both ideals the stage gives way first (floor 110), then the
   // cover (floor 160) — never the scrubber.
-  const idealCover = Math.min(viewportH * 0.36, 308);
+  const idealCover = Math.min(viewportH * 0.385, 328);
   const idealStage = Math.min(viewportH * 0.155, 150);
   const budget = viewportH - NOW_PLAYING_CHROME_PX;
   let coverSize = idealCover;
@@ -417,7 +417,8 @@ export function PlayerBar({
             {/* Cover — a centred square, the one big image. */}
             <div className="flex justify-center pt-1">
               <div
-                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
+                data-testid="now-playing-cover"
+                className="relative shrink-0 overflow-hidden rounded-[18px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
                 style={{ width: coverSize, maxWidth: '100%', aspectRatio: '1' }}
               >
                 {currentTrack.cover_url ? (
@@ -435,7 +436,7 @@ export function PlayerBar({
                       level={nowPlayingLevel}
                       bass={nowPlayingBass}
                       playing={isPlaying}
-                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-10"
+                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-0 sm:opacity-10"
                     />
                   </>
                 ) : (

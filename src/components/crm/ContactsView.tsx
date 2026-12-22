@@ -537,7 +537,7 @@ export function ContactsView({
         meta={`${contacts.length} contact${contacts.length === 1 ? '' : 's'}${artists && artists.length ? ` · ${artists.length} workspace${artists.length === 1 ? '' : 's'}` : ''}`}
         actions={
           <button onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border)] bg-[var(--bg-card)] text-white hover:border-[var(--border-hover)] text-[11px] font-medium transition-colors">
+            className="workspace-pill inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border)] bg-[var(--bg-card)] text-white hover:border-[var(--border-hover)] text-[11px] font-medium transition-colors">
             <Upload size={13} /> Import
           </button>
         }
@@ -607,7 +607,7 @@ export function ContactsView({
                 type="button"
                 aria-pressed={tagFilter.size === 0}
                 onClick={() => setTagFilter(new Set())}
-                className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
+                className={`workspace-pill inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
                   tagFilter.size === 0 ? 'border-white/30 bg-white/[0.14] text-white' : 'border-white/10 bg-white/[0.06] text-white/60 hover:border-white/20 hover:bg-white/[0.10] hover:text-white/90'
                 }`}
               >
@@ -623,7 +623,7 @@ export function ContactsView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setTagFilter(active ? new Set() : new Set([tag]))}
-                    className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
+                    className={`workspace-pill inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
                       active ? 'border-white/30 bg-white/[0.14] text-white' : 'border-white/10 bg-white/[0.06] text-white/60 hover:border-white/20 hover:bg-white/[0.10] hover:text-white/90'
                     }`}
                   >

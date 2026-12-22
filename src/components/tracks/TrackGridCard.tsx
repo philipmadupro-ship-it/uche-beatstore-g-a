@@ -1,6 +1,6 @@
 'use client';
 
-import { StudioMark, CoverMark } from '@/components/ui/StudioMark';
+import { StudioMark } from '@/components/ui/StudioMark';
 
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
@@ -133,7 +133,6 @@ function TrackGridCardImpl({
           <StudioMark name="star" size={40} />
         </ArtworkFallback>
 
-        {!selectable && <div className="absolute left-0 top-0 size-[52px]"><CoverMark seed={track.id} /></div>}
         {!selectable && (
           <div className="absolute bottom-2.5 right-2.5">
             <button

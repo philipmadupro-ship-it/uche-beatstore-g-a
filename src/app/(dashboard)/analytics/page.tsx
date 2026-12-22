@@ -234,7 +234,7 @@ export default function AnalyticsPage() {
           actions={
             <Link
               href="/sales"
-              className="tap inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="workspace-pill tap inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               Revenue & sales
               <span className="grid size-6 place-items-center rounded-full bg-white/[0.06]" aria-hidden="true">
@@ -252,7 +252,8 @@ export default function AnalyticsPage() {
               <button
                 key={value}
                 onClick={() => setDatePreset(value)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors ${
+                aria-pressed={datePreset === value}
+                className={`workspace-pill px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors ${
                   datePreset === value
                     ? 'bg-white/[0.14] text-white'
                     : 'bg-white/[0.04] border border-white/[0.06] text-white/60 hover:text-white hover:bg-white/[0.08]'
@@ -261,7 +262,8 @@ export default function AnalyticsPage() {
             ))}
             <button
               onClick={() => setShowFilters((v) => !v)}
-              className={`ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${
+              aria-expanded={showFilters}
+              className={`workspace-pill ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium border transition-colors ${
                 showFilters || hasActiveFilters
                   ? 'bg-white/15 border-white/40 text-white font-bold'
                   : 'bg-white/[0.04] border-white/[0.06] text-white/60 hover:text-white'
@@ -379,13 +381,13 @@ export default function AnalyticsPage() {
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href="/store-editor"
-                  className="tap inline-flex min-h-9 items-center rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090907] transition-colors hover:bg-[var(--accent-light)]"
+                  className="workspace-pill tap inline-flex min-h-9 items-center rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090907] transition-colors hover:bg-[var(--accent-light)]"
                 >
                   List tracks
                 </Link>
                 <Link
                   href="/contacts"
-                  className="tap inline-flex min-h-9 items-center rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]"
+                  className="workspace-pill tap inline-flex min-h-9 items-center rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]"
                 >
                   Send a beat
                 </Link>

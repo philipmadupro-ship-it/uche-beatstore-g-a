@@ -1,0 +1,78 @@
+.frame {
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid #ffffff16;
+  background: linear-gradient(165deg, #ffffff08, #ffffff02);
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #ffffffcf;
+}
+
+.table th, .table td {
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.table th {
+  background: #ffffff06;
+  color: #ffffffa6;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.table :is(th, td):first-child {
+  width: 40%;
+  padding-left: 18px;
+  text-align: left;
+}
+
+.table :is(th, td):last-child {
+  width: 60px;
+}
+
+.table tbody tr {
+  position: relative;
+  border-top: 1px solid #ffffff10;
+  transition: background-color 160ms ease;
+}
+
+.table tbody tr:is(:hover, :focus-within) {
+  background: #ffffff09;
+}
+
+.table a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: white;
+}
+
+.table a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.table a:focus-visible::after {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+
+@media (max-width: 860px) {
+  .table :is(th, td) { padding: 12px 4px; }
+  .table :is(th, td):first-child { width: auto; padding-left: 12px; }
+  .table :is(th, td):last-child { width: 48px; }
+  .table :is(th, td):nth-last-child(2) { width: 98px; }
+  .table :is(th, td):not(:first-child, :nth-last-child(2), :last-child) { display: none; }
+}
+
+@media (min-width: 861px) {
+  .summary { display: none; }
+}

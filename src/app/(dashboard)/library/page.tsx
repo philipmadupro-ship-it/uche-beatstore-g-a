@@ -30,7 +30,8 @@ import { pickUpWhereLeftOff } from '@/lib/dashboard/continue';
 import { getCached, setCached } from '@/lib/client-cache';
 import { usePlayer } from '@/hooks/usePlayer';
 import { DropZone } from '@/components/upload/DropZone';
-import { UploadOptions } from '@/components/upload/UploadOptions';
+import { useUploadPreset } from '@/lib/upload/preset-store';
+import { UploadOptions, UPLOAD_TYPE_OPTIONS } from '@/components/upload/UploadOptions';
 import { TrackCard } from '@/components/tracks/TrackCard';
 import { TrackDetailsDrawer } from '@/components/tracks/TrackDetailsDrawer';
 import { Track, Playlist, Project } from '@/lib/types';
@@ -48,7 +49,7 @@ import { MiniTrackCard } from '@/components/library/MiniTrackCard';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { BulkEditPanel } from '@/components/crm/BulkEditPanel';
 import { filtersForHomeRow } from '@/lib/library/home-row-filters';
-import { matchesLibraryFilters } from '@/lib/library/filter-tracks';
+import { matchesLibraryFilters, matchesLibrarySearch } from '@/lib/library/filter-tracks';
 import { sortForHomeRow, type LibrarySortMode } from '@/lib/library/sort-modes';
 import { decodeLibraryView, encodeLibraryView, hasLibraryViewParams } from '@/lib/library/view-state';
 import { AddToCollectionModal } from '@/components/library/AddToCollectionModal';
@@ -161,6 +162,8 @@ export default function LibraryPage() {
   const [sortMode, setSortMode] = useState<SortMode>('recent');
   // Launches the DropZone's file picker from the hero "Upload beat" button —
   // the button used to just scroll to a drop panel at the bottom of the page.
+  const uploadType = useUploadPreset(state => state.type);
+  const uploadLabel = UPLOAD_TYPE_OPTIONS.find(option => option.value === uploadType)?.label.toLowerCase() ?? 'beat';
   const uploadOpenRef = useRef<(() => void) | null>(null);
   // Batch-select state for delete. Same UX as the playlists page —
   // a "Select" toggle near the bulk-analyze button activates select
@@ -562,23 +565,22 @@ export default function LibraryPage() {
     if (fresh && fresh !== selectedTrack) setSelectedTrack(fresh);
   }, [tracks, selectedTrack]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const matched = tracks.filter((t) => {
-      if (!matchesLibraryFilters(t, filters, { cachedIds, hasDefaultPrice })) return false;
-      if (!q) return true;
-      // Match against title, key (e.g. "C minor", "Am"), and BPM
-      // string (e.g. "140"). Tags aren't on the Track row by default,
-      // so we skip them here — TagPicker filtering belongs in a
-      // dedicated chip strip if/when surfaced.
-      const haystack = [
-        t.title,
-        t.key ? `${t.key} ${t.scale ?? ''}` : '',
-        t.bpm != null ? String(t.bpm) : '',
-      ].join(' ').toLowerCase();
-      return haystack.includes(q);
-    });
+  // Start all layouts from the same search and facet results. Browse rows
+  // then apply their own discovery rules and ordering.
+  const matched = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const context = { cachedIds, hasDefaultPrice };
+    return tracks.filter(t => matchesLibraryFilters(t, filters, context) && matchesLibrarySearch(t, query));
+  }, [tracks, search, filters, cachedIds, hasDefaultPrice]);
 
+  const visibleHistory = useMemo(() => {
+    if (!search.trim() && !hasActiveFilters(filters)) return history;
+    // Use current metadata, since the player may have stored an older track.
+    const byId = new Map(matched.map(t => [t.id, t]));
+    return history.flatMap(t => byId.get(t.id) ?? []);
+  }, [matched, history, search, filters]);
+
+  const filtered = useMemo(() => {
     // Stable sort by the chosen mode. We don't mutate `tracks` directly —
     // returning a fresh array also retriggers downstream memos cleanly.
     const sorted = [...matched];
@@ -621,7 +623,7 @@ export default function LibraryPage() {
         sorted.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     }
     return sorted;
-  }, [tracks, search, cachedIds, sortMode, filters, hasDefaultPrice, playsByTrack]);
+  }, [matched, sortMode, playsByTrack]);
 
   // Per-stage counts for the Stage menu. Scoped to the tracks loaded so far —
   // same caveat as every other facet on this page until the filter work moves
@@ -699,7 +701,7 @@ export default function LibraryPage() {
 
     const applyTrackFilter = (cfg: HomeRowConfig): Track[] => {
       const f = cfg.filter ?? {};
-      let pool = tracks.filter((t) => {
+      let pool = matched.filter((t) => {
         // Row-level filters
         if (f.genres?.length && !f.genres.some(g => getGenres(t).includes(g))) return false;
         if (f.statuses?.length && (!t.status || !f.statuses.includes(t.status))) return false;
@@ -707,11 +709,6 @@ export default function LibraryPage() {
         if (f.storeListed && !t.store_listed) return false;
         if (f.notStoreListed && t.store_listed) return false;
         if (f.minRating != null && (t.rating ?? 0) < f.minRating) return false;
-        /* The library's own Filters menu governs Browse rows too — ALL of it.
-           The rows once applied only genre / state / type, so a BPM or key
-           filter narrowed All tracks and left the rows untouched. Same
-           predicate as All tracks (lib/library/filter-tracks) now. */
-        if (!matchesLibraryFilters(t, filters, { cachedIds, hasDefaultPrice })) return false;
         return true;
       });
       // Sort
@@ -759,14 +756,14 @@ export default function LibraryPage() {
         if (row.cfg.source === 'projects' && row.projects.length === 0) return false;
         return true;
       });
-  }, [tracks, playlists, projects, playsByTrack, filters, cachedIds, hasDefaultPrice]);
+  }, [tracks, playlists, projects, playsByTrack, matched]);
 
   // "Pick up where you left off": data Home already holds, no extra fetch. The
   // lone Playlists / Projects rows below drop out only when the strip already
   // shows every one of them; otherwise they stay (and the strip links to both).
   const stripItems = useMemo(
-    () => pickUpWhereLeftOff({ recentTracks: history as Track[], projects, playlists }),
-    [history, projects, playlists],
+    () => pickUpWhereLeftOff({ recentTracks: visibleHistory, projects, playlists }),
+    [visibleHistory, projects, playlists],
   );
   const stripProjectCount = stripItems.filter((i) => i.kind === 'project').length;
   const stripPlaylistCount = stripItems.filter((i) => i.kind === 'playlist').length;
@@ -1270,16 +1267,16 @@ export default function LibraryPage() {
 
         {/* ── Quick actions ──────────────────────────────────────── */}
         <div className="flex items-center gap-x-2 gap-y-3 mb-5 flex-wrap">
-          <LiquidGlassButton size="md" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
-            <Upload size={13} /> Upload beat
+          <LiquidGlassButton active size="md" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
+            <Upload size={13} /> Upload {uploadLabel}
           </LiquidGlassButton>
           {/* Type, state, tags and destination for the NEXT upload — the drop zone
               is hidden on this page, so this is where they are chosen. */}
-          <UploadOptions />
+          <UploadOptions className="workspace-pill" />
 
           {/* New Release — split button with dropdown */}
           <div className="relative">
-            <div className="flex h-9 items-center rounded-full bg-white/[0.06] border border-white/[0.10] backdrop-blur-md hover:bg-white/[0.12] hover:border-white/[0.18] text-white transition-colors">
+            <div className="workspace-pill flex h-9 items-center rounded-full bg-white/[0.06] border border-white/[0.10] backdrop-blur-md hover:bg-white/[0.12] hover:border-white/[0.18] text-white transition-colors">
               <button
                 onClick={() => handleNewRelease('both')}
                 disabled={creatingRelease}
@@ -1343,7 +1340,7 @@ export default function LibraryPage() {
           </HomeNeedsYou>
           <PickUpStrip
             items={stripItems}
-            onPlayTrack={(t) => playTrack(t, history)}
+            onPlayTrack={(t) => playTrack(t, visibleHistory)}
             moreProjects={projects.length > stripProjectCount}
             morePlaylists={playlists.length > stripPlaylistCount}
           />
@@ -1384,7 +1381,7 @@ export default function LibraryPage() {
                 cover: tracks.filter((t) => t.cover_url)[3]?.cover_url ?? null,
               },
             ] as const).map(({ href, label, sub, icon, accent, cover }) => (
-              <Link key={href} href={href} className="group relative flex items-center gap-0 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-[#1e1a14] overflow-hidden transition-all hover:border-white/20">
+              <Link key={href} href={href} className="workspace-tile group relative flex items-center gap-0 rounded-xl overflow-hidden transition-all hover:border-white/20">
                 {/* Square cover — left quarter of the card */}
                 <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center overflow-hidden" style={{ backgroundColor: `${accent}18` }}>
                   {cover
@@ -1392,13 +1389,9 @@ export default function LibraryPage() {
                     ? <img src={cover} alt="" className="w-full h-full object-cover" />
                     : <span style={{ color: accent }}>{icon}</span>}
                 </div>
-                <div className="flex-1 min-w-0 px-3 py-3.5">
-                  <p className="text-[11px] font-bold text-white truncate leading-tight">{label}</p>
+                <div className="flex-1 min-w-0 px-2 sm:px-3 py-3.5">
+                  <p className="text-[10px] sm:text-[11px] font-bold text-white leading-tight">{label}</p>
                   <p className="text-[9px] font-mono text-white/50 mt-0.5 truncate">{sub}</p>
-                </div>
-                {/* Hover play dot */}
-                <div className="absolute right-2.5 bottom-2.5 w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all scale-90 group-hover:scale-100" style={{ backgroundColor: accent }}>
-                  <PlayGlyph size={11} className="text-black ml-0.5" />
                 </div>
               </Link>
             ))}
@@ -1456,10 +1449,10 @@ export default function LibraryPage() {
                   tracks={row.tracks}
                   playlists={row.playlists}
                   projects={row.projects}
-                  recentHistory={row.isRecent ? history : undefined}
+                  recentHistory={row.isRecent ? visibleHistory : undefined}
                   currentTrackId={currentTrack?.id ?? null}
                   isPlaying={isPlaying}
-                  onPlayTrack={(t) => playTrack(t, row.tracks)}
+                  onPlayTrack={(t) => playTrack(t, row.isRecent ? visibleHistory : row.tracks)}
                   onOpenTrack={(t) => setSelectedTrack(t)}
                   onOpenLyrics={handleOpenLyrics}
                   onOpenStudio={handleOpenStudio}
@@ -1506,6 +1499,7 @@ export default function LibraryPage() {
                 track table, which is one click away from anywhere. */}
             <ColumnPicker />
             <Dropdown
+              className="workspace-pill"
               value={sortMode}
               onChange={(v) => setSortMode(v as SortMode)}
               options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}

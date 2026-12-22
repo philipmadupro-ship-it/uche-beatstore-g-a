@@ -286,7 +286,7 @@ export function TopBar() {
           {/* Search (⌘K) — desktop. /api/search is producer-only. */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
+            className="workspace-field hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
             title="Search (⌘K)"
             aria-label="Search"
           >
@@ -548,7 +548,6 @@ export function TopBar() {
  * is still a single click and does not require aiming at a menu item.
  */
 function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean; pathname: string }) {
-  const Icon = group.icon;
 
   return (
     <Popover
@@ -561,13 +560,12 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
           aria-haspopup="dialog"
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-medium tracking-tight transition-colors',
+            'workspace-pill flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-medium tracking-tight transition-colors',
             active || open
               ? 'bg-[var(--surface-primary)] text-white'
               : 'text-white/60 hover:bg-[#101010] hover:text-white',
           )}
         >
-          <Icon size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden />
           <span>{group.label}</span>
           <ChevronDown
             size={ICON_SIZE.xs}

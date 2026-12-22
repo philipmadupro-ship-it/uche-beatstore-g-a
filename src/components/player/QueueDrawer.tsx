@@ -4,7 +4,7 @@ import { StudioMark } from '@/components/ui/StudioMark';
 
 import { useState } from 'react';
 import { Track } from '@/lib/types';
-import { Play, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from 'lucide-react';
+import { Play, Pause, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from 'lucide-react';
 import { usePlayer } from '@/hooks/usePlayer';
 import { Modal } from '@/components/ui/Modal';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
@@ -19,6 +19,7 @@ export function QueueDrawer({ onClose }: QueueDrawerProps) {
     history,
     currentTrack,
     setTrack,
+    togglePlay,
     isPlaying,
     removeFromQueue,
     clearQueue,
@@ -40,12 +41,12 @@ export function QueueDrawer({ onClose }: QueueDrawerProps) {
     <Modal
       open
       onClose={onClose}
-      title="Playback Queue"
+      title="Play queue"
       description={`${upNextCount} up next · ${history.length} played`}
       icon={<StudioMark name="cells" size={34} />}
       size="md"
       placement="center"
-      className="!rounded-[28px] !bg-[#101114]/75 backdrop-blur-2xl [&>div:first-child]:bg-transparent [&_h2]:font-mono [&_h2]:text-xs [&_h2]:tracking-normal [&_p]:font-mono [&_p]:text-[10px] shadow-[0_28px_90px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.04)]"
+      className="!rounded-[28px] !bg-[#101114]/75 backdrop-blur-2xl [&>div:first-child]:bg-transparent [&_h2]:font-heading [&_h2]:text-lg [&_h2]:tracking-normal [&_p]:font-mono [&_p]:text-[10px] shadow-[0_28px_90px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.04)]"
       contentClassName="p-0 custom-scrollbar"
     >
       <div>
@@ -62,7 +63,7 @@ export function QueueDrawer({ onClose }: QueueDrawerProps) {
               track={currentTrack}
               isCurrent
               isPlaying={isPlaying}
-              onPlay={() => setTrack(currentTrack)}
+              onPlay={togglePlay}
               onRemove={null}
             />
           </Section>
@@ -165,7 +166,7 @@ export function QueueDrawer({ onClose }: QueueDrawerProps) {
         <div className="flex justify-center border-t border-white/10 px-5 py-3">
           <button
             onClick={clearQueue}
-            className="tap flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 font-mono text-[9px] uppercase tracking-wider text-white/60 hover:border-red-900/40 hover:text-red-400"
+            className="workspace-pill tap flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 font-mono text-[9px] uppercase tracking-wider text-white/60 hover:border-red-900/40 hover:text-red-400"
             title="Clear queue"
           >
             <Trash2 size={10} /> Clear queue
@@ -237,7 +238,7 @@ function Row({
             : 'bg-transparent border-transparent hover:bg-[#0D0D0A] hover:border-white/10'
       }`}
     >
-      <button type="button" onClick={onPlay} aria-label={`Play ${track.title}`}
+      <button type="button" onClick={onPlay} aria-label={`${isCurrent && isPlaying ? 'Pause' : 'Play'} ${track.title}`}
         className="absolute inset-0 z-10 rounded-lg focus-visible:ring-2 focus-visible:ring-white/60" />
       {dragHandle && (
         <GripVertical size={12} className="text-white/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing" />
@@ -246,11 +247,6 @@ function Row({
         <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" className="w-full h-full object-cover">
           <Music size={14} aria-hidden />
         </ArtworkFallback>
-        {isCurrent && isPlaying && (
-          <div className="absolute bottom-1 right-1 rounded-full bg-black/40 p-1 backdrop-blur-md">
-            <StudioMark name="waves" size={20} />
-          </div>
-        )}
       </div>
 
       <div className="flex-1 min-w-0">
@@ -282,11 +278,9 @@ function Row({
       </div>
 
       <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
-        {!isCurrent && (
-          <span className="text-white/40 p-1">
-            <Play size={11} fill="currentColor" />
-          </span>
-        )}
+        <span className="text-white/65 p-1" aria-hidden>
+          {isCurrent && isPlaying ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
+        </span>
         {onRemove && (
           <button
             onClick={(e) => { e.stopPropagation(); onRemove(); }}
