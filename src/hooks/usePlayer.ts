@@ -81,6 +81,24 @@ const serverStorage: StateStorage = {
   removeItem: () => undefined,
 };
 
+/**
+ * localStorage that never throws on write. `persist` writes inside every `set`,
+ * so a full (or blocked) store made `setQueue` throw before the caller reached
+ * `setTrack`: pressing play did nothing. Remembering the queue is a
+ * convenience; playing is not.
+ */
+const playerStorage = (): StateStorage => ({
+  getItem: (name) => localStorage.getItem(name),
+  setItem: (name, value) => {
+    try {
+      localStorage.setItem(name, value);
+    } catch {
+      // Quota exceeded or storage denied: keep playing, just don't remember it.
+    }
+  },
+  removeItem: (name) => localStorage.removeItem(name),
+});
+
 export const usePlayer = create<PlayerState>()(
   persist(
     (set, get) => ({
@@ -305,7 +323,7 @@ export const usePlayer = create<PlayerState>()(
         ...(persisted as object),
         ...migratePersistedVolume(persisted),
       }) as unknown as PlayerState,
-      storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : serverStorage)),
+      storage: createJSONStorage(() => (typeof window !== 'undefined' ? playerStorage() : serverStorage)),
       // Don't persist transient playback state. `progress` is kept on purpose:
       // it belongs to `currentTrack` (every track change resets it), and a
       // reload or a full-page Back (dashboard → share page → Back) mounts a
