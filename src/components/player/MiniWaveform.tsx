@@ -54,11 +54,12 @@ interface Props {
   durationSeconds?: number | null;
   /** Accessible name for the seek slider in controlled mode. */
   label?: string;
+  overlay?: React.ReactNode;
 }
 
 export function MiniWaveform({
   trackId, peaksUrl, height = 40, isActive, onPlay,
-  progress: progressProp, onSeek, durationSeconds, label,
+  progress: progressProp, onSeek, durationSeconds, label, overlay,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fallbackBars = useMemo(() => syntheticVisualPeaks(trackId, BAR_COUNT), [trackId]);
@@ -178,6 +179,7 @@ export function MiniWaveform({
           );
         })}
       </svg>
+      {overlay}
 
       {/* Playhead on the active track — a slim warm line with a soft glow. */}
       {isActive && (

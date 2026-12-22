@@ -16,6 +16,7 @@ import { useCart } from '@/hooks/useCart';
 import { usePlayer } from '@/hooks/usePlayer';
 import { toast } from '@/hooks/useToast';
 import type { Track } from '@/lib/types';
+import { GlassTabs } from '@/components/ui/GlassTabs';
 import { StoreListView } from '@/components/store/StoreListView';
 import BandcampRemixCard from '@/components/store/BandcampRemixCard';
 import { RecommendationsStrip } from '@/components/store/RecommendationsStrip';
@@ -298,7 +299,7 @@ function StorePage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   // List (track rows) is the marketplace default; an explicit grid choice
   // sticks via localStorage. Hydrated in an effect so SSR HTML stays stable.
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   // Sidebar filters
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile toggle
@@ -1258,7 +1259,7 @@ function StorePage() {
     // the dashboard.
     <ArtworkThemeProvider theme={artworkTheme}>
     <div
-      className="store-ui min-h-screen bg-[#090907] pb-28"
+      className="store-ui min-h-screen bg-[#090a0c] pb-28"
       style={themeStyle}
     >
       {/* ── Purchase return banner ─────────────────────────────── */}
@@ -1319,7 +1320,7 @@ function StorePage() {
       <ReleasesStrip />
 
       {/* ── Toolbar — sticky glass header ──────────────────────── */}
-      <div className="sticky top-0 z-30" style={{ backdropFilter: 'blur(24px)', background: 'rgba(10,9,7,0.88)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="sticky top-0 z-30" style={{ backdropFilter: 'blur(24px)', background: 'rgba(9,10,12,0.86)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
           {/* Mobile filters toggle — hidden with the sidebar it opens when the
               catalogue is empty, so the control can't open an absent panel.
@@ -1354,7 +1355,7 @@ function StorePage() {
               aria-expanded={showSearchSuggestions}
               aria-controls="store-search-suggestions"
               aria-activedescendant={highlightedSuggestion ? `store-search-suggestion-${highlightedSuggestionIndex}` : undefined}
-              placeholder="Search title, key, BPM, tag…"
+              placeholder="Search beats, key, BPM…"
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
               onFocus={() => setSearchFocused(true)}
@@ -1388,7 +1389,7 @@ function StorePage() {
                 }
                 if (e.key === 'Escape') setSearchFocused(false);
               }}
-              className="w-full min-h-11 bg-white/[0.04] border border-white/10 rounded-full py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/60 focus:outline-none focus:border-white/20"
+              className="w-full min-h-11 bg-white/[0.04] border border-white/10 rounded-full py-2 pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/50 focus:bg-white/10 transition-colors"
             />
             {showSearchSuggestions && (
               <div
@@ -1445,41 +1446,19 @@ function StorePage() {
             )}
           </div>
 
-          {/* Sub-type filters */}
-          <div className="hidden lg:flex items-center gap-1">
-              {TYPE_FILTERS.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setTypeFilter(f)}
-                  className={`px-2.5 py-1 text-[9px] font-mono uppercase tracking-wider rounded-full transition-colors whitespace-nowrap ${typeFilter === f ? 'text-white border border-white/20 bg-white/10' : 'bg-transparent text-white/40 hover:text-white/80'
-                    }`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
+          <GlassTabs label="Track type" className="hidden w-64 xl:flex" options={TYPE_FILTERS}
+            value={typeFilter} onChange={setTypeFilter} render={type => type} />
 
           <div className="hidden flex-1 sm:block" />
 
-          {/* Grid / List toggle */}
-          <div className="flex items-center gap-0.5 bg-white/[0.04] border border-white/10 rounded-md p-0.5">
-            <button
-              onClick={() => changeViewMode('grid')}
-              aria-label="Grid view"
-              aria-pressed={viewMode === 'grid'}
-              className={`tap grid size-11 place-items-center rounded transition-colors ${viewMode === 'grid' ? 'bg-white/20 text-white' : 'text-white/40 hover:text-white/80'}`}
-            >
-              <LayoutGrid size={13} />
-            </button>
-            <button
-              onClick={() => changeViewMode('list')}
-              aria-label="List view"
-              aria-pressed={viewMode === 'list'}
-              className={`tap grid size-11 place-items-center rounded transition-colors ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/40 hover:text-white/80'}`}
-            >
-              <List size={13} />
-            </button>
-          </div>
+          <GlassTabs label="Catalog layout" className="flex w-[92px] shrink-0"
+            options={['grid', 'list'] as const} value={viewMode} onChange={changeViewMode}
+            render={mode => (
+              <>
+                {mode === 'grid' ? <LayoutGrid aria-hidden size={16} /> : <List aria-hidden size={16} />}
+                <span className="sr-only">{mode === 'grid' ? 'Grid view' : 'List view'}</span>
+              </>
+            )} />
 
           {/* Secondary actions — quiet ghost icons so only Cart carries
               accent weight (Untitled-calm: one primary action, the rest

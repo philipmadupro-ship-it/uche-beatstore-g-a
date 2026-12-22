@@ -4,7 +4,7 @@
  * BeatCard — the store's grid card.
  *
  * Same anatomy as the library's grid card (`tracks/TrackGridCard`): a square
- * cover with a hairline border, the play button and BPM / key badges appearing
+ * cover with a hairline border, a play button and BPM / key badges appearing
  * on hover, then the title and a type line BELOW the art. The title used to sit
  * on a scrim over the cover, which made the storefront read as a different
  * product from the library the producer curates it in.
@@ -58,7 +58,7 @@ interface Props {
  */
 function BeatCardImpl({
   track, priceLease, priceExclusive, licenseCount = 0, lowestLicensePrice = null, isCurrent, isPlaying, isPreview,
-  onPreview, onAddLease, onAddExclusive, onFreeDownload, accentColor,
+  onPlay, onPreview, onAddLease, onAddExclusive, onFreeDownload, accentColor,
   isWishlisted, onToggleWishlist, recentSales,
 }: Props) {
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
@@ -77,7 +77,7 @@ function BeatCardImpl({
       role="button"
       tabIndex={0}
       onClick={onPreview}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPreview(); } }}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPreview(); } }}
       className="group relative flex cursor-pointer flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-xl"
     >
       {/* ── Cover — clicking anywhere opens the preview drawer ── */}
@@ -130,22 +130,20 @@ function BeatCardImpl({
           ) : <span />}
         </div>
 
-        {/* ── Hover: play affordance (pointer-events-none so the click falls
-             through to the card's onPreview). ── */}
-        <div
-          className={`pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 transition-opacity duration-200 ${
-            isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-          }`}
+        <button
+          type="button"
+          data-card-action
+          aria-label={`${isCurrent && isPlaying ? 'Pause' : 'Play'} ${track.title}`}
+          onClick={stop(onPlay)}
+          className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full border border-white/25 bg-black/55 text-white shadow-lg backdrop-blur-md motion-safe:transition-transform hover:scale-105 focus-visible:ring-2 active:scale-95"
         >
-          <div className="glass-play glass-play-surface flex h-14 w-14 items-center justify-center rounded-full">
-            {isCurrent && isPlaying
-              ? <PauseGlyph size={20} />
-              : <PlayGlyph size={20} className="ml-0.5" />}
-          </div>
-        </div>
+          {isCurrent && isPlaying
+            ? <PauseGlyph size={18} />
+            : <PlayGlyph size={18} className="ml-0.5" />}
+        </button>
 
         {/* ── BPM + key, bottom left on hover — as in the library card ── */}
-        <div className="absolute bottom-2 left-2 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="pointer-events-none absolute bottom-2 left-2 hidden sm:flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
           {track.bpm ? (
             <span className="rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-mono font-bold tabular-nums text-white backdrop-blur-sm">
               {track.bpm}
@@ -162,7 +160,7 @@ function BeatCardImpl({
       {/* ── Meta below the art ── */}
       <div className="px-0.5">
         <p
-          className="mb-1 truncate text-[13px] font-semibold leading-tight text-white"
+          className="mb-1 truncate text-base [font-family:system-ui,sans-serif] font-semibold leading-tight text-white"
           style={isActive ? { color: accentColor } : {}}
         >
           {track.title}
@@ -206,13 +204,13 @@ function BeatCardImpl({
             )}
           </button>
         ) : (
-          <div className="flex min-h-11 items-stretch">
+          <div className="flex min-h-11 items-stretch [font-family:system-ui,sans-serif]">
             <button
               onClick={stop(onAddLease)}
               disabled={priceLease == null}
-              className="tap flex flex-1 items-center justify-center gap-1.5 text-[11px] transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-25"
+              className="tap flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-25"
             >
-              <span className="text-white/45">Lease</span>
+              <span className="text-white/70">Lease</span>
               <span className="font-semibold tabular-nums text-white">
                 {priceLease != null ? `$${priceLease}` : '—'}
               </span>
@@ -221,9 +219,9 @@ function BeatCardImpl({
             <button
               onClick={stop(onAddExclusive)}
               disabled={priceExclusive == null}
-              className="tap flex flex-1 items-center justify-center gap-1.5 text-[11px] transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-25"
+              className="tap flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-25"
             >
-              <span className="text-white/45">Exclusive</span>
+              <span className="text-white/70">Exclusive</span>
               <span className="font-semibold tabular-nums" style={{ color: accentColor }}>
                 {priceExclusive != null ? `$${priceExclusive}` : '—'}
               </span>

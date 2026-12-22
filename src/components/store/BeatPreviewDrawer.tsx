@@ -6,7 +6,7 @@ import {
   ExternalLink, Music, ChevronRight, ShoppingBag, Play, Pause, X,
 } from 'lucide-react';
 import { LicenseSelector } from '@/components/store/LicenseSelector';
-import { BandScrubber } from '@/components/visuals/BandScrubber';
+import { SignalView } from '@/components/player/SignalView';
 import { AudioVisualizer } from '@/components/visuals/AudioVisualizer';
 import { AsciiCoverArt } from '@/components/player/AsciiCoverArt';
 import { useAudioReactivity } from '@/hooks/useAudioReactivity';
@@ -232,7 +232,7 @@ export function BeatPreviewDrawer({
               label={track.title}
               className="mb-3"
             />
-            <BandScrubber
+            <SignalView
               trackId={track.id}
               audioUrl={track.audio_url}
               publicAnalysisUrl={publicAnalysisUrl}

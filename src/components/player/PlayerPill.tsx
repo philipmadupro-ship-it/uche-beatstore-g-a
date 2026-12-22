@@ -58,7 +58,7 @@ export function PlayerPill({
         // as a solid slab. md + saturate keeps text legible over artwork
         // while the page visibly moves underneath.
         'backdrop-blur-md backdrop-saturate-150 border border-white/[0.10]',
-        'bg-white/[0.025]',
+        'bg-[#111216]/90',
         'shadow-[0_16px_50px_-8px_rgba(0,0,0,0.55)]',
 'ui-pop-up duration-300',
         // Below md: no min-width, fill the screen edges-minus-padding.
@@ -117,7 +117,7 @@ export function PlayerPill({
           decode that used to crash playback). Audio plays via the
           headless SimpleAudioEngine; this is purely the visual + seek. */}
       <div className="hidden md:flex items-center gap-2.5 min-w-0">
-        <span className="text-[10px] font-mono text-[#c8b89a] tabular-nums w-9 text-right shrink-0">
+        <span className="text-[10px] font-mono text-white/80 tabular-nums w-9 text-right shrink-0">
           {formatPillTime(currentSeconds)}
         </span>
         <div className="w-[210px] h-8 flex items-center px-1.5 rounded-xl bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]">

@@ -12,11 +12,10 @@ import { AsciiCoverArt } from './AsciiCoverArt';
 import { PlayGlyph, PauseGlyph, PrevGlyph, NextGlyph } from './TransportIcons';
 import { MarqueeText } from './MarqueeText';
 import { SimpleAudioEngine } from './SimpleAudioEngine';
-import { BandScrubber } from '@/components/visuals/BandScrubber';
+import { SignalView, CompactSignal } from '@/components/player/SignalView';
 import { AudioVisualizer } from '@/components/visuals/AudioVisualizer';
 import { VisualizerModeSwitch } from '@/components/visuals/VisualizerModeSwitch';
 import { useVisualizerMode } from '@/hooks/useVisualizerMode';
-import { MiniWaveform } from './MiniWaveform';
 import { PlayerPill } from './PlayerPill';
 import { QueueDrawer } from './QueueDrawer';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
@@ -62,7 +61,7 @@ function readCollapsed(): boolean {
 }
 
 /** Height of everything in the Now Playing card that is not the cover or the visual stage, plus the outer margin. Measured by e2e/store-nowplaying-layout. */
-const NOW_PLAYING_CHROME_PX = 400;
+const NOW_PLAYING_CHROME_PX = 425;
 
 export function PlayerBar({
   publicStore = false,
@@ -118,16 +117,16 @@ export function PlayerBar({
   }, []);
   // Cover min(28vh, 240px) and stage min(22vh, 200px). Everything else in the card
   // (header, title, chips, scrubber, transport, volume) is fixed chrome; when the
-  // viewport cannot hold both ideals the stage gives way first (floor 140), then the
-  // cover (floor 180) — never the scrubber.
+  // viewport cannot hold both ideals the stage gives way first (floor 110), then the
+  // cover (floor 160) — never the scrubber.
   const idealCover = Math.min(viewportH * 0.28, 240);
   const idealStage = Math.min(viewportH * 0.22, 200);
   const budget = viewportH - NOW_PLAYING_CHROME_PX;
   let coverSize = idealCover;
   let stageHeight = idealStage;
   if (coverSize + stageHeight > budget) {
-    stageHeight = Math.max(140, budget - coverSize);
-    if (coverSize + stageHeight > budget) coverSize = Math.max(180, budget - stageHeight);
+    stageHeight = Math.max(110, budget - coverSize);
+    if (coverSize + stageHeight > budget) coverSize = Math.max(160, budget - stageHeight);
   }
   coverSize = Math.round(coverSize);
   stageHeight = Math.round(stageHeight);
@@ -255,7 +254,7 @@ export function PlayerBar({
           currentSeconds={currentSeconds}
           totalSeconds={totalSeconds}
           waveform={currentTrack.audio_url ? (
-            <MiniWaveform trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={26} isActive />
+            <CompactSignal playing={isPlaying} trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={26} isActive />
           ) : (
             <div className="w-full h-[2px] bg-white/10 rounded" />
           )}
@@ -400,7 +399,7 @@ export function PlayerBar({
             aria-modal="true"
             aria-label="Now playing"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-[400px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[20px] border border-white/[0.09] bg-[#14110d] shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
+            className="relative z-10 w-full max-w-[400px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[20px] border border-white/[0.09] bg-[#121316] shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between">
@@ -500,7 +499,7 @@ export function PlayerBar({
                 peaksUrl={currentTrack.peaks_url}
                 progress={progress}
                 isPlaying={isPlaying}
-                background="#14110d"
+                background="#121316"
                 height={stageHeight}
                 label={currentTrack.title || 'current track'}
                 className="mb-1.5 overflow-hidden rounded-xl"
@@ -512,7 +511,8 @@ export function PlayerBar({
               {/* Spectral waveform — doubles as the scrubber (click, drag,
                   keyboard) and owns the elapsed/remaining labels. */}
               <div className="mt-1">
-                <BandScrubber
+                <SignalView
+                  height={96}
                   trackId={currentTrack.id}
                   audioUrl={currentTrack.audio_url}
                   peaksUrl={currentTrack.peaks_url}
