@@ -73,7 +73,7 @@ export function lowLevel(D, f, maxHz = 90) { const T = traceData(D), v = bandsOf
 const FREQ_ALL = [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']];
 const FREQ_MIN = [[20, '20'], [100, '100'], [1000, '1k'], [10000, '10k']];
 let LAYER = null;
-const layerCtx = (w, h) => { if (!LAYER) LAYER = document.createElement('canvas'); if (LAYER.width !== w || LAYER.height !== h) { LAYER.width = w; LAYER.height = h; } const g = LAYER.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return g; };
+const layerCtx = (w, h) => { if (!LAYER) LAYER = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); if (LAYER.width !== w || LAYER.height !== h) { LAYER.width = w; LAYER.height = h; } const g = LAYER.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return g; };
 const fmtHzR = (f) => (f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2).replace(/\.?0+$/, '') + ' kHz' : Math.round(f) + ' Hz');
 
 /** Three tone colours low / mid / high: the same as waveview.js bandCols (greys in Nigredo, the stage ramp elsewhere). */

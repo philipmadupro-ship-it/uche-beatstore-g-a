@@ -12,10 +12,9 @@ import { AsciiCoverArt } from './AsciiCoverArt';
 import { PlayGlyph, PauseGlyph, PrevGlyph, NextGlyph } from './TransportIcons';
 import { MarqueeText } from './MarqueeText';
 import { SimpleAudioEngine } from './SimpleAudioEngine';
-import { SignalView, CompactSignal } from '@/components/player/SignalView';
-import { AudioVisualizer } from '@/components/visuals/AudioVisualizer';
-import { VisualizerModeSwitch } from '@/components/visuals/VisualizerModeSwitch';
-import { useVisualizerMode } from '@/hooks/useVisualizerMode';
+import { SignalView } from '@/components/player/SignalView';
+import { MiniWaveform } from './MiniWaveform';
+import { BandScrubber } from '@/components/visuals/BandScrubber';
 import { PlayerPill } from './PlayerPill';
 import { QueueDrawer } from './QueueDrawer';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
@@ -153,7 +152,7 @@ export function PlayerBar({
   // rather than a second decode. Called before the early return below because
   // hooks must run unconditionally. Same hook as the store preview drawer, so
   // both surfaces react identically by construction rather than by coincidence.
-  const [visualMode, setVisualMode] = useVisualizerMode();
+
   const publicAnalysisUrl = publicStore ? publicAnalysisSource(currentTrack?.id, currentTrack?.audio_url) : null;
   const { level: nowPlayingLevel, bass: nowPlayingBass } = useAudioReactivity(
     currentTrack?.id ?? null,
@@ -254,7 +253,7 @@ export function PlayerBar({
           currentSeconds={currentSeconds}
           totalSeconds={totalSeconds}
           waveform={currentTrack.audio_url ? (
-            <CompactSignal playing={isPlaying} trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={26} isActive />
+            <MiniWaveform trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={26} isActive />
           ) : (
             <div className="w-full h-[2px] bg-white/10 rounded" />
           )}
@@ -399,7 +398,7 @@ export function PlayerBar({
             aria-modal="true"
             aria-label="Now playing"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-[400px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[20px] border border-white/[0.09] bg-[#121316] shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
+            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[20px] border border-white/[0.09] bg-[#121316] shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between">
@@ -422,10 +421,12 @@ export function PlayerBar({
               </button>
             </div>
 
+            <div className="lg:grid lg:grid-cols-[40%_1fr] lg:items-center lg:gap-8 lg:py-5">
+            <div>
             {/* Cover — a centred square, the one big image. */}
             <div className="flex justify-center pt-1">
               <div
-                className="relative shrink-0 overflow-hidden rounded-[12px] border border-white/[0.06] bg-white/[0.04]"
+                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[320px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
                 style={{ width: coverSize, height: coverSize }}
               >
                 {currentTrack.cover_url ? (
@@ -491,27 +492,12 @@ export function PlayerBar({
               </button>
             )}
 
-            {/* Visual stage — orbit (default) / terrain / curve. */}
-            <div className="mt-1.5">
-              <AudioVisualizer
-                mode={visualMode}
-                trackId={currentTrack.id}
-                peaksUrl={currentTrack.peaks_url}
-                progress={progress}
-                isPlaying={isPlaying}
-                background="#121316"
-                height={stageHeight}
-                label={currentTrack.title || 'current track'}
-                className="mb-1.5 overflow-hidden rounded-xl"
-              />
-              <VisualizerModeSwitch mode={visualMode} onChange={setVisualMode} className="mb-1" />
             </div>
-
-            <div className="pb-1">
-              {/* Spectral waveform — doubles as the scrubber (click, drag,
-                  keyboard) and owns the elapsed/remaining labels. */}
-              <div className="mt-1">
-                <SignalView
+            <div className="min-w-0">
+              <SignalView src={publicAnalysisUrl ?? currentTrack.audio_url} bpm={currentTrack.bpm}
+                time={currentSeconds} height={stageHeight} />
+              <div className="mt-2">
+                <BandScrubber
                   height={96}
                   trackId={currentTrack.id}
                   audioUrl={currentTrack.audio_url}
@@ -526,6 +512,9 @@ export function PlayerBar({
                 />
               </div>
 
+              </div>
+            </div>
+            <div className="mx-auto max-w-[440px] pb-1">
               {/* Transport — all icon-only, no filled discs (design-direction.md's
                   "beat preview player" section). Play/pause reads as dominant via
                   glyph size + spacing, not a solid fill. Tap targets stay >= 40px
@@ -555,7 +544,7 @@ export function PlayerBar({
                   onClick={handlePrimaryPlay}
                   disabled={!streamStatus.canAttemptPlayback}
                   className={cn(
-                    'glass-play-surface grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
+                    'bg-white text-black shadow-[0_0_28px_#ffffff40] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
                     streamStatus.canAttemptPlayback ? 'hover:scale-[1.04]' : 'cursor-not-allowed opacity-55',
                   )}
                   aria-label={isPlaying ? 'Pause' : 'Play'}

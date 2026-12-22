@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
-  Music, Search, ShoppingCart,
+  Music, Search, ShoppingCart, Play, Pause,
   X, CheckCircle2, XCircle, Link2, LayoutGrid,
   List, SlidersHorizontal, Disc3, ShieldCheck,
   CreditCard, Download, BadgeCheck, Sparkles, ArrowRight, Clock3,
@@ -231,19 +231,19 @@ function StoreSalesSpotlight({
                   <button
                     type="button"
                     onClick={() => onPlay(track)}
-                    className="tap inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-[10px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90"
+                    className="tap inline-flex min-h-11 items-center gap-2 rounded-full shadow-[0_0_22px_#ffffff26] px-3.5 text-[10px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90"
                     style={{ backgroundColor: accentColor }}
                   >
-                    <Disc3 size={13} className={isCurrent && isPlaying ? 'animate-[spin_3s_linear_infinite]' : ''} />
-                    {isCurrent && isPlaying ? 'Playing' : 'Play'}
+                    {isCurrent && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+                    {isCurrent && isPlaying ? 'Pause' : 'Play'}
                   </button>
                   <button
                     type="button"
                     onClick={() => onPreview(track)}
-                    className="tap inline-flex min-h-10 items-center gap-2 rounded-full border border-white/[0.10] bg-white/[0.04] px-3.5 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/[0.18] hover:text-white"
+                    className="tap inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 shadow-[inset_0_1px_1px_#ffffff30,0_0_18px_#ffffff10] px-3.5 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/[0.18] hover:text-white"
                   >
                     {licenseCount > 0 ? 'Choose license' : 'Open beat'}
-                    <ArrowRight size={12} />
+                    <ArrowRight size={18} className="rounded-full bg-white p-0.5 text-black" />
                   </button>
                 </div>
               </div>
@@ -299,7 +299,7 @@ function StorePage() {
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   // List (track rows) is the marketplace default; an explicit grid choice
   // sticks via localStorage. Hydrated in an effect so SSR HTML stays stable.
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   // Sidebar filters
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile toggle
