@@ -82,6 +82,8 @@ You are the **orchestrator** for U2C Beatstore (a single-producer beatstore plus
 - a sales report;
 - Kollide-style cyberpunk "Lab" HUD audio-reactive previews.
 
+**Agents and child sessions always run on Sonnet** (owner, 22 Dec 2026). Planned work: `docs/next-missions.md`.
+
 ## Skills and tools you need
 - **GitHub MCP:** PRs, check runs, merge with `expectedHeadSha`.
 - **claude-code-remote MCP:**
