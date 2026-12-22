@@ -9,11 +9,12 @@ import {
   TriangleAlert, Loader2, Minimize2,
 } from 'lucide-react';
 import { AsciiCoverArt } from './AsciiCoverArt';
-import { PlayGlyph, PauseGlyph, PrevGlyph, NextGlyph } from './TransportIcons';
+import { PlayGlyph, PauseGlyph } from './TransportIcons';
 import { MarqueeText } from './MarqueeText';
 import { SimpleAudioEngine } from './SimpleAudioEngine';
 import { StudioMark } from '@/components/ui/StudioMark';
 import { LiquidVolume } from './LiquidVolume';
+import { StudioTransport } from './StudioTransport';
 import { SignalView } from '@/components/player/SignalView';
 import { MiniWaveform } from './MiniWaveform';
 import { PlayerPill } from './PlayerPill';
@@ -495,69 +496,10 @@ export function PlayerBar({
               </div>
             </div>
             <div className="mx-auto max-w-[440px] pb-1">
-              {/* Transport — all icon-only, no filled discs (design-direction.md's
-                  "beat preview player" section). Play/pause reads as dominant via
-                  glyph size + spacing, not a solid fill. Tap targets stay >= 40px
-                  via padding even though the visual discs are smaller. */}
-              <div className="flex items-center justify-center gap-5 mt-1 mb-1">
-                <button
-                  onClick={toggleShuffle}
-                  className={cn(
-                    'grid h-9 w-9 place-items-center rounded-full border transition-colors',
-                    shuffle
-                      ? 'border-white/20 bg-white/[0.12] text-white'
-                      : 'border-white/[0.08] bg-white/[0.04] text-white/55 hover:text-white hover:bg-white/[0.08]',
-                  )}
-                  aria-label={shuffle ? 'Turn shuffle off' : 'Turn shuffle on'}
-                  aria-pressed={shuffle}
-                >
-                  <Shuffle size={15} />
-                </button>
-                <button
-                  onClick={prev}
-                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/90 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
-                  aria-label="Previous track"
-                >
-                  <PrevGlyph size={19} />
-                </button>
-                <button
-                  onClick={handlePrimaryPlay}
-                  disabled={!streamStatus.canAttemptPlayback}
-                  className={cn(
-                    'bg-transparent border border-white/25 text-white shadow-[inset_0_1px_2px_#ffffff22,0_0_18px_#ffffff12] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[17px] transition-transform duration-150 active:scale-95',
-                    streamStatus.canAttemptPlayback ? 'hover:scale-[1.04]' : 'cursor-not-allowed opacity-55',
-                  )}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  data-playing={isPlaying ? 'true' : 'false'}
-                  title={streamStatus.detail ?? streamStatus.title}
-                >
-                  {isPlaying ? <PauseGlyph size={30} /> : <PlayGlyph size={30} className="ml-0.5" />}
-                </button>
-                <button
-                  onClick={next}
-                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/90 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
-                  aria-label="Next track"
-                >
-                  <NextGlyph size={19} />
-                </button>
-                <button
-                  onClick={cycleRepeat}
-                  className={cn(
-                    'relative grid h-9 w-9 place-items-center rounded-full border transition-colors',
-                    repeat !== 'off'
-                      ? 'border-white/20 bg-white/[0.12] text-white'
-                      : 'border-white/[0.08] bg-white/[0.04] text-white/55 hover:text-white hover:bg-white/[0.08]',
-                  )}
-                  aria-label={
-                    repeat === 'off' ? 'Turn repeat all on' :
-                    repeat === 'all' ? 'Switch to repeat one' : 'Turn repeat off'
-                  }
-                  aria-pressed={repeat !== 'off'}
-                >
-                  <Repeat size={15} />
-                  {repeat === 'one' && <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold leading-none">1</span>}
-                </button>
-              </div>
+              <StudioTransport time={currentSeconds} bpm={currentTrack.bpm} playing={isPlaying}
+                canPlay={streamStatus.canAttemptPlayback} title={streamStatus.detail ?? streamStatus.title}
+                onPrev={prev} onPlay={handlePrimaryPlay} onNext={next} shuffle={shuffle}
+                repeat={repeat} toggleShuffle={toggleShuffle} cycleRepeat={cycleRepeat} />
 
               {/* Volume */}
               <div className="flex items-center gap-3 px-2">

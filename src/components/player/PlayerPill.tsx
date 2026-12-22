@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { TriangleAlert, ChevronDown, Loader2, Music } from 'lucide-react';
-import { PlayGlyph, PauseGlyph, PrevGlyph, NextGlyph } from './TransportIcons';
+import { TriangleAlert, ChevronDown, Music } from 'lucide-react';
+import { StudioTransport } from './StudioTransport';
 import { MarqueeText } from './MarqueeText';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ export function formatPillTime(seconds: number): string {
 }
 
 export interface PlayerPillProps {
-  track: { id: string; title: string; cover_url?: string | null; key?: string | null; scale?: string | null };
+  track: { bpm?: number | null; id: string; title: string; cover_url?: string | null; key?: string | null; scale?: string | null };
   artworkTags?: string[];
   metaLabel: string;
   badgeLabel?: string | null;
@@ -121,33 +121,8 @@ export function PlayerPill({
         </span>
       </div>
 
-      {/* Transport — center-right. No filled discs; the play button reads
-          as the pill's "anchor" via larger glyph size, not a solid fill. */}
-      <div className="flex items-center gap-0.5 shrink-0">
-        {/* Transport hit areas are 44px on phones (Apple's minimum touch
-            target) and shrink to 32px from md up, where a mouse makes the
-            smaller target fine. The glyph size is unchanged — this grows
-            the tappable box, not the visual weight. */}
-        <button onClick={onPrev} className="w-10 h-11 sm:w-11 md:w-8 md:h-8 flex items-center justify-center rounded-full text-white/80 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-all" aria-label="Previous track">
-          <PrevGlyph size={15} />
-        </button>
-        <button
-          onClick={onPlay}
-          disabled={!canPlay}
-          className={cn(
-            'glass-play-surface w-12 h-12 md:w-10 md:h-10 rounded-[14px] flex items-center justify-center ml-0.5 mr-0.5 active:scale-95 transition-transform duration-150',
-            canPlay ? 'hover:scale-[1.05]' : 'cursor-not-allowed opacity-55',
-          )}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-          data-playing={isPlaying ? 'true' : 'false'}
-          title={playTitle}
-        >
-          {isBuffering ? <Loader2 size={18} className="animate-spin" /> : isPlaying ? <PauseGlyph size={20} /> : <PlayGlyph size={20} className="ml-0.5" />}
-        </button>
-        <button onClick={onNext} className="w-10 h-11 sm:w-11 md:w-8 md:h-8 flex items-center justify-center rounded-full text-white/80 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-all" aria-label="Next track">
-          <NextGlyph size={15} />
-        </button>
-      </div>
+      <StudioTransport time={currentSeconds} bpm={track.bpm} playing={isPlaying} buffering={isBuffering}
+        canPlay={canPlay} title={playTitle} onPrev={onPrev} onPlay={onPlay} onNext={onNext} />
       {children}
     </div>
   );

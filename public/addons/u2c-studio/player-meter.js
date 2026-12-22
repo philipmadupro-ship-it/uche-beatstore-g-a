@@ -1,3 +1,6 @@
+import { windowChrome } from './src/v8/window-chrome.js';
+import { icon } from './src/v8/transport.js';
+import { DEFAULT_TAGS } from './src/v8/tags.js';
 // Use the film's own analysis and drawing code, off the playback thread.
 import { LAYOUT } from './src/v8/layout.js';
 import { playerMeters } from './src/cues/player-meters.js';
@@ -24,7 +27,7 @@ function meters(index) {
       bar1: 0, phrases: [], overview: audio.overview };
     const core = createCore(data);
     core.meter = (kind, key, fallback) => playerMeters[`meter.${kind}.${key}`] ?? fallback;
-    cache.set(index, createMeters(core));
+    cache.set(index, { core, views: createMeters(core) });
     if (cache.size > 2) cache.delete(cache.keys().next().value);
   }
   return cache.get(index);
@@ -47,17 +50,23 @@ self.onmessage = ({ data }) => {
   const index = Math.floor(data.time / span);
   const offset = data.time - index * span;
   const local = offset + (index ? 4 * audio.beat : 0);
-  const views = meters(index);
-  const draw = views[data.mode];
-  // Keep the stereo field circular and the analyser labels undistorted
-  // when the player goes from a narrow phone to the wide desktop layout.
+  const { core, views } = meters(index);
+  function frame(c, id) {
+    const { chrome } = windowChrome({
+      c, L: core, S: stage, LOOK: 'player', port: !data.wide, PL: { icon },
+      V: (_, fallback) => fallback,
+      WIN: key => DEFAULT_TAGS.windows[key === 'session' ? 'wave' : key === 'stereo' ? 'gonio' : key],
+      contentOf: key => key === 'session' ? 'waveform' : key,
+    });
+    return chrome(id, [0, 0, c.canvas.width, c.canvas.height], 6, local, stage, false);
+  }
   if (canvas.height !== data.height) canvas.height = data.height;
-  const h = canvas.height - 24;
+
   ctx.save();
-  const rect = [12, 12, 936, h];
+  const rect = frame(ctx, data.mode === 'imager' ? 'stereo' : 'spectrum');
   // Same wide orbit, width / correlation / balance and four bands as film.js.
   if (data.mode === 'imager') views.stereo(ctx, stage, rect, local, 1, { variant: 'player' });
-  else draw(ctx, stage, rect, local, 1);
+  else views.spectrum(ctx, stage, rect, local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
   const [, , width, height] = LAYOUT.player[data.wide ? '169' : '916'].session;
@@ -66,7 +75,7 @@ self.onmessage = ({ data }) => {
     wave.height = height;
   }
   waveCtx.save();
-  views.session(waveCtx, stage, [0, 0, width, height], local, 1);
+  views.session(waveCtx, stage, frame(waveCtx, 'session'), local, 1);
   waveCtx.restore();
   const waveform = wave.transferToImageBitmap();
   self.postMessage({ bitmap, waveform }, [bitmap, waveform]);

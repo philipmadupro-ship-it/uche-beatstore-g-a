@@ -82,6 +82,15 @@ function WorkspaceNavigation() {
     : navGroupsFor('producer', null);
   const drawerGroups = !shell ? ALL_GROUPS : producerChrome ? [...hubs, ACCOUNT_GROUP] : hubs;
   const group = shell ? activeGroupIn(hubs, pathname) : activeGroupFor(pathname);
+  // Same-page Home visits should update the view immediately, even while
+  // the router is still processing the grid's replaceState.
+  const openHome = (event: { preventDefault(): void }) => {
+    if (pathname !== '/library' || !producerChrome) return;
+    event.preventDefault();
+    if (window.location.search) window.history.pushState(null, '', '/library');
+    window.dispatchEvent(new Event('library:home'));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const homeHref = producerChrome ? '/library' : `/o/${shell.org.slug}`;
 
   // ── Notifications ──────────────────────────────────────────────
@@ -250,7 +259,7 @@ function WorkspaceNavigation() {
               rather than covered: a wide wordmark cropped to fill loses its
               ends, and this is the one place the mark has to stay legible at
               24px. */}
-          <Link href={homeHref} aria-label={shell ? `${shell.org.name} home` : 'U2C Beatstore home'} className="flex items-center gap-2.5 group shrink-0 -m-2.5 p-2.5">
+          <Link href={homeHref} onNavigate={openHome} aria-label={shell ? `${shell.org.name} home` : 'U2C Beatstore home'} className="flex items-center gap-2.5 group shrink-0 -m-2.5 p-2.5">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -281,7 +290,7 @@ function WorkspaceNavigation() {
               destination is one click from a single row. This is what replaced
               the permanent second row of sub-tabs. */}
           <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
-            {producerChrome && <Link href="/library" aria-current={onHome ? 'page' : undefined}
+            {producerChrome && <Link href="/library" onNavigate={openHome} aria-current={onHome ? 'page' : undefined}
               className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[12px] lg:text-sm',
                 onHome ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white')}>Home</Link>}
             {hubs.map((g) => (
@@ -498,7 +507,7 @@ function WorkspaceNavigation() {
               </button>
             </div>
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
-              {producerChrome && <Link href="/library" onClick={() => setMobileOpen(false)}
+              {producerChrome && <Link href="/library" onNavigate={openHome} onClick={() => setMobileOpen(false)}
                 aria-current={onHome ? 'page' : undefined}
                 className="mb-3 block rounded-lg px-3 py-3 text-sm text-white/75 aria-[current=page]:bg-white/10">Home</Link>}
               {drawerGroups.map((g) => (

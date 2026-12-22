@@ -672,6 +672,22 @@ function LibraryWorkspace() {
   // don't reopen the filter sheet after our own history.replaceState.
   const query = useSearchParams().toString();
   const mirrored = useRef<string | null>(null);
+  useEffect(() => {
+    const home = () => {
+      const defaults = decodeLibraryView('');
+      mirrored.current = '';
+      setBrowseMode('sections');
+      setFilters(defaults.filters);
+      setSortMode(defaults.sort);
+      setSearch('');
+      setShowFilters(false);
+      setSelectMode(false);
+      setToolsOpen(false);
+      setActiveSmartId(null);
+    };
+    window.addEventListener('library:home', home);
+    return () => window.removeEventListener('library:home', home);
+  }, []);
   const [urlReady, setUrlReady] = useState(false);
   useEffect(() => {
     if (mirrored.current === query) return;
@@ -1198,7 +1214,7 @@ function LibraryWorkspace() {
             toolbar sit underneath, outside the hero, so the hero only
             owns identity + primary intent. */}
         {/* ── Hero — Spotify-style: large cover + blurred backdrop ── */}
-        <div hidden={compactTools && !showHomeContent && !selectMode} className="relative mb-5 rounded-[28px] overflow-hidden border border-white/[0.06] transition-all duration-700" style={{ minHeight: 160 }}>
+        <div hidden={compactTools && !showHomeContent && !selectMode} className="relative mb-3 rounded-[20px] overflow-hidden border border-white/[0.06] transition-all duration-700">
           {/* Full-bleed blurred backdrop from cover art */}
           <div
             className="absolute inset-0 z-0 bg-cover bg-center scale-110 transition-all duration-700"
@@ -1213,14 +1229,14 @@ function LibraryWorkspace() {
           {/* Dark overlay so text stays readable */}
           <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(135deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.75) 60%, rgba(10,10,10,0.92) 100%)' }} />
 
-          <div className="relative z-10 flex items-center sm:items-end gap-3 sm:gap-5 md:gap-7 p-4 sm:p-7">
+          <div className="relative z-10 flex items-center gap-3 sm:gap-5 p-3 sm:p-4">
             {/* Square cover tile — like Spotify playlist header */}
             {/* `relative` is load-bearing: the cover is a next/image `fill`
                 (absolute, inset 0), which resolves against the nearest
                 positioned ancestor. Without it the cover escaped this tile,
                 ignored its overflow-hidden and blanketed the whole hero row,
                 title and buttons included. e2e/library-hero-cover.spec.ts. */}
-            <div data-testid="library-hero-cover" className={`relative w-[100px] h-[100px] sm:w-[156px] sm:h-[156px] shadow-[0_8px_32px_#0005] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
+            <div data-testid="library-hero-cover" className={`relative size-[72px] sm:size-[104px] shadow-[0_8px_32px_#0005] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
               {/* The hero is the largest cover on the page, so it was the most
                   visible thing still falling back to a generic disc while every
                   card below it showed generated artwork. */}
@@ -1241,10 +1257,10 @@ function LibraryWorkspace() {
               <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/50 mb-1.5">
                 {currentTrack ? 'Now playing' : 'Your workspace'}
               </p>
-              <h1 className="text-[24px] sm:text-[32px] md:text-[40px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
+              <h1 className="text-[20px] sm:text-[26px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
                 {currentTrack?.title ?? (showHomeContent ? 'Home' : 'Library')}
               </h1>
-              <p className="text-[11px] font-mono text-white/50 mb-1 sm:mb-4">
+              <p className="text-[11px] font-mono text-white/50 mb-1 sm:mb-2">
                 {currentTrack
                   ? [currentTrack.bpm && `${currentTrack.bpm} BPM`, currentTrack.key && `${currentTrack.key}${currentTrack.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ')
                   : `${tracks.length} track${tracks.length !== 1 ? 's' : ''}${totalDurationLabel ? ` · ${totalDurationLabel}` : ''}`}
@@ -1359,7 +1375,7 @@ function LibraryWorkspace() {
             <EmptyHome onUpload={() => uploadOpenRef.current?.()} />
           ) : null}
           {showShelves && shelves.length > 0 && (
-            <div className="space-y-6 py-2">{shelves.map(renderRow)}</div>
+            <div className="space-y-6 py-2">{shelves.slice().sort((a, b) => Number(b.cfg.source === 'projects') - Number(a.cfg.source === 'projects')).map(renderRow)}</div>
           )}
           <PickUpStrip
             items={stripItems}
