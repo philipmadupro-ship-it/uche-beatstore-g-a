@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { playbackAudioSrc } from '@/lib/audio/cdn';
 import { canCapture, classifySource, crossOriginFor } from './analysable';
 
 const PAGE = 'https://store.example';
@@ -25,5 +26,13 @@ describe('classifySource', () => {
       expect(canCapture(c)).toBe(false);
       expect(crossOriginFor(c)).toBeNull();
     }
+  });
+  it('a same-origin URL that redirects to storage is never captured (it would play silent)', () => {
+    const src = playbackAudioSrc('r2://private/tracks/a.wav');
+    const c = classifySource(src, PAGE, known);
+    expect(canCapture(c)).toBe(false);
+    expect(crossOriginFor(c)).toBeNull();
+    // The streaming proxy (no redirect) serves the bytes itself and stays capturable.
+    expect(canCapture(classifySource('/api/audio?src=x', PAGE, known))).toBe(true);
   });
 });
