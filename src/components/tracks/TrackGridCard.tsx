@@ -1,8 +1,10 @@
 'use client';
 
+import { StudioMark } from '@/components/ui/StudioMark';
+
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
-import { Music, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { usePlayer } from '@/hooks/usePlayer';
@@ -127,10 +129,10 @@ function TrackGridCardImpl({
           src={track.cover_url}
           seed={track.id}
           tags={artworkTags}
-          sizes="(max-width: 640px) 50vw, 220px"
+          sizes="(max-width: 640px) 50vw, 320px"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         >
-          <Music size={28} aria-hidden />
+          <StudioMark name="star" size={40} />
         </ArtworkFallback>
 
         {/* Playing equalizer overlay */}
@@ -258,7 +260,7 @@ function TrackGridCardImpl({
 
       {/* Meta below art */}
       <div className="px-0.5">
-        <h4 className={`text-[13px] font-semibold truncate leading-tight mb-1 transition-colors ${
+        <h4 title={track.title} className={`[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
           isCurrent ? 'text-white' : 'text-white group-hover:text-white'
         }`}>
           {track.title}
@@ -270,7 +272,7 @@ function TrackGridCardImpl({
           {/* Star rating inline */}
           <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
             {[1, 2, 3, 4, 5].map((star) => (
-              <button key={star} onClick={(e) => handleRating(e, star)} className="p-0.5">
+              <button key={star} onClick={(e) => handleRating(e, star)} aria-label={`Rate ${track.title} ${star} stars`} className="p-0.5">
                 <Star
                   size={9}
                   fill={track.rating && track.rating >= star ? '#FFFFFF' : 'none'}

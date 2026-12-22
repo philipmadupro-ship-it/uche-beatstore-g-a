@@ -5,6 +5,8 @@ import { createMeters } from './src/v8/meters.js';
 
 const stage = stageOf('nigredo');
 const canvas = new OffscreenCanvas(960, 440);
+const wave = new OffscreenCanvas(960, 310);
+const waveCtx = wave.getContext('2d');
 const ctx = canvas.getContext('2d');
 const cache = new Map();
 let audio;
@@ -12,8 +14,11 @@ let audio;
 function meters(index) {
   if (!cache.has(index)) {
     const { L, R, sr, beat } = audio;
-    const data = clipData({ L, R, sr, beat, target: null, bars: 4, inT: index * 16 * beat });
-    data.song = { startBar: index * 4 + 1, startTime: data.inT, duration: L.length / sr,
+    // Include one bar either side so the centred two-bar waveform never
+    // runs into an artificial gap when a cached block changes.
+    const startBar = Math.max(0, index * 4 - 1);
+    const data = clipData({ L, R, sr, beat, target: null, bars: index ? 6 : 5, inT: startBar * 4 * beat });
+    data.song = { startBar: startBar + 1, startTime: data.inT, duration: L.length / sr,
       bar1: 0, phrases: [], overview: audio.overview };
     cache.set(index, createMeters(createCore(data)));
     if (cache.size > 2) cache.delete(cache.keys().next().value);
@@ -35,12 +40,18 @@ self.onmessage = ({ data }) => {
   }
   const span = 16 * audio.beat;
   const index = Math.floor(data.time / span);
-  const local = data.time - index * span;
-  const draw = meters(index)[data.mode];
+  const offset = data.time - index * span;
+  const local = offset + (index ? 4 * audio.beat : 0);
+  const views = meters(index);
+  const draw = views[data.mode];
   ctx.save();
-  draw(ctx, stage, [12, 12, 936, 416], local, 1);
+  draw(ctx, stage, data.mode === 'imager' ? [145, 30, 670, 380] : [12, 12, 936, 416], local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
-  self.postMessage(bitmap, [bitmap]);
-  if (local > span - 1 && (index + 1) * span < audio.L.length / audio.sr) meters(index + 1);
+  waveCtx.save();
+  views.session(waveCtx, stage, [4, 0, 952, 306], local, 1);
+  waveCtx.restore();
+  const waveform = wave.transferToImageBitmap();
+  self.postMessage({ bitmap, waveform }, [bitmap, waveform]);
+  if (offset > span - 1 && (index + 1) * span < audio.L.length / audio.sr) meters(index + 1);
 };

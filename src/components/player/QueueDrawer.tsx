@@ -1,11 +1,12 @@
 'use client';
 
+import { StudioMark } from '@/components/ui/StudioMark';
+
 import { useState } from 'react';
 import { Track } from '@/lib/types';
-import { Play, Music, ListMusic, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from 'lucide-react';
+import { Play, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from 'lucide-react';
 import { usePlayer } from '@/hooks/usePlayer';
 import { Modal } from '@/components/ui/Modal';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 
 interface QueueDrawerProps {
@@ -41,17 +42,17 @@ export function QueueDrawer({ onClose }: QueueDrawerProps) {
       onClose={onClose}
       title="Playback Queue"
       description={`${queue.length} in queue · ${upNextCount} up next · ${history.length} played`}
-      icon={<ListMusic size={16} aria-hidden="true" />}
+      icon={<StudioMark name="cells" size={34} />}
       size="lg"
       placement="top"
-      className="bg-[#090907] shadow-[0_28px_90px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.04)]"
+      className="bg-[#101114]/90 backdrop-blur-2xl shadow-[0_28px_90px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.04)]"
       contentClassName="p-0 custom-scrollbar"
     >
       {queue.length > 0 && (
         <div className="flex justify-end border-b border-[#0D0D0A] px-5 py-3">
           <button
             onClick={clearQueue}
-            className="tap flex items-center gap-1 rounded border border-white/10 px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-white/60 hover:border-red-900/40 hover:text-red-400"
+            className="tap flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 font-mono text-[9px] uppercase tracking-wider text-white/60 hover:border-red-900/40 hover:text-red-400"
             title="Clear queue"
           >
             <Trash2 size={10} /> Clear
@@ -224,13 +225,11 @@ function Row({
   onPlay: () => void;
   onRemove: (() => void) | null;
 }) {
-  const reducedMotion = useReducedMotion();
   const durationSeconds = track.duration_seconds ?? 0;
 
   return (
     <div
-      onClick={onPlay}
-      className={`group flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-all ${
+      className={`group relative flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-all ${
         isCurrent
           ? 'bg-white/10 border-white/20 shadow-lg shadow-white/10'
           : muted
@@ -238,34 +237,32 @@ function Row({
             : 'bg-transparent border-transparent hover:bg-[#0D0D0A] hover:border-white/10'
       }`}
     >
+      <button type="button" onClick={onPlay} aria-label={`Play ${track.title}`}
+        className="absolute inset-0 z-10 rounded-lg focus-visible:ring-2 focus-visible:ring-white/60" />
       {dragHandle && (
         <GripVertical size={12} className="text-white/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing" />
       )}
-      <div className="w-9 h-9 bg-[#0D0D0A] rounded-lg overflow-hidden shrink-0 border border-white/10 relative">
+      <div className="w-12 h-12 bg-[#0D0D0A] rounded-xl overflow-hidden shrink-0 border border-white/10 relative">
         <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" className="w-full h-full object-cover">
           <Music size={14} aria-hidden />
         </ArtworkFallback>
         {isCurrent && isPlaying && (
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-            <div className="flex gap-0.5 items-end h-3">
-              <div className={`w-0.5 bg-white h-2 ${reducedMotion ? '' : 'animate-bounce'}`} style={{ animationDelay: '0ms' }} />
-              <div className={`w-0.5 bg-white h-3 ${reducedMotion ? '' : 'animate-bounce'}`} style={{ animationDelay: '150ms' }} />
-              <div className={`w-0.5 bg-white h-1.5 ${reducedMotion ? '' : 'animate-bounce'}`} style={{ animationDelay: '300ms' }} />
-            </div>
+            <StudioMark name="waves" size={30} />
           </div>
         )}
       </div>
 
       <div className="flex-1 min-w-0">
-        <h4 className={`text-[11px] font-medium truncate tracking-tight ${
+        <h4 className={`[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] ${
           isCurrent ? 'text-white' : muted ? 'text-white/80' : 'text-white'
         }`}>
           {track.title}
         </h4>
         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          <span className="text-[9px] text-white/40 uppercase font-mono tracking-widest">{track.type}</span>
+          <span className="text-[9px] text-white/60 uppercase font-mono tracking-widest">{track.type}</span>
           {track.bpm && (
-            <span className="text-[9px] font-mono text-white/30 tabular-nums">{track.bpm} bpm</span>
+            <span className="text-[9px] font-mono text-white/60 tabular-nums">{track.bpm} bpm</span>
           )}
           {track.key && (
             <span className={`text-[8px] font-mono font-bold px-1 py-px rounded uppercase leading-none ${
@@ -277,14 +274,14 @@ function Row({
             </span>
           )}
           {durationSeconds > 0 && (
-            <span className="text-[9px] font-mono text-white/30 tabular-nums ml-auto">
+            <span className="text-[9px] font-mono text-white/60 tabular-nums ml-auto">
               {Math.floor(durationSeconds / 60)}:{String(Math.floor(durationSeconds % 60)).padStart(2, '0')}
             </span>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
         {!isCurrent && (
           <span className="text-white/40 p-1">
             <Play size={11} fill="currentColor" />
@@ -293,7 +290,7 @@ function Row({
         {onRemove && (
           <button
             onClick={(e) => { e.stopPropagation(); onRemove(); }}
-            className="text-white/40 hover:text-red-400 p-1 rounded"
+            className="relative z-20 text-white/70 hover:text-red-400 p-2 rounded-full border border-white/15"
             title="Remove from queue"
           >
             <Minus size={12} />

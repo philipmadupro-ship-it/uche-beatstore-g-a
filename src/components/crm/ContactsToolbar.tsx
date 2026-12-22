@@ -53,7 +53,7 @@ function FilterButton({ label, badge, children, align = 'left' }: { label: strin
         <button
           ref={(el) => ref(el)}
           onClick={toggle}
-          className={`inline-flex shrink-0 items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium border transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${
             open || badge ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'
           }`}
         >
@@ -83,7 +83,7 @@ export function ContactsToolbar(p: Props) {
             onChange={(e) => p.setSearchQuery(e.target.value)}
             placeholder="Search contacts"
             aria-label="Search contacts by name, role, email or tag"
-            className="h-9 w-full rounded-lg border border-white/10 bg-[#0D0D0A] pl-8 pr-3 text-[11px] text-white/80 transition-colors placeholder:text-white/40 focus:border-white/30 focus:outline-none sm:h-8"
+            className="h-10 w-full rounded-full border border-white/15 bg-transparent pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white transition-colors placeholder:text-white/60 focus:border-white/50 focus:outline-none"
           />
         </div>
         <button
@@ -167,7 +167,7 @@ export function ContactsToolbar(p: Props) {
           open={segMenuOpen} onOpenChange={setSegMenuOpen}
           trigger={({ open, toggle, ref }) => (
             <button ref={(el) => ref(el)} onClick={toggle}
-              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium border transition-colors ${open || p.activeSegmentId ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'}`}>
+              className={`inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border transition-colors ${open || p.activeSegmentId ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'}`}>
               <Bookmark size={12} /> Segments <ChevronDown size={11} className={open ? 'rotate-180' : ''} />
             </button>
           )}
@@ -216,7 +216,7 @@ export function ContactsToolbar(p: Props) {
           >{p.sortDir === 'asc' ? '↑' : '↓'}</button>
         </div>
         <button onClick={p.onExport} title="Export filtered to CSV"
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[11px] font-medium border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
+          className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full [font-family:system-ui,sans-serif] text-xs font-medium border border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)] transition-colors">
           <Download size={12} /> Export
         </button>
         <button onClick={p.onRefresh} title="Refresh" disabled={p.refreshing}

@@ -86,7 +86,7 @@ export function MediaCard({
     <div
       data-testid="media-card-cover"
       className={cn(
-        'relative mb-2.5 aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
+        'relative mb-3 shadow-[0_8px_24px_#0004] aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
         selected ? 'border-white/40' : 'border-white/10 group-hover:border-white/20',
       )}
     >
@@ -163,9 +163,9 @@ export function MediaCard({
           inputClassName="text-[13px] sm:text-[14px] font-bold"
         />
       ) : (
-      <h3
+      <h3 title={title}
         className={cn(
-          'truncate text-[13px] font-bold leading-tight transition-colors sm:text-[14px]',
+          '[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
           selected ? 'text-white' : 'text-white group-hover:text-white',
         )}
       >
@@ -173,7 +173,7 @@ export function MediaCard({
       </h3>
       )}
       {meta && (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-white/40">
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-white/65">
           {meta}
         </div>
       )}

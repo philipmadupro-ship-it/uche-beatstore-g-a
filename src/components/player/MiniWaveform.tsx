@@ -136,7 +136,7 @@ export function MiniWaveform({
       onKeyDown={handleKeyDown}
       tabIndex={isActive ? 0 : undefined}
       style={{ height }}
-      className={`relative w-full overflow-hidden rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${isActive ? 'cursor-col-resize' : onPlay ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`relative w-full overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_#ffffff18] hover:bg-white/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${isActive ? 'cursor-col-resize' : onPlay ? 'cursor-pointer' : 'cursor-default'}`}
       role={isActive ? 'slider' : undefined}
       aria-label={isActive ? `Seek ${label ?? currentTrack?.title ?? 'current track'}` : undefined}
       aria-valuenow={isActive ? Math.round(progress * 100) : undefined}

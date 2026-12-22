@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { LicenseSelector } from '@/components/store/LicenseSelector';
 import { SignalView } from '@/components/player/SignalView';
-import { BandScrubber } from '@/components/visuals/BandScrubber';
 import { AsciiCoverArt } from '@/components/player/AsciiCoverArt';
 import { useAudioReactivity } from '@/hooks/useAudioReactivity';
 import { bandsUrlFromPeaksUrl } from '@/lib/audio/sidecar-url';
@@ -218,21 +217,10 @@ export function BeatPreviewDrawer({
               sit before committing to a licence. Interaction is unchanged —
               seeking on the current track, starting playback on any other. */}
           <div className="px-5 pt-4 pb-3 border-b border-white/[0.05]">
-            <SignalView src={publicAnalysisUrl} bpm={track.bpm} time={isCurrent ? progress * dur : 0} height={152} />
-            <BandScrubber
-              className="mt-2"
-              height={96}
-              trackId={track.id}
-              audioUrl={track.audio_url}
-              publicAnalysisUrl={publicAnalysisUrl}
-              peaksUrl={track.peaks_url}
-              progress={isCurrent ? progress : 0}
-              isPlaying={isCurrent && isPlaying}
-              canSeek={dur > 0}
-              onSeek={(f) => { if (isCurrent) seekTo(f); else onPlay(); }}
-              label={track.title}
-              durationSeconds={dur}
-            />
+            <SignalView src={publicAnalysisUrl} bpm={track.bpm} time={isCurrent ? progress * dur : 0} height={152}
+                scrubber={{ trackId: track.id, audioUrl: track.audio_url, peaksUrl: track.peaks_url, publicAnalysisUrl,
+                progress: isCurrent ? progress : 0, isPlaying: isCurrent && isPlaying, canSeek: dur > 0,
+                onSeek: f => { if (isCurrent) seekTo(f); else onPlay(); }, label: track.title, durationSeconds: dur }} />
             {/* No time row here — BandScrubber renders its own
                 elapsed/remaining pair. Keeping this one produced two stacked
                 rows showing the same elapsed value with different right-hand

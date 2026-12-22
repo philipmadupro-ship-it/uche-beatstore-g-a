@@ -1,5 +1,7 @@
 'use client';
 
+import { StudioMark } from '@/components/ui/StudioMark';
+
 /**
  * /library = VAULT
  * Flat list of every track the user owns. The source of truth.
@@ -1192,7 +1194,7 @@ export default function LibraryPage() {
                 positioned ancestor. Without it the cover escaped this tile,
                 ignored its overflow-hidden and blanketed the whole hero row,
                 title and buttons included. e2e/library-hero-cover.spec.ts. */}
-            <div data-testid="library-hero-cover" className={`relative w-[100px] h-[100px] sm:w-[132px] sm:h-[132px] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
+            <div data-testid="library-hero-cover" className={`relative w-[100px] h-[100px] sm:w-[156px] sm:h-[156px] shadow-[0_8px_32px_#0005] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
               {/* The hero is the largest cover on the page, so it was the most
                   visible thing still falling back to a generic disc while every
                   card below it showed generated artwork. */}
@@ -1202,10 +1204,10 @@ export default function LibraryPage() {
                 tags={heroArtworkTags}
                 kind="track"
                 className="object-cover"
-                sizes="(min-width: 640px) 132px, 100px"
+                sizes="(min-width: 640px) 156px, 100px"
                 priority
               >
-                <Disc3 size={36} className={isPlaying ? 'animate-[spin_6s_linear_infinite]' : ''} strokeWidth={0.75} />
+                <StudioMark name="orbit" size={64} />
               </ArtworkFallback>
             </div>
 
@@ -1213,7 +1215,7 @@ export default function LibraryPage() {
               <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/50 mb-1.5">
                 {currentTrack ? 'Now playing' : 'Your workspace'}
               </p>
-              <h1 className="text-[24px] sm:text-[36px] md:text-[48px] font-bold tracking-tight text-white leading-none font-heading mb-2">
+              <h1 className="text-[24px] sm:text-[32px] md:text-[40px] font-semibold tracking-tight text-white leading-tight [font-family:system-ui,sans-serif] [overflow-wrap:anywhere] line-clamp-2 mb-2">
                 {currentTrack?.title ?? 'Home'}
               </h1>
               <p className="text-[11px] font-mono text-white/50 mb-4">
@@ -2056,7 +2058,7 @@ function MiniProjectCard({ project }: { project: HomeProject }) {
           </div>
         </div>
       </div>
-      <p className="text-[11px] font-medium truncate text-white">{project.name}</p>
+      <p title={project.name} className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white">{project.name}</p>
       <p className="text-[9px] font-mono text-white/50 mt-0.5 capitalize">{project.status?.replace('_', ' ') ?? 'project'} · {project.track_count ?? 0} tracks</p>
     </Link>
   );

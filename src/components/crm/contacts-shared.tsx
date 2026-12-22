@@ -153,8 +153,8 @@ export function nameToAvatar(name: string) {
 export function ContactAvatar({ name }: { name: string }) {
   const av = nameToAvatar(name);
   return (
-    <div className={`w-8 h-8 rounded-full ${av.bg} border ${av.border} flex items-center justify-center text-[11px] font-bold ${av.text} shrink-0`}>
-      {name[0]?.toUpperCase()}
+    <div className={`w-10 h-10 rounded-2xl shadow-[inset_0_1px_1px_#ffffff22] [font-family:system-ui,sans-serif] ${av.bg} border ${av.border} flex items-center justify-center text-[11px] font-bold ${av.text} shrink-0`}>
+      {name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}
     </div>
   );
 }

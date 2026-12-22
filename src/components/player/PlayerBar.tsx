@@ -12,9 +12,10 @@ import { AsciiCoverArt } from './AsciiCoverArt';
 import { PlayGlyph, PauseGlyph, PrevGlyph, NextGlyph } from './TransportIcons';
 import { MarqueeText } from './MarqueeText';
 import { SimpleAudioEngine } from './SimpleAudioEngine';
+import { StudioMark } from '@/components/ui/StudioMark';
+import { LiquidVolume } from './LiquidVolume';
 import { SignalView } from '@/components/player/SignalView';
 import { MiniWaveform } from './MiniWaveform';
-import { BandScrubber } from '@/components/visuals/BandScrubber';
 import { PlayerPill } from './PlayerPill';
 import { QueueDrawer } from './QueueDrawer';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
@@ -118,13 +119,13 @@ export function PlayerBar({
   // (header, title, chips, scrubber, transport, volume) is fixed chrome; when the
   // viewport cannot hold both ideals the stage gives way first (floor 110), then the
   // cover (floor 160) — never the scrubber.
-  const idealCover = Math.min(viewportH * 0.28, 240);
-  const idealStage = Math.min(viewportH * 0.22, 200);
+  const idealCover = Math.min(viewportH * 0.36, 308);
+  const idealStage = Math.min(viewportH * 0.155, 150);
   const budget = viewportH - NOW_PLAYING_CHROME_PX;
   let coverSize = idealCover;
   let stageHeight = idealStage;
   if (coverSize + stageHeight > budget) {
-    stageHeight = Math.max(110, budget - coverSize);
+    stageHeight = Math.max(96, budget - coverSize);
     if (coverSize + stageHeight > budget) coverSize = Math.max(160, budget - stageHeight);
   }
   coverSize = Math.round(coverSize);
@@ -341,18 +342,8 @@ export function PlayerBar({
               >
                 {muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
               </button>
-              <div className="w-0 group-hover:w-20 overflow-hidden transition-[width] duration-200 flex items-center">
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  value={sliderValue}
-                  onChange={(e) => setVolume(parseFloat(e.target.value))}
-                  className="w-full h-1 cursor-pointer accent-white rounded-full"
-                  aria-label="Volume"
-                  aria-valuetext={mutedFlag ? 'Muted' : `${Math.round(volume * 100)} percent`}
-                />
+              <div className="w-0 group-hover:w-24 group-focus-within:w-24 overflow-hidden transition-[width] duration-200 flex items-center">
+                <LiquidVolume value={sliderValue} muted={mutedFlag} change={setVolume} />
               </div>
             </div>
           </div>
@@ -410,7 +401,7 @@ export function PlayerBar({
                 <ChevronDown size={18} />
               </button>
               <div className="text-center">
-                <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/60">Now Playing</p>
+                <p className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/80"><StudioMark name="orbit" size={20} /> Now Playing</p>
               </div>
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
@@ -421,20 +412,20 @@ export function PlayerBar({
               </button>
             </div>
 
-            <div className="lg:grid lg:grid-cols-[40%_1fr] lg:items-center lg:gap-8 lg:py-5">
+            <div className="lg:grid lg:grid-cols-[42%_1fr] lg:items-center lg:gap-8 lg:py-5">
             <div>
             {/* Cover — a centred square, the one big image. */}
             <div className="flex justify-center pt-1">
               <div
-                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[320px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
-                style={{ width: coverSize, height: coverSize }}
+                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[348px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
+                style={{ width: coverSize, maxWidth: '100%', aspectRatio: '1' }}
               >
                 {currentTrack.cover_url ? (
                   <>
                     <CoverImage
                       src={currentTrack.cover_url}
                       alt=""
-                      sizes="240px"
+                      sizes="350px"
                       className="h-full w-full object-cover"
                     />
                     {/* Same audio-reactive ASCII treatment as the store preview,
@@ -444,7 +435,7 @@ export function PlayerBar({
                       level={nowPlayingLevel}
                       bass={nowPlayingBass}
                       playing={isPlaying}
-                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-80"
+                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-25"
                     />
                   </>
                 ) : (
@@ -455,7 +446,7 @@ export function PlayerBar({
                     kind="track"
                     className="h-full w-full object-cover"
                   >
-                    <Music size={44} aria-hidden />
+                    <StudioMark name="shine" size={78} />
                   </ArtworkFallback>
                 )}
               </div>
@@ -463,7 +454,7 @@ export function PlayerBar({
 
             {/* Title + meta, centred under the cover. */}
             <div className="mt-1.5 text-center">
-              <h2 className="font-heading text-lg font-black text-white uppercase tracking-tighter leading-tight truncate px-2">
+              <h2 className="[font-family:system-ui,sans-serif] text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
                 {currentTrack.title || 'Untitled'}
               </h2>
               <div className="flex items-center justify-center gap-2 flex-wrap mt-1">
@@ -495,22 +486,10 @@ export function PlayerBar({
             </div>
             <div className="min-w-0">
               <SignalView src={publicAnalysisUrl ?? currentTrack.audio_url} bpm={currentTrack.bpm}
-                time={currentSeconds} height={stageHeight} />
-              <div className="mt-2">
-                <BandScrubber
-                  height={96}
-                  trackId={currentTrack.id}
-                  audioUrl={currentTrack.audio_url}
-                  peaksUrl={currentTrack.peaks_url}
-                  publicAnalysisUrl={publicAnalysisUrl}
-                  progress={progress}
-                  isPlaying={isPlaying}
-                  canSeek={streamStatus.canSeek && totalSeconds > 0}
-                  onSeek={(fraction) => seekTo(fraction)}
-                  label={currentTrack.title || 'current track'}
-                  durationSeconds={totalSeconds}
-                />
-              </div>
+                time={currentSeconds} height={stageHeight}
+                scrubber={{ trackId: currentTrack.id, audioUrl: currentTrack.audio_url, peaksUrl: currentTrack.peaks_url,
+                  publicAnalysisUrl, progress, isPlaying, canSeek: streamStatus.canSeek && totalSeconds > 0,
+                  onSeek: seekTo, label: currentTrack.title || 'current track', durationSeconds: totalSeconds }} />
 
               </div>
             </div>
@@ -535,7 +514,7 @@ export function PlayerBar({
                 </button>
                 <button
                   onClick={prev}
-                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/90 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
                   aria-label="Previous track"
                 >
                   <PrevGlyph size={19} />
@@ -544,7 +523,7 @@ export function PlayerBar({
                   onClick={handlePrimaryPlay}
                   disabled={!streamStatus.canAttemptPlayback}
                   className={cn(
-                    'bg-white text-black shadow-[0_0_28px_#ffffff40] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
+                    'bg-transparent border border-white/40 text-white shadow-[inset_0_1px_4px_#ffffff38,0_0_24px_#ffffff1f] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
                     streamStatus.canAttemptPlayback ? 'hover:scale-[1.04]' : 'cursor-not-allowed opacity-55',
                   )}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -555,7 +534,7 @@ export function PlayerBar({
                 </button>
                 <button
                   onClick={next}
-                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/90 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-90"
                   aria-label="Next track"
                 >
                   <NextGlyph size={19} />
@@ -584,13 +563,7 @@ export function PlayerBar({
                 <button onClick={toggleMute} className="text-white/60 hover:text-white transition-colors" aria-label={muted ? 'Unmute' : 'Mute'}>
                   {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
                 </button>
-                <input
-                  type="range" min="0" max="1" step="0.01" value={sliderValue}
-                  onChange={(e) => setVolume(parseFloat(e.target.value))}
-                  className="flex-1 h-1 cursor-pointer accent-white rounded-full"
-                  aria-label="Volume"
-                  aria-valuetext={mutedFlag ? 'Muted' : `${Math.round(volume * 100)} percent`}
-                />
+                <LiquidVolume value={sliderValue} muted={mutedFlag} change={setVolume} />
                 <Volume2 size={15} className="text-white/60 opacity-80" />
               </div>
             </div>

@@ -94,9 +94,10 @@ test('signal views keep the same playing audio and support keyboard seeking', as
   const audio = await page.locator('audio').elementHandle();
   if (!audio) throw new Error('Missing audio element');
   const before = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
-  for (const name of ['Levels', 'Spectrum', 'Waveform', 'Imager', 'Equalizer']) {
+  for (const name of ['Spectrum', 'Imager']) {
     const button = dialog.getByRole('button', { name, exact: true });
     await button.click();
+    await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog.getByTestId('audio-visual-canvas')).toHaveAttribute('data-rendered', name);
   }
@@ -104,10 +105,10 @@ test('signal views keep the same playing audio and support keyboard seeking', as
     const player = el as HTMLAudioElement;
     return player.isConnected && !player.paused ? player.currentTime : -1;
   })).toBeGreaterThan(before);
-  await dialog.getByRole('button', { name: 'Levels' }).click();
+  await dialog.getByRole('button', { name: 'Spectrum' }).click();
   await dialog.getByRole('slider', { name: /Seek/ }).press('Home');
   await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeLessThan(0.5);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
-  await expect(dialog.getByRole('button', { name: 'Levels' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: 'Spectrum' })).toHaveAttribute('aria-pressed', 'true');
 });

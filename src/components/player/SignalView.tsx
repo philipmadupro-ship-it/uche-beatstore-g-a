@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { StudioMark } from '@/components/ui/StudioMark';
+import { BandScrubber } from '@/components/visuals/BandScrubber';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 
-const modes = ['Spectrum', 'Equalizer', 'Levels', 'Imager', 'Waveform'] as const;
+const modes = ['Spectrum', 'Imager'] as const;
 type Mode = typeof modes[number];
 const key = 'u2c-player-module';
 
-export function SignalView({ src, bpm, time, height }: {
+export function SignalView({ src, bpm, time, height, scrubber }: {
+  scrubber: React.ComponentProps<typeof BandScrubber>;
   src?: string | null;
   bpm?: number | null;
   time: number;
@@ -21,6 +24,7 @@ export function SignalView({ src, bpm, time, height }: {
     } catch { return 'Spectrum'; }
   });
   const canvas = useRef<HTMLCanvasElement>(null);
+  const wave = useRef<HTMLCanvasElement>(null);
   const worker = useRef<Worker | null>(null);
   const reduced = useReducedMotion();
   const position = useRef({ mode, time, reduced });
@@ -28,12 +32,15 @@ export function SignalView({ src, bpm, time, height }: {
 
   useEffect(() => {
     const el = canvas.current;
+    const lower = wave.current;
+    const waveCtx = lower?.getContext('2d');
     const ctx = el?.getContext('2d');
     if (!el || !ctx) return;
     const controller = new AbortController();
     const { signal } = controller;
     function message(text: string) {
       if (!ctx || signal.aborted) return;
+      if (lower) lower.hidden = true;
       ctx.clearRect(0, 0, 960, 440);
       ctx.fillStyle = '#aaa';
       ctx.font = '32px system-ui';
@@ -65,13 +72,19 @@ export function SignalView({ src, bpm, time, height }: {
       worker.current = engine;
       engine.postMessage({ L, R, sr: audio.sampleRate, beat: 60 / Math.max(50, bpm || 120) },
         L === R ? [L.buffer] : [L.buffer, R.buffer]);
-      engine.onmessage = ({ data }: MessageEvent<ImageBitmap>) => {
+      engine.onmessage = ({ data }: MessageEvent<{ bitmap: ImageBitmap; waveform: ImageBitmap }>) => {
         if (!signal.aborted && busy === position.current.mode) {
           ctx.clearRect(0, 0, 960, 440);
-          ctx.drawImage(data, 0, 0);
+          ctx.drawImage(data.bitmap, 0, 0);
+          if (lower && waveCtx) {
+            waveCtx.clearRect(0, 0, 960, 310);
+            waveCtx.drawImage(data.waveform, 0, 0);
+            lower.hidden = false;
+          }
           el?.setAttribute('data-rendered', busy);
         }
-        data.close();
+        data.bitmap.close();
+        data.waveform.close();
         busy = null;
       };
       let last = '';
@@ -81,7 +94,7 @@ export function SignalView({ src, bpm, time, height }: {
         if (busy || document.hidden || frame === last) return;
         busy = mode;
         last = frame;
-        engine.postMessage({ time, mode: mode === 'Equalizer' ? 'eq' : mode === 'Waveform' ? 'session' : mode.toLowerCase() });
+        engine.postMessage({ time, mode: mode.toLowerCase() });
       }, 33);
       signal.addEventListener('abort', () => clearInterval(interval));
     }
@@ -100,6 +113,10 @@ export function SignalView({ src, bpm, time, height }: {
       onChange={next => {
         setMode(next);
         try { localStorage.setItem(key, next); } catch { /* Session only. */ }
-      }} render={name => <span className="text-[10px] sm:text-xs">{name === 'Equalizer' ? <><span aria-hidden>EQ</span><span className="sr-only">Equalizer</span></> : name}</span>} />
+      }} render={name => <><StudioMark name={name === 'Spectrum' ? 'waves' : 'orb'} size={24} />{name}</>} />
+    <BandScrubber {...scrubber} className="mt-2" height={94}
+      visibleSeconds={8 * 60 / Math.max(50, bpm || 120)}
+      overlay={<canvas hidden ref={wave} width={960} height={310} aria-hidden
+        data-testid="studio-waveform" className="pointer-events-none absolute inset-0 h-full w-full bg-[#0b0b0d]" />} />
   </div>;
 }

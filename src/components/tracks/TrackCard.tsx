@@ -511,7 +511,7 @@ function TrackCardImpl({
           <button
             type="button"
             onClick={handlePlay}
-            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#090907] text-white ring-1 ring-inset ring-white/[0.06]"
+            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl shadow-lg bg-[#090907] text-white ring-1 ring-inset ring-white/[0.06]"
             aria-label={isActive ? 'Pause track' : 'Play track'}
           >
             {/* Same resolution as the grid: own cover, then the producer's
@@ -544,7 +544,7 @@ function TrackCardImpl({
             inputClassName="text-[14px] font-semibold"
           />
         ) : (
-          <h4 className={`truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
+          <h4 title={displayTitle} className={`[font-family:system-ui,sans-serif] truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
             isCurrent ? 'text-white' : 'text-white/95 group-hover:text-white'
           }`}>
             {displayTitle}

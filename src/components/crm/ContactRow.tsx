@@ -136,7 +136,7 @@ export function ContactRow(p: ContactRowProps) {
             onSave={(next) => p.onPatch(c, { name: next }, 'Renamed')}
           />
         ) : (
-          <span className="text-[13px] font-semibold text-white/90">{c.name}</span>
+          <span className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>
         )}
         meta={(
           <span className="text-[11px] text-white/60">
