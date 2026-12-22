@@ -544,7 +544,7 @@ function TrackCardImpl({
             inputClassName="text-[14px] font-semibold"
           />
         ) : (
-          <h4 title={displayTitle} className={`[font-family:system-ui,sans-serif] truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
+          <h4 title={displayTitle} className={`font-heading truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
             isCurrent ? 'text-white' : 'text-white/95 group-hover:text-white'
           }`}>
             {displayTitle}

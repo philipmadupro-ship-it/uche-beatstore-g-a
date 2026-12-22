@@ -47,7 +47,7 @@ export function MiniTrackCard({
   }, [track]);
   return (
     <div
-      className="group relative shrink-0 w-[112px] sm:w-[132px] cursor-pointer"
+      className="group relative shrink-0 w-[136px] sm:w-[166px] cursor-pointer"
       onClick={onOpen}
     >
       {/* Cover art + overlays */}
@@ -68,10 +68,10 @@ export function MiniTrackCard({
         {/* Play overlay */}
         <button
           onClick={(e) => { e.stopPropagation(); onPlay(); }}
-          className={`absolute inset-0 flex items-center justify-center transition-all ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-          aria-label="Play"
+          className={`absolute inset-0 flex items-center justify-center transition-all ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
         >
-          <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-black/20 border border-white/30 backdrop-blur-md flex items-center justify-center">
             {isPlaying
               ? <div className="flex items-end gap-[2px] h-4">{[3,5,7,5,3].map((h,i)=><span key={i} className={`w-[3px] rounded-sm bg-white ${reducedMotion ? '' : 'animate-bounce'}`} style={{height:h,animationDelay:`${i*80}ms`}}/>)}</div>
               : <PlayGlyph size={15} className="text-white ml-0.5" />}
@@ -108,7 +108,7 @@ export function MiniTrackCard({
         </div>
       </div>
       {/* Meta */}
-      <p className={`text-[11px] font-medium truncate leading-tight ${isCurrent ? 'text-white' : 'text-white'}`}>{track.title}</p>
+      <p className={`font-heading text-sm font-medium line-clamp-2 break-words leading-snug ${isCurrent ? 'text-white' : 'text-white'}`}>{track.title}</p>
       <p className="text-[9px] font-mono text-white/50 mt-0.5 truncate">
         {[track.bpm && `${track.bpm}`, track.key && `${track.key}${track.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ') || track.type || '—'}
       </p>

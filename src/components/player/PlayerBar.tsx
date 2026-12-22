@@ -395,7 +395,7 @@ export function PlayerBar({
             <div className="flex items-center justify-between">
               <button
                 onClick={() => setNowPlayingOpen(false)}
-                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
                 aria-label="Close"
               >
                 <ChevronDown size={18} />
@@ -405,7 +405,7 @@ export function PlayerBar({
               </div>
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
-                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
                 aria-label="Queue"
               >
                 <ListMusic size={15} />
@@ -417,7 +417,7 @@ export function PlayerBar({
             {/* Cover — a centred square, the one big image. */}
             <div className="flex justify-center pt-1">
               <div
-                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[348px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
+                className="relative shrink-0 overflow-hidden rounded-[12px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
                 style={{ width: coverSize, maxWidth: '100%', aspectRatio: '1' }}
               >
                 {currentTrack.cover_url ? (
@@ -435,7 +435,7 @@ export function PlayerBar({
                       level={nowPlayingLevel}
                       bass={nowPlayingBass}
                       playing={isPlaying}
-                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-25"
+                      className="absolute inset-0 h-full w-full mix-blend-screen opacity-10"
                     />
                   </>
                 ) : (
@@ -454,7 +454,7 @@ export function PlayerBar({
 
             {/* Title + meta, centred under the cover. */}
             <div className="mt-1.5 text-center">
-              <h2 className="[font-family:system-ui,sans-serif] text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
+              <h2 className="font-heading text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
                 {currentTrack.title || 'Untitled'}
               </h2>
               <div className="flex items-center justify-center gap-2 flex-wrap mt-1">
@@ -523,7 +523,7 @@ export function PlayerBar({
                   onClick={handlePrimaryPlay}
                   disabled={!streamStatus.canAttemptPlayback}
                   className={cn(
-                    'bg-transparent border border-white/40 text-white shadow-[inset_0_1px_4px_#ffffff38,0_0_24px_#ffffff1f] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
+                    'bg-transparent border border-white/25 text-white shadow-[inset_0_1px_2px_#ffffff22,0_0_18px_#ffffff12] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
                     streamStatus.canAttemptPlayback ? 'hover:scale-[1.04]' : 'cursor-not-allowed opacity-55',
                   )}
                   aria-label={isPlaying ? 'Pause' : 'Play'}

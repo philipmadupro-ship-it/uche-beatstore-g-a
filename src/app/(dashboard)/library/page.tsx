@@ -1,5 +1,6 @@
 'use client';
 
+import { GlassTabs } from '@/components/ui/GlassTabs';
 import { StudioMark } from '@/components/ui/StudioMark';
 
 /**
@@ -289,7 +290,6 @@ export default function LibraryPage() {
       const mobile = media.matches;
       setIsMobileViewport(mobile);
       if (mobile) {
-        setViewMode('list');
         setBrowseMode('all');
       }
     };
@@ -297,9 +297,10 @@ export default function LibraryPage() {
     media.addEventListener('change', sync);
     return () => media.removeEventListener('change', sync);
   }, []);
-  useEffect(() => {
-    if (!isMobileViewport) localStorage.setItem('library-view', viewMode);
-  }, [isMobileViewport, viewMode]);
+  const chooseLayout = (mode: typeof viewMode) => {
+    setViewMode(mode);
+    localStorage.setItem('library-view', mode);
+  };
   const { setTrack, setQueue, currentTrack, isPlaying, history } = usePlayer();
   const router = useRouter();
 
@@ -874,12 +875,19 @@ export default function LibraryPage() {
     });
   };
 
-  const playTrack = (track: Track) => {
+  const playTrack = (track: Track, rowQueue?: Track[]) => {
+    // Browse and Portfolio call this directly, bypassing the list/grid
+    // controls. Re-selecting a track must preserve its playhead and queue.
+    const player = usePlayer.getState();
+    if (player.currentTrack?.id === track.id) {
+      player.togglePlay();
+      return;
+    }
     // Queue rule: the filtered view if it's the user's current context
     // (multiple visible tracks → they're browsing a subset), otherwise
     // the full library. A filter-of-one would otherwise leave "next"
     // dead, which surprises users who expect Library = album-like queue.
-    setQueue(filtered.length > 1 ? filtered : tracks);
+    setQueue(rowQueue ?? (filtered.length > 1 ? filtered : tracks));
     setTrack(track);
   };
 
@@ -1107,7 +1115,7 @@ export default function LibraryPage() {
 
   const handlePortfolioPlay = useCallback((trackId: string) => {
     const track = filtered.find((t) => t.id === trackId);
-    if (track) playTrack(track);
+    if (track) playTrackRef.current(track);
   }, [filtered]);
 
   // Portfolio's ⋯ menu. The details drawer is not mounted in this immersive
@@ -1129,7 +1137,7 @@ export default function LibraryPage() {
   // Portfolio is an immersive full-bleed mode — early-return replaces
   // the entire library page chrome with just MusicPortfolio (which
   // exposes its own onExit chip to come back to list view).
-  const effectiveViewMode = isMobileViewport ? 'list' : viewMode;
+  const effectiveViewMode = isMobileViewport && viewMode === 'portfolio' ? 'list' : viewMode;
   const effectiveBrowseMode = isMobileViewport ? 'all' : browseMode;
   // Home content — the four hub tiles, the cross-surface digest and the sell
   // readiness panel — belongs to Browse, not to the catalogue list. Mobile has
@@ -1146,7 +1154,7 @@ export default function LibraryPage() {
           onTrackPlay={handlePortfolioPlay}
           currentTrackId={currentTrack?.id ?? null}
           isPlaying={isPlaying}
-          onExit={() => setViewMode('list')}
+          onExit={() => chooseLayout('list')}
           trackMenuSections={portfolioMenuSections}
         />
         {shareTarget && (
@@ -1215,7 +1223,7 @@ export default function LibraryPage() {
               <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/50 mb-1.5">
                 {currentTrack ? 'Now playing' : 'Your workspace'}
               </p>
-              <h1 className="text-[24px] sm:text-[32px] md:text-[40px] font-semibold tracking-tight text-white leading-tight [font-family:system-ui,sans-serif] [overflow-wrap:anywhere] line-clamp-2 mb-2">
+              <h1 className="text-[24px] sm:text-[32px] md:text-[40px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
                 {currentTrack?.title ?? 'Home'}
               </h1>
               <p className="text-[11px] font-mono text-white/50 mb-4">
@@ -1335,7 +1343,7 @@ export default function LibraryPage() {
           </HomeNeedsYou>
           <PickUpStrip
             items={stripItems}
-            onPlayTrack={(t) => { setTrack(t); setQueue(history as Track[]); }}
+            onPlayTrack={(t) => playTrack(t, history)}
             moreProjects={projects.length > stripProjectCount}
             morePlaylists={playlists.length > stripPlaylistCount}
           />
@@ -1406,12 +1414,13 @@ export default function LibraryPage() {
         )}
 
         {/* ── Library section header + browse toggle ─────────────── */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Music size={13} className="text-white/60" />
             <h2 className="text-[16px] font-bold text-white">Library</h2>
             <span className="text-[9px] font-mono text-white/40 tabular-nums">· {tracks.length}</span>
           </div>
+          <div className="flex items-center gap-3">
           {/* Browse mode toggle */}
           <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/[0.06] rounded-full p-0.5">
             <button
@@ -1425,6 +1434,13 @@ export default function LibraryPage() {
               aria-pressed={effectiveBrowseMode === 'all'}
               className={`px-3 py-1 rounded-full text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'all' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
             >All tracks</button>
+          </div>
+          <GlassTabs label="Library layout" className="flex w-[146px] sm:w-[300px]"
+            options={isMobileViewport ? ['list', 'grid'] as const : ['list', 'grid', 'portfolio'] as const}
+            value={effectiveBrowseMode === 'sections' ? null : effectiveViewMode}
+            onChange={mode => { setBrowseMode('all'); chooseLayout(mode); }}
+            title={mode => mode[0].toUpperCase() + mode.slice(1) + ' view'}
+            render={mode => <>{mode === 'list' ? <LayoutList size={16} /> : mode === 'grid' ? <LayoutGrid size={16} /> : <Disc3 size={17} />}{mode}</>} />
           </div>
         </div>
 
@@ -1443,7 +1459,7 @@ export default function LibraryPage() {
                   recentHistory={row.isRecent ? history : undefined}
                   currentTrackId={currentTrack?.id ?? null}
                   isPlaying={isPlaying}
-                  onPlayTrack={(t) => { setTrack(t); setQueue(row.tracks); }}
+                  onPlayTrack={(t) => playTrack(t, row.tracks)}
                   onOpenTrack={(t) => setSelectedTrack(t)}
                   onOpenLyrics={handleOpenLyrics}
                   onOpenStudio={handleOpenStudio}
@@ -1496,33 +1512,6 @@ export default function LibraryPage() {
               label="Sort"
               aria-label="Sort tracks"
             />
-            <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/[0.06] rounded-full p-0.5">
-              <button
-                onClick={() => setViewMode('list')}
-                className={`p-1.5 rounded-full transition-colors ${
-                  effectiveViewMode === 'list' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white/80'
-                }`}
-                title="List view"
-              >
-                <LayoutList size={13} />
-              </button>
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-1.5 rounded-full transition-colors ${
-                  effectiveViewMode === 'grid' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white/80'
-                }`}
-                title="Grid view"
-              >
-                <LayoutGrid size={13} />
-              </button>
-              <button
-                onClick={() => setViewMode('portfolio')}
-                className="p-1.5 rounded-full transition-colors text-white/60 hover:text-white/80"
-                title="Portfolio view"
-              >
-                <Disc3 size={13} />
-              </button>
-            </div>
         </LibraryToolbar>
 
         {showFilters && !isMobileViewport && (
@@ -2058,7 +2047,7 @@ function MiniProjectCard({ project }: { project: HomeProject }) {
           </div>
         </div>
       </div>
-      <p title={project.name} className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white">{project.name}</p>
+      <p title={project.name} className="font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white">{project.name}</p>
       <p className="text-[9px] font-mono text-white/50 mt-0.5 capitalize">{project.status?.replace('_', ' ') ?? 'project'} · {project.track_count ?? 0} tracks</p>
     </Link>
   );

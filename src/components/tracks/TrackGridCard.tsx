@@ -1,6 +1,6 @@
 'use client';
 
-import { StudioMark } from '@/components/ui/StudioMark';
+import { StudioMark, CoverMark } from '@/components/ui/StudioMark';
 
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
@@ -9,7 +9,6 @@ import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useRating } from '@/hooks/useRating';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { isInteractiveDragStartTarget, setTrackDragData } from '@/lib/dnd';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { SessionFitMarkers } from './SessionFitMarkers';
@@ -66,7 +65,6 @@ function TrackGridCardImpl({
 
   const { currentTrack, isPlaying, setTrack, togglePlay } = usePlayer();
   const { rate: rateTrack } = useRating(track.id, track.rating || 0);
-  const reducedMotion = useReducedMotion();
 
   const isCurrent = currentTrack?.id === track.id;
   const isActive = isCurrent && isPlaying;
@@ -91,7 +89,7 @@ function TrackGridCardImpl({
 
   return (
     <div
-      className={`group relative flex flex-col cursor-pointer ${selected ? 'ring-2 ring-white/60 rounded-xl' : ''}`}
+      className={`group relative min-w-0 flex flex-col cursor-pointer ${selected ? 'ring-2 ring-white/60 rounded-xl' : ''}`}
       onClick={handleCardClick}
       // Native HTML5 draggable — also carries a `DownloadURL` entry (see
       // lib/dnd.ts) so dropping the card onto the desktop or a DAW window
@@ -135,34 +133,13 @@ function TrackGridCardImpl({
           <StudioMark name="star" size={40} />
         </ArtworkFallback>
 
-        {/* Playing equalizer overlay */}
-        {isActive && (
-          <div className="absolute inset-0 bg-black/30 flex items-end justify-center pb-3">
-            <div className="flex gap-0.5 items-end h-5" aria-hidden>
-              {[
-                { h: '60%', d: '0ms' },
-                { h: '100%', d: '120ms' },
-                { h: '40%', d: '240ms' },
-                { h: '80%', d: '60ms' },
-              ].map((bar) => (
-                <div
-                  key={bar.d}
-                  className={`w-1 rounded-full bg-[#D4BFA0] ${reducedMotion ? '' : 'animate-pulse'}`}
-                  style={{ height: bar.h, animationDelay: reducedMotion ? undefined : bar.d }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Hover overlay — play button */}
+        {!selectable && <div className="absolute left-0 top-0 size-[52px]"><CoverMark seed={track.id} /></div>}
         {!selectable && (
-          <div className={`absolute inset-0 bg-black/50 flex items-center justify-center transition-opacity duration-200 ${
-            isActive ? 'opacity-0 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'
-          }`}>
+          <div className="absolute bottom-2.5 right-2.5">
             <button
+              aria-label={`${isActive ? 'Pause' : 'Play'} ${track.title}`}
               onClick={handlePlay}
-              className="glass-play glass-play-surface w-14 h-14 rounded-full flex items-center justify-center"
+              className="glass-play glass-play-surface w-11 h-11 shadow-lg backdrop-blur-xl rounded-full flex items-center justify-center"
             >
               {isActive ? (
                 <PauseGlyph size={20} />
@@ -210,7 +187,7 @@ function TrackGridCardImpl({
             trigger they could not see. */}
         {!selectable && (
           <div
-            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+            className="absolute top-2 right-2 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
             onClick={(e) => e.stopPropagation()}
           >
             <ActionMenu
@@ -259,13 +236,14 @@ function TrackGridCardImpl({
       </div>
 
       {/* Meta below art */}
-      <div className="px-0.5">
-        <h4 title={track.title} className={`[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
+      <div className="flex flex-1 flex-col px-0.5">
+        <h4 title={track.title} className={`font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
           isCurrent ? 'text-white' : 'text-white group-hover:text-white'
         }`}>
           {track.title}
         </h4>
-        <div className="flex items-center justify-between gap-2">
+        {track.description?.trim() && <p className="mb-1.5 line-clamp-2 break-words font-mono text-[11px] leading-relaxed text-white/70">{track.description}</p>}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-1">
           <span className={`text-[9px] font-mono uppercase tracking-wider ${TYPE_COLOR[track.type] || 'text-white/60'}`}>
             {track.type}
           </span>

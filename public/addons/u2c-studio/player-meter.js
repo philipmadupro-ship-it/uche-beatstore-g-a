@@ -44,8 +44,13 @@ self.onmessage = ({ data }) => {
   const local = offset + (index ? 4 * audio.beat : 0);
   const views = meters(index);
   const draw = views[data.mode];
+  // Keep the stereo field circular and the analyser labels undistorted
+  // when the player goes from a narrow phone to the wide desktop layout.
+  if (canvas.height !== data.height) canvas.height = data.height;
+  const h = canvas.height - 24;
+  const field = Math.min(780, Math.round(h * 1.8));
   ctx.save();
-  draw(ctx, stage, data.mode === 'imager' ? [145, 30, 670, 380] : [12, 12, 936, 416], local, 1);
+  draw(ctx, stage, data.mode === 'imager' ? [(960 - field) / 2, 12, field, h] : [12, 12, 936, h], local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
   waveCtx.save();

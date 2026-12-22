@@ -160,7 +160,7 @@ function BeatCardImpl({
       {/* ── Meta below the art ── */}
       <div className="px-0.5">
         <p
-          className="mb-1 truncate text-base [font-family:system-ui,sans-serif] font-semibold leading-tight text-white"
+          className="mb-1 line-clamp-2 break-words text-base font-heading font-semibold leading-tight text-white"
           style={isActive ? { color: accentColor } : {}}
         >
           {track.title}

@@ -19,7 +19,7 @@ export function LiquidGlassButton({ children, active, size = 'sm', className = '
         bg-transparent hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-white/70
         border border-white/20 hover:border-white/40
         shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),_0_2px_6px_rgba(0,0,0,0.15)]
-        text-white [font-family:system-ui,sans-serif] font-semibold tracking-normal
+        text-white font-mono font-semibold tracking-normal
         transition-all duration-200 ease-out
         active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed
         ${active ? 'bg-white/15 border-white/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),_0_0_12px_rgba(255,255,255,0.08)] font-bold text-white' : ''}

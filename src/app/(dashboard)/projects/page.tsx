@@ -300,7 +300,7 @@ export default function ProjectsPage() {
                         <StudioMark name="sun" />
                       </ArtworkFallback>
                     </div>
-                    <span className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={p.name}>{p.name}</span>
+                    <span className="font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={p.name}>{p.name}</span>
                   </Link>
                 ))}
               </div>
@@ -321,6 +321,7 @@ export default function ProjectsPage() {
                   kind="project"
                   key={project.id}
                   title={project.name}
+                  description={project.description}
                   href={`/projects/${project.id}`}
                   onOpen={() => trackRecentOpen(project.id)}
                   coverUrl={project.cover_url}

@@ -263,7 +263,7 @@ function playingMedia(page: Page): Promise<AudioState[]> {
   );
 }
 
-test.describe('dashboard player → share page in the same tab → Back', () => {
+test.describe('dashboard player', () => {
   let stubSupabase: Awaited<ReturnType<typeof startStubSupabase>> = null;
   test.beforeAll(async () => {
     if (stubSupabaseConfigured()) stubSupabase = await startStubSupabase();
@@ -271,6 +271,28 @@ test.describe('dashboard player → share page in the same tab → Back', () => 
   test.afterAll(async () => {
     await stubSupabase?.close();
   });
+
+  for (const layout of ['Portfolio', 'Grid']) {
+    test(`Library ${layout} can pause and resume the selected beat without resetting playback`, async ({ page, context, baseURL }) => {
+      test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');
+      await context.addCookies([signInCookie(baseURL!)]);
+      await stub(page);
+      await page.route(/\/api\/tracks\?/, (route) => route.fulfill({
+        json: { tracks: [1, 2].map(n => ({ ...track(n), created_at: '2026-09-01T00:00:00Z', track_tags: [] })), pageInfo: { hasMore: false, nextCursor: null } },
+      }));
+      if (layout === 'Grid') await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/library');
+      await page.getByRole('button', { name: `${layout} view` }).click();
+      const play = page.getByRole('button', { name: 'Play PLAYBACK 1', exact: true });
+      await play.click();
+      await expectPlaying(page, 1);
+      await page.getByRole('button', { name: 'Pause PLAYBACK 1', exact: true }).click();
+      await expectSilent(page);
+      const pausedAt = (await audios(page))[0].time;
+      await play.click();
+      await expectPlaying(page, 1, pausedAt + 0.1);
+    });
+  }
 
   test('the share page plays alone, and Back returns paused at the same position', async ({ page, context, baseURL }) => {
     test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');

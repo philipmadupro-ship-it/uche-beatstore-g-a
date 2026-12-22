@@ -1,5 +1,6 @@
 'use client';
 
+import { CoverMark } from './StudioMark';
 import Link from 'next/link';
 import { COLLECTION_DRAG_MIME } from '@/lib/collections/folders';
 import { useState } from 'react';
@@ -21,6 +22,7 @@ import type { ArtworkKind } from '@/lib/artwork/gradient';
  */
 interface MediaCardProps {
   title: string;
+  description?: string | null;
   href?: string;
   /** Fired when the card link is followed (e.g. record "recently opened"). */
   onOpen?: () => void;
@@ -58,6 +60,7 @@ interface MediaCardProps {
 
 export function MediaCard({
   title,
+  description,
   href,
   onOpen,
   coverUrl,
@@ -146,6 +149,7 @@ export function MediaCard({
         </div>
       )}
 
+      {!selectMode && !overlay && kind === 'project' && <CoverMark seed={artworkSeed ?? title} project />}
       {!selectMode && overlay}
     </div>
   );
@@ -165,13 +169,14 @@ export function MediaCard({
       ) : (
       <h3 title={title}
         className={cn(
-          '[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
+          'font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
           selected ? 'text-white' : 'text-white group-hover:text-white',
         )}
       >
         {title}
       </h3>
       )}
+      {description?.trim() && <p className="mt-1 line-clamp-2 break-words font-mono text-[11px] leading-relaxed text-white/70">{description}</p>}
       {meta && (
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-white/65">
           {meta}

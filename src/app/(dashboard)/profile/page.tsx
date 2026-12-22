@@ -43,7 +43,7 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 const inputCls =
-  'w-full bg-white/[0.04] border border-white/10 rounded-lg h-10 px-3 text-xs text-white placeholder:text-white/30 hover:border-white/20 focus:outline-none focus:border-white/30 transition-colors';
+  'w-full bg-transparent border border-white/15 rounded-xl h-11 px-3 font-mono text-xs text-white placeholder:text-white/50 hover:border-white/20 focus:outline-none focus:border-white/30 transition-colors';
 const areaCls =
   'w-full bg-white/[0.04] border border-white/10 rounded-lg py-2.5 px-3 text-xs text-white placeholder:text-white/30 hover:border-white/20 focus:outline-none focus:border-white/30 transition-colors';
 /** Translucent control: rest / hover, per the control language. */

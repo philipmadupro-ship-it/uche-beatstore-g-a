@@ -75,7 +75,7 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
       engine.onmessage = ({ data }: MessageEvent<{ bitmap: ImageBitmap; waveform: ImageBitmap }>) => {
         if (!signal.aborted && busy === position.current.mode) {
           ctx.clearRect(0, 0, 960, 440);
-          ctx.drawImage(data.bitmap, 0, 0);
+          ctx.drawImage(data.bitmap, 0, 0, 960, 440);
           if (lower && waveCtx) {
             waveCtx.clearRect(0, 0, 960, 310);
             waveCtx.drawImage(data.waveform, 0, 0);
@@ -90,11 +90,13 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
       let last = '';
       interval = window.setInterval(() => {
         const { time, mode, reduced } = position.current;
-        const frame = mode + Math.floor(time * (reduced ? 1 : 30));
-        if (busy || document.hidden || frame === last) return;
+        if (busy || document.hidden || !el?.clientWidth) return;
+        const height = Math.round(960 * el.clientHeight / el.clientWidth);
+        const frame = mode + ':' + height + ':' + Math.floor(time * (reduced ? 1 : 30));
+        if (frame === last) return;
         busy = mode;
         last = frame;
-        engine.postMessage({ time, mode: mode.toLowerCase() });
+        engine.postMessage({ time, height, mode: mode.toLowerCase() });
       }, 33);
       signal.addEventListener('abort', () => clearInterval(interval));
     }
