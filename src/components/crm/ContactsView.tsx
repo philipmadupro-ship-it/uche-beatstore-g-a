@@ -546,10 +546,10 @@ export function ContactsView({
       {/* The tabs get a row of their own: inside the header's actions they
           squeezed the description into a one-word column and ran off the edge. */}
       <nav aria-label="Contact groups" className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D0A] p-0.5">
+        <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#101010] p-1 font-mono">
           {CONTACTS_TABS.map((t) => (
             <button key={t} onClick={() => setActiveTab(t)} aria-pressed={activeTab === t}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors ${activeTab === t ? 'bg-white/[0.14] text-white font-semibold' : 'text-white/60 hover:text-white'}`}>
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium transition-colors ${activeTab === t ? 'bg-white/[0.14] text-white font-semibold' : 'text-white/60 hover:text-white'}`}>
               {TAB_LABEL[t]}
               {t === 'artists' && artists !== null && <span className="ml-1.5 text-white/40">{(workspaceCards.artist?.length ?? 0) + artistsWithoutWorkspace.length}</span>}
               {t === 'producers' && <span className="ml-1.5 text-white/40">{byRole.producer.length}</span>}
@@ -725,7 +725,7 @@ export function ContactsView({
               <h2 id="artists-no-ws" className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
                 Artists without a workspace yet · {artistsWithoutWorkspace.length}
               </h2>
-              <ListContainer className="bg-[#0D0D0A]">
+              <ListContainer className="bg-[#101010]">
                 {artistsWithoutWorkspace.map((c) => {
                   const roleText = roleLine(c) ?? 'Artist';
                   return (

@@ -17,6 +17,7 @@ import {
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { SkeletonStatStrip, SkeletonList } from '@/components/ui/Skeleton';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
+import { CoverImage } from '@/components/ui/CoverImage';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
@@ -47,6 +48,7 @@ interface ShareLinkRow {
 }
 
 interface TrackMeta {
+  cover_url?: string | null;
   id: string;
   type: string | null;
   bpm: number | null;
@@ -61,9 +63,9 @@ type TypeFilter = 'all' | 'beat' | 'instrumental' | 'song' | 'remix' | 'loop' | 
 
 const STATUS_OPTIONS = [
   { value: 'maq',        label: 'MAQ',      color: 'bg-white/[0.04] text-white/70 border-white/15' },
-  { value: 'needs_work', label: 'WIP',      color: 'bg-[#1f1a0a] text-white border-[#3a2f1f]'   },
-  { value: 'finished',   label: 'Finished', color: 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]'   },
-  { value: 'archived',   label: 'Archived', color: 'bg-[#0D0D0A] text-white/60 border-white/10'   },
+  { value: 'needs_work', label: 'WIP',      color: 'bg-[#191919] text-white border-[#555555]'   },
+  { value: 'finished',   label: 'Finished', color: 'bg-[#282828] text-[#ffffff] border-[#777777]'   },
+  { value: 'archived',   label: 'Archived', color: 'bg-[#101010] text-white/60 border-white/10'   },
 ];
 
 function fmtDate(iso: string): string {
@@ -146,8 +148,8 @@ export default function AnalyticsPage() {
         if (tracksRes.ok) {
           const tracksData = await tracksRes.json();
           const meta = new Map<string, TrackMeta>();
-          for (const t of (Array.isArray(tracksData) ? tracksData : [])) {
-            meta.set(t.id, { id: t.id, type: t.type, bpm: t.bpm, key: t.key, scale: t.scale, status: t.status ?? null, track_tags: t.track_tags ?? [] });
+          for (const t of (Array.isArray(tracksData) ? tracksData : tracksData?.tracks ?? [])) {
+            meta.set(t.id, { id: t.id, cover_url: t.cover_url, type: t.type, bpm: t.bpm, key: t.key, scale: t.scale, status: t.status ?? null, track_tags: t.track_tags ?? [] });
           }
           setTrackMeta(meta);
         }
@@ -230,7 +232,7 @@ export default function AnalyticsPage() {
         <PageHeader
           eyebrow="Dashboard"
           title="Analytics"
-          description="Plays and track engagement — not revenue."
+          description="Plays and track engagement."
           actions={
             <Link
               href="/sales"
@@ -368,9 +370,9 @@ export default function AnalyticsPage() {
             <SkeletonList rows={8} />
           </>
         ) : error ? (
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-5 py-6 flex items-start gap-3">
-            <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
-            <p className="text-[11px] text-red-300 font-medium">{error}</p>
+          <div className="rounded-2xl border border-neutral-500/20 bg-neutral-500/5 px-5 py-6 flex items-start gap-3">
+            <AlertCircle size={16} className="text-neutral-400 shrink-0 mt-0.5" />
+            <p className="text-[11px] text-neutral-300 font-medium">{error}</p>
           </div>
         ) : isEmpty ? (
           <EmptyState
@@ -381,7 +383,7 @@ export default function AnalyticsPage() {
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
                   href="/store-editor"
-                  className="workspace-pill tap inline-flex min-h-9 items-center rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090907] transition-colors hover:bg-[var(--accent-light)]"
+                  className="workspace-pill tap inline-flex min-h-9 items-center rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090909] transition-colors hover:bg-[var(--accent-light)]"
                 >
                   List tracks
                 </Link>
@@ -398,7 +400,7 @@ export default function AnalyticsPage() {
         ) : (
           <>
             {/* Engagement KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:gap-5 mb-6">
               <EngagementCard label={`Total plays (${DATE_OPTIONS.find(d => d.value === datePreset)?.label ?? ''})`} value={String(filteredByTrack.length > 0 ? filteredTotalPlays : totals?.plays ?? 0)} icon={<Headphones size={14} />} accent="#FFFFFF" />
               <EngagementCard label="Tracks with plays" value={String(filteredByTrack.filter((t) => t.plays > 0).length)} icon={<Music size={14} />} accent="#FFFFFF" />
               <EngagementCard
@@ -407,7 +409,7 @@ export default function AnalyticsPage() {
                   ? (filteredByTrack.reduce((a, t) => a + t.plays, 0) / filteredByTrack.filter((t) => t.plays > 0).length).toFixed(1)
                   : '—'}
                 icon={<TrendingUp size={14} />}
-                accent="#6DC6A4"
+                accent="#dddddd"
               />
             </div>
 
@@ -456,7 +458,7 @@ export default function AnalyticsPage() {
                           )}
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-[#0E0D0B] overflow-hidden" role="presentation">
+                      <div className="h-2 rounded-full bg-[#101010] overflow-hidden" role="presentation">
                         <div
                           className="h-full rounded-full bg-[var(--accent)]"
                           style={{ width: `${Math.max(s.pctOfTop, s.sessions > 0 ? 2 : 0)}%` }}
@@ -504,16 +506,21 @@ export default function AnalyticsPage() {
                   {filteredByTrack.slice(0, 15).map((t, rank) => {
                     const meta = trackMeta.get(t.track_id);
                     return (
-                      <div key={t.track_id} className="flex items-center gap-3 px-5 py-3 hover:bg-[#0D0D0A] transition-colors">
+                      <div key={t.track_id} className="flex items-center gap-3 px-5 py-3 hover:bg-[#101010] transition-colors">
                         <span className="text-[10px] font-mono text-white/40 tabular-nums w-5 shrink-0">{rank + 1}</span>
+                        {meta?.cover_url && (
+                          <div className="relative size-10 shrink-0 overflow-hidden rounded-lg shadow-lg shadow-black/50">
+                            <CoverImage src={meta.cover_url} alt="" sizes="40px" className="object-cover" />
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1.5 gap-2">
-                            <Link href={`/library/${t.track_id}`} className="text-[11px] text-white truncate hover:text-white/80 transition-colors flex-1">
+                            <Link href={`/library/${t.track_id}`} className="font-mono text-[12px] font-semibold text-white truncate hover:text-white/80 transition-colors flex-1">
                               {t.title}
                             </Link>
                             <div className="flex items-center gap-3 shrink-0">
-                              {meta?.bpm && <span className="text-[9px] font-mono text-white/40">{meta.bpm} BPM</span>}
-                              {meta?.type && <span className="text-[9px] font-mono text-white/50 capitalize">{meta.type}</span>}
+                              {meta?.bpm && <span className="hidden sm:inline text-[10px] font-mono text-white/60">{meta.bpm} BPM</span>}
+                              {meta?.type && <span className="hidden sm:inline text-[10px] font-mono text-white/60 capitalize">{meta.type}</span>}
                               <span className="text-[11px] font-mono font-bold text-white tabular-nums">{t.plays} plays</span>
                             </div>
                           </div>
@@ -555,7 +562,7 @@ export default function AnalyticsPage() {
                 </div>
                 <div className="divide-y divide-white/10">
                   {byShareLink.slice(0, 20).map((s) => (
-                    <div key={s.token} className="flex items-center gap-3 px-5 py-3 hover:bg-[#0D0D0A] transition-colors">
+                    <div key={s.token} className="flex items-center gap-3 px-5 py-3 hover:bg-[#101010] transition-colors">
                       <div className="flex-1 min-w-0">
                         <a
                           href={`/share/${s.token}`}
@@ -593,12 +600,12 @@ export default function AnalyticsPage() {
 
 function EngagementCard({ label, value, icon, accent }: { label: string; value: string; icon: React.ReactNode; accent: string }) {
   return (
-    <Card className="rounded-xl px-4 py-3">
+    <Card className="rounded-xl px-4 py-4 lg:px-6 lg:py-5 last:col-span-2 sm:last:col-span-1">
       <div className="flex items-center gap-1.5 mb-1.5" style={{ color: accent }}>
         {icon}
-        <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/50 truncate">{label}</span>
+        <span className="text-[10px] font-mono tracking-wide text-white/70 line-clamp-2">{label}</span>
       </div>
-      <p className="text-[20px] font-bold text-white tabular-nums leading-none">{value}</p>
+      <p className="text-[22px] lg:text-[27px] font-bold text-white tabular-nums leading-none">{value}</p>
     </Card>
   );
 }

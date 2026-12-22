@@ -404,7 +404,7 @@ export function BandScrubber({
       >
         <canvas ref={canvasRef} aria-hidden className="block h-full w-full" style={{ width: '100%', height: '100%' }} />
 
-        {overlay && <div hidden={dragging} className="pointer-events-none absolute inset-0">{overlay}</div>}
+        {overlay && <div className="pointer-events-none absolute inset-0">{overlay}</div>}
         {status === 'analyzing' && (
           <span className="pointer-events-none absolute bottom-1.5 left-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/30">
             Analysing…

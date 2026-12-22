@@ -18,7 +18,7 @@ type StripTrack = Track;
 type StripItem = ContinueItem<Track>;
 
 const TILE = 'group relative block w-[38vw] max-w-[190px] shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
-const COVER = 'relative mb-2 aspect-square w-full overflow-hidden rounded-[9px] border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20';
+const COVER = 'relative mb-2 shadow-lg shadow-black/50 aspect-square w-full overflow-hidden rounded-[9px] border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20';
 
 export function PickUpStrip({
   items,

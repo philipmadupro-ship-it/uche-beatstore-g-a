@@ -32,9 +32,9 @@ export function ContactsPagination({
   if (pages > 1) push(pages);
 
   return (
-    <div className="flex items-center justify-between gap-4 px-1 py-3 flex-wrap">
+    <div className="flex items-center justify-between gap-4 px-1 py-3 [font-family:system-ui,sans-serif] flex-wrap">
       <div className="flex items-center gap-3">
-        <span className="text-[11px] font-mono text-white/40 tabular-nums">
+        <span className="text-xs text-white/65 tabular-nums">
           Showing {from}–{to} of {total.toLocaleString()}
         </span>
         <Dropdown
@@ -43,7 +43,7 @@ export function ContactsPagination({
           options={[{ value: '25', label: '25 / page' }, { value: '50', label: '50 / page' }, { value: '100', label: '100 / page' }]}
           menuWidth={110}
           align="left"
-          className="!h-7 !py-0.5 !px-2 !text-[11px]"
+          className="min-h-8 rounded-full py-1 px-3 text-xs"
           aria-label="Rows per page"
         />
       </div>

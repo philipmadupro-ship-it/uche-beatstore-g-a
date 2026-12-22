@@ -50,7 +50,7 @@ export function PlayerPill({
     <div
       className={cn(
         'pointer-events-auto ui-pop-up relative flex w-full max-w-[min(920px,calc(100vw-1rem))] items-center gap-1 rounded-[17px] p-2 md:w-auto md:gap-3 md:pr-3',
-        'border border-white/15 bg-[#131417]/75 backdrop-blur-2xl backdrop-saturate-125',
+        'border border-white/15 bg-[#141414]/75 backdrop-blur-2xl backdrop-saturate-125',
         'shadow-[inset_0_1px_0_#ffffff12,0_14px_42px_#0007]',
       )}
     >
@@ -91,12 +91,12 @@ export function PlayerPill({
               {metaLabel}
             </span>
             {badgeLabel ? (
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider leading-none text-red-200 bg-red-950/50 border border-red-400/20">
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider leading-none text-neutral-200 bg-neutral-950/50 border border-neutral-400/20">
                 <TriangleAlert size={9} />
                 {badgeLabel}
               </span>
             ) : track.key && (
-              <span className="hidden sm:inline text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider leading-none text-[#c8a47a] bg-[#1f1a10]/70 border border-[#3d3020]/35">
+              <span className="hidden sm:inline text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider leading-none text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/35">
                 {track.key}{track.scale === 'minor' ? 'm' : ''}
               </span>
             )}

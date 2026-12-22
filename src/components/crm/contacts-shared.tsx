@@ -14,8 +14,8 @@ export function KindBadge({ kind }: { kind: ContactKind }) {
   const m = KIND_META[kind];
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: m.color }} />
-      <span className="text-[11px] font-medium" style={{ color: m.color }}>{m.label}</span>
+      <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-current" aria-hidden />
+      <span className="text-[11px] font-medium text-white/85">{m.label}</span>
     </span>
   );
 }
@@ -27,7 +27,7 @@ export function KindBadge({ kind }: { kind: ContactKind }) {
 export type BuyerPipelineStatus = 'new_lead' | 'contacted' | 'negotiating' | 'purchased' | 'repeat_buyer';
 export function BuyerPipelineBadge({ status }: { status: BuyerPipelineStatus }) {
   const won = status === 'purchased' || status === 'repeat_buyer';
-  const color = won ? '#6DC6A4' : '#7aa8e8';
+  const color = won ? '#ffffff' : '#bababa';
   return (
     <span
       className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border"
@@ -40,11 +40,10 @@ export function BuyerPipelineBadge({ status }: { status: BuyerPipelineStatus }) 
 
 // ── CRM lifecycle stage metadata ──────────────────────────────────────────
 export const STAGE_META: Record<CrmStage, { label: string; dot: string; text: string }> = {
-  prospect:  { label: 'Prospect',  dot: 'bg-[#7aa8e8]', text: 'text-[#7aa8e8]' },
-  active:    { label: 'Active',    dot: 'bg-[#6DC6A4]', text: 'text-[#6DC6A4]' },
+  prospect:  { label: 'Prospect',  dot: 'bg-[#bdbdbd]', text: 'text-[#bdbdbd]' },
+  active:    { label: 'Active',    dot: 'bg-[#e5e5e5]', text: 'text-[#e5e5e5]' },
   engaged:   { label: 'Engaged',   dot: 'bg-white', text: 'text-white' },
-  // Brand accent — the one stage that means money changed hands.
-  customer:  { label: 'Customer',  dot: 'bg-[#D4BFA0]', text: 'text-[#D4BFA0]' },
+  customer:  { label: 'Customer',  dot: 'bg-white', text: 'text-white' },
   cold:      { label: 'Cold',      dot: 'bg-white/60', text: 'text-white/60' },
   archived:  { label: 'Archived',  dot: 'bg-white/40', text: 'text-white/40' },
 };
@@ -52,7 +51,7 @@ export const STAGE_META: Record<CrmStage, { label: string; dot: string; text: st
 // ── Derived activity tone (read-only) ─────────────────────────────────────
 export type ActivityTone = 'active' | 'engaged' | 'cold';
 const ACTIVITY_META: Record<ActivityTone, { label: string; dot: string; text: string }> = {
-  active:  { label: 'Active',  dot: 'bg-[#6DC6A4]', text: 'text-[#6DC6A4]' },
+  active:  { label: 'Active',  dot: 'bg-[#e5e5e5]', text: 'text-[#e5e5e5]' },
   engaged: { label: 'Engaged', dot: 'bg-white', text: 'text-white/80' },
   cold:    { label: 'Cold',    dot: 'bg-white/50', text: 'text-white/60' },
 };
@@ -71,7 +70,7 @@ export function ActivityDot({ tone, onClick, active }: { tone: ActivityTone; onC
   return (
     <button
       onClick={(e) => { e.stopPropagation(); onClick(tone); }}
-      className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md transition-colors ${active ? 'bg-[var(--accent-tint)] ring-1 ring-[var(--accent-dim)]/40' : 'hover:bg-white/[0.05]'}`}
+      className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md transition-colors ${active ? 'bg-white/10 ring-1 ring-white/20' : 'hover:bg-white/[0.05]'}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${m.dot} ${tone === 'active' && !reducedMotion ? 'animate-pulse' : ''}`} />
       <span className={`text-[11px] font-medium ${m.text}`}>{m.label}</span>
@@ -120,18 +119,22 @@ export function ContactStageCell({
   const m = value ? STAGE_META[value] : null;
 
   return (
-    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${m ? m.dot : ACTIVITY_META[derivedTone].dot} ${!m ? 'opacity-50' : ''}`} />
+    <div className="relative" aria-busy={saving} onClick={(e) => e.stopPropagation()}>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 z-10 grid place-items-center">
+        {saving ? <Loader2 size={10} className="animate-spin text-white/75" /> : (
+          <span className={`size-1.5 rounded-full ${m ? m.dot : 'border border-white/70'}`} />
+        )}
+      </span>
       <Dropdown
         value={value ?? ''}
         onChange={(v) => setStage(v === '' ? null : (v as CrmStage))}
         options={options}
         placeholder={`Auto · ${ACTIVITY_META[derivedTone].label}`}
-        menuWidth={150}
-        className={`!h-7 !py-0.5 !px-2 !text-[11px] !rounded-md border-transparent hover:border-[var(--border-hover)] ${m ? m.text : 'text-white/40'} ${!value ? 'italic' : 'font-medium'}`}
+        menuWidth={182}
+        disabled={saving}
+        className={`w-full min-h-8 rounded-full py-1 pl-7 pr-2.5 text-xs font-medium [font-family:system-ui,sans-serif] ${m ? 'border-white/25 bg-white/10 text-white' : 'border-white/15 bg-white/[0.025] text-white/80'}`}
         aria-label={name ? `CRM stage for ${name}` : 'CRM stage'}
       />
-      {saving && <Loader2 size={10} className="animate-spin text-white/40 shrink-0" />}
     </div>
   );
 }
@@ -139,11 +142,8 @@ export function ContactStageCell({
 // ── Avatar ────────────────────────────────────────────────────────────────
 const AVATAR_PALETTES = [
   { bg: 'bg-white/10', text: 'text-white', border: 'border-white/20' },
-  { bg: 'bg-[#1f1a10]', text: 'text-[#c8a47a]', border: 'border-[#3d3020]/40' },
-  { bg: 'bg-[#0d2318]', text: 'text-[#6DC6A4]', border: 'border-[#6DC6A4]/30' },
-  { bg: 'bg-[#2a1810]', text: 'text-[#e8a86a]', border: 'border-[#e8a86a]/30' },
-  { bg: 'bg-[#1a0d2e]', text: 'text-[#c89de8]', border: 'border-[#c89de8]/30' },
-  { bg: 'bg-[#102018]', text: 'text-[#8fd6c0]', border: 'border-[#8fd6c0]/30' },
+  { bg: 'bg-white/[0.05]', text: 'text-white/90', border: 'border-white/15' },
+  { bg: 'bg-white/[0.16]', text: 'text-white', border: 'border-white/20' },
 ];
 export function nameToAvatar(name: string) {
   let h = 0;

@@ -186,7 +186,7 @@ export function ContactsToolbar(p: Props) {
                   <button onClick={() => { p.onUpdateSegmentFilters(seg); close(); }} title="Update to current filters"
                     className="px-1.5 text-white/40 hover:text-white opacity-0 group-hover:opacity-100"><Save size={11} /></button>
                   <button onClick={() => p.onDeleteSegment(seg)} title="Delete segment"
-                    className="px-1.5 text-white/40 hover:text-red-400 opacity-0 group-hover:opacity-100"><X size={11} /></button>
+                    className="px-1.5 text-white/40 hover:text-white opacity-0 group-hover:opacity-100"><X size={11} /></button>
                 </div>
               ))}
               <div className="border-t border-[var(--border)] mt-1 pt-1">

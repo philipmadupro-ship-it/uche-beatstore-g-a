@@ -51,10 +51,10 @@ interface Target {
 const STATUS_STYLES: Record<Target['status'], string> = {
   sent: 'text-white/80 bg-white/[0.04] border-white/[0.08]',
   opened: 'text-white bg-white/10 border-white/20',
-  interested: 'text-[#c8a47a] bg-[#c8a47a]/10 border-[#c8a47a]/25',
-  negotiating: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  placed: 'text-[#6DC6A4] bg-[#6DC6A4]/10 border-[#6DC6A4]/20',
-  pass: 'text-[#e88a8a] bg-red-500/10 border-red-500/20',
+  interested: 'text-white bg-white/10 border-white/25',
+  negotiating: 'text-white bg-white/15 border-white/30',
+  placed: 'text-black bg-white border-white font-semibold',
+  pass: 'text-white/65 bg-transparent border-white/15',
 };
 
 const TARGET_FILTERS = ['All', 'Sent', 'Opened', 'Interested', 'Negotiating', 'Placed', 'Pass'] as const;
@@ -387,7 +387,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
                             type="button"
                             onClick={() => removeTarget(t)}
                             disabled={removing === t.contact_id}
-                            className="relative mx-auto grid size-10 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-red-400 disabled:opacity-40"
+                            className="relative mx-auto grid size-10 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
                             title="Remove from campaign"
                             aria-label={`Remove ${t.contact?.name ?? 'contact'} from campaign`}
                           >
@@ -426,7 +426,7 @@ export default function CampaignDetailPage({ params: paramsPromise }: { params: 
 }
 
 function FunnelStat({ label, value, tone = 'default' }: { label: string; value: number; tone?: 'default' | 'good' | 'bad' }) {
-  const color = tone === 'good' ? 'text-[#6DC6A4]' : tone === 'bad' ? 'text-[#e88a8a]' : 'text-white/80';
+  const color = tone === 'good' ? 'text-white font-bold' : tone === 'bad' ? 'text-white/65' : 'text-white/80';
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
       <p className="text-[9px] font-mono uppercase tracking-wider text-white/50">{label}</p>

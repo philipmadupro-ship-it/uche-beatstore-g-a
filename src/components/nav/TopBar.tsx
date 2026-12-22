@@ -274,7 +274,7 @@ export function TopBar() {
           {/* Primary hubs — each opens its surfaces as a dropdown, so every
               destination is one click from a single row. This is what replaced
               the permanent second row of sub-tabs. */}
-          <nav className="hidden md:flex items-center gap-1 flex-1">
+          <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
             {hubs.map((g) => (
               <HubMenu key={g.key} group={g} active={group?.key === g.key} pathname={pathname} />
             ))}
@@ -428,7 +428,7 @@ export function TopBar() {
                   aria-current={isItemActive('/profile', pathname) ? 'page' : undefined}
                   className={cn(
                     'tap flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium tracking-tight transition-colors',
-                    isItemActive('/profile', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
+                    isItemActive('/profile', pathname) ? 'bg-[#101010] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
                   <User size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
@@ -440,7 +440,7 @@ export function TopBar() {
                   aria-current={isItemActive('/settings', pathname) ? 'page' : undefined}
                   className={cn(
                     'tap flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium tracking-tight transition-colors',
-                    isItemActive('/settings', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
+                    isItemActive('/settings', pathname) ? 'bg-[#101010] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
                   <ICONS.settings size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
@@ -560,7 +560,7 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
           aria-haspopup="dialog"
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'workspace-pill flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-medium tracking-tight transition-colors',
+            'workspace-pill workspace-hub flex items-center justify-center gap-2 px-3 lg:px-5 xl:px-6',
             active || open
               ? 'bg-[var(--surface-primary)] text-white'
               : 'text-white/60 hover:bg-[#101010] hover:text-white',

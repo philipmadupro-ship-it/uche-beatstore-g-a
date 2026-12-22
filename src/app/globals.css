@@ -519,6 +519,7 @@ body {
    while only `color` picked up the accent. An opacity layer needs no colour
    maths at all, so there is nothing to drop. */
 .glass-play-surface {
+  --play-ink: #e2e2e2;
   position: relative;
   isolation: isolate;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -543,7 +544,7 @@ body {
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--play-ink);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-spring);
@@ -561,8 +562,8 @@ body {
 }
 
 .glass-play-surface[data-playing='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--play-ink);
+  color: var(--play-ink);
 }
 
 .glass-play-surface[data-playing='true']::before {

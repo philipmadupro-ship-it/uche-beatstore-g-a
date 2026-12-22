@@ -133,6 +133,16 @@ describe('resolveColumns', () => {
     expect(ids[0]).toBe('title');
   });
 
+  it('honors an explicit title-only layout', () => {
+    expect(resolveColumns(['title']).map(c => c.id)).toEqual(['title']);
+  });
+
+  it('labels bulk-tagged genres consistently with the filter', () => {
+    const t = track({ track_tags: [{ track_id: 't1', category: 'custom', tag: 'r&b' }] });
+    expect(getColumn('genre')!.value(t)).toBe('R&B');
+    expect(getColumn('tags')!.value(t)).toBe('R&B');
+  });
+
   it('falls back to defaults for junk, rather than a one-column table', () => {
     for (const junk of [null, 'nope', 42, [], ['garbage'], [null, undefined]]) {
       const ids = resolveColumns(junk).map((c) => c.id);

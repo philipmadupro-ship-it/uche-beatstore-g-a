@@ -103,7 +103,7 @@ export function HomeNeedsYouView({
           </>
         ) : attention.status === 'clear' ? (
           <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60" role="status">
-            <Check size={12} className="text-[#6DC6A4]" aria-hidden /> Nothing waiting on sales, offers or contacts
+            <Check size={12} className="text-[#dddddd]" aria-hidden /> Nothing waiting on sales, offers or contacts
           </p>
         ) : (
           <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/60" role="status">

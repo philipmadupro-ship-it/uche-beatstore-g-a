@@ -1,4 +1,5 @@
 // Use the film's own analysis and drawing code, off the playback thread.
+import { playerMeters } from './src/cues/player-meters.js';
 import { clipData } from './src/analysis/clipdata.js';
 import { createCore, stageOf } from './src/v8/core.js';
 import { createMeters } from './src/v8/meters.js';
@@ -14,13 +15,15 @@ let audio;
 function meters(index) {
   if (!cache.has(index)) {
     const { L, R, sr, beat } = audio;
-    // Include one bar either side so the centred two-bar waveform never
+    // Include one bar either side so the centred one-bar waveform never
     // runs into an artificial gap when a cached block changes.
     const startBar = Math.max(0, index * 4 - 1);
     const data = clipData({ L, R, sr, beat, target: null, bars: index ? 6 : 5, inT: startBar * 4 * beat });
     data.song = { startBar: startBar + 1, startTime: data.inT, duration: L.length / sr,
       bar1: 0, phrases: [], overview: audio.overview };
-    cache.set(index, createMeters(createCore(data)));
+    const core = createCore(data);
+    core.meter = (kind, key, fallback) => playerMeters[`meter.${kind}.${key}`] ?? fallback;
+    cache.set(index, createMeters(core));
     if (cache.size > 2) cache.delete(cache.keys().next().value);
   }
   return cache.get(index);
@@ -28,6 +31,7 @@ function meters(index) {
 
 self.onmessage = ({ data }) => {
   if (data.L) {
+    cache.clear();
     audio = data;
     const { L, R } = audio;
     const overview = new Int16Array(1200);
@@ -48,9 +52,11 @@ self.onmessage = ({ data }) => {
   // when the player goes from a narrow phone to the wide desktop layout.
   if (canvas.height !== data.height) canvas.height = data.height;
   const h = canvas.height - 24;
-  const field = Math.min(780, Math.round(h * 1.8));
   ctx.save();
-  draw(ctx, stage, data.mode === 'imager' ? [(960 - field) / 2, 12, field, h] : [12, 12, 936, h], local, 1);
+  const rect = [12, 12, 936, h];
+  // Same wide orbit, width / correlation / balance and four bands as film.js.
+  if (data.mode === 'imager') views.stereo(ctx, stage, rect, local, 1, { variant: 'player' });
+  else draw(ctx, stage, rect, local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
   waveCtx.save();

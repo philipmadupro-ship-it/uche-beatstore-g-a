@@ -19,7 +19,7 @@ export default function DashboardGroupLayout({ children }: { children: React.Rea
   // renders or requests anything it did not before.
   return (
     <LabelOsFlagProvider enabled={isLabelOsEnabled()}>
-    <div className="min-h-screen">
+    <div className="beat-workspace min-h-screen bg-[var(--bg-page)]">
       <WidgetErrorBoundary name="TopBar"><TopBar /></WidgetErrorBoundary>
       {/* Single-row nav: the hub surfaces live in dropdowns, not a second row. */}
       <main className="pt-14 pb-28 min-h-screen">

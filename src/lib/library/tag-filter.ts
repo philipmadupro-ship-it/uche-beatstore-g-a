@@ -41,7 +41,13 @@ export interface TrackTagLike {
 
 export const normalizeTag = (tag: string): string => tag.trim().toLowerCase();
 
-const GENRES = new Set(TAG_TAXONOMY.genre.map(normalizeTag));
+const GENRES = new Map(TAG_TAXONOMY.genre.map(tag => [normalizeTag(tag), tag]));
+
+/** The bulk editor stores lowercase taxonomy entries as custom tags. */
+export function libraryGenre({ tag, category }: TrackTagLike): string | undefined {
+  if (category !== 'genre' && category !== 'custom') return;
+  return GENRES.get(normalizeTag(tag)) ?? (category === 'genre' ? tag.trim() : undefined);
+}
 
 /** tag (normalised) -> its group, for the taxonomy's non-genre categories. */
 const GROUP_OF = new Map<string, TagFacetGroup>();

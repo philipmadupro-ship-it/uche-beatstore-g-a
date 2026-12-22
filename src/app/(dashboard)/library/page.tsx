@@ -54,7 +54,7 @@ import { sortForHomeRow, type LibrarySortMode } from '@/lib/library/sort-modes';
 import { decodeLibraryView, encodeLibraryView, hasLibraryViewParams } from '@/lib/library/view-state';
 import { AddToCollectionModal } from '@/components/library/AddToCollectionModal';
 import { addTracksToCollection, collectSummary, collectionHref, type CollectionKind, type CollectTarget } from '@/lib/library/collect-selection';
-import { buildTagFacetOptions } from '@/lib/library/tag-filter';
+import { buildTagFacetOptions, libraryGenre } from '@/lib/library/tag-filter';
 import { FilterBar, LibraryFilters, DEFAULT_FILTERS, hasActiveFilters, activeFilterCount, serializeFilters, deserializeFilters } from '@/components/library/FilterBar';
 import { summarizeTriage, type TriageStage } from '@/lib/library/triage';
 import { SellReadinessPanel } from '@/components/library/SellReadinessPanel';
@@ -63,7 +63,7 @@ import { CollectionArtwork } from '@/components/library/CollectionArtwork';
 import { PickUpStrip } from '@/components/dashboard/PickUpStrip';
 import { EmptyHome } from '@/components/dashboard/EmptyHome';
 import { ContentShareModal } from '@/components/share/ContentShareModal';
-import { gridTemplate, resolveColumns } from '@/lib/library/columns';
+import { resolveColumns } from '@/lib/library/columns';
 import { useLibraryColumns } from '@/hooks/useLibraryColumns';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { ColumnPicker } from '@/components/library/ColumnPicker';
@@ -636,6 +636,16 @@ export default function LibraryPage() {
   );
 
   // What the Tags menu offers, with counts over the loaded tracks.
+  const genreOptions = useMemo(() => {
+    const genres = new Set(filters.genres);
+    for (const track of tracks as TrackWithInlineTags[]) {
+      for (const tag of track.track_tags ?? []) {
+        const genre = libraryGenre(tag);
+        if (genre) genres.add(genre);
+      }
+    }
+    return [...genres].sort((a, b) => a.localeCompare(b));
+  }, [tracks, filters.genres]);
   const tagOptions = useMemo(() => buildTagFacetOptions(tracks as TrackWithInlineTags[]), [tracks]);
 
   const currentHeroTrack = currentTrack || filtered[0] || null;
@@ -1206,7 +1216,7 @@ export default function LibraryPage() {
             }}
           />
           {/* Dark overlay so text stays readable */}
-          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(135deg, rgba(10,9,7,0.45) 0%, rgba(10,9,7,0.75) 60%, rgba(10,9,7,0.92) 100%)' }} />
+          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(135deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.75) 60%, rgba(10,10,10,0.92) 100%)' }} />
 
           <div className="relative z-10 flex items-end gap-5 md:gap-7 p-5 sm:p-7">
             {/* Square cover tile — like Spotify playlist header */}
@@ -1344,16 +1354,9 @@ export default function LibraryPage() {
         {showHomeContent && (
         <div className="mb-6 space-y-4">
 
-          {/* What needs me, then where I left off — before the nav shortcuts below.
-              Upload previously ended in silence (untagged, unpriced, unlisted beats
-              were invisible everywhere); SellReadinessPanel names them and lives in
-              this block so there is one place to look. */}
           {!loading && tracks.length === 0 ? (
             <EmptyHome onUpload={() => uploadOpenRef.current?.()} />
           ) : null}
-          <HomeNeedsYou quietWhenClear={!loading && tracks.length === 0}>
-            <SellReadinessPanel tracks={tracks} hasDefaultPrice={hasDefaultPrice} />
-          </HomeNeedsYou>
           {showShelves && shelves.length > 0 && (
             <div className="space-y-6 py-2">{shelves.map(renderRow)}</div>
           )}
@@ -1400,7 +1403,7 @@ export default function LibraryPage() {
             ] as const).map(({ href, label, sub, icon, accent, cover }) => (
               <Link key={href} href={href} className="workspace-tile group relative flex items-center gap-0 rounded-xl overflow-hidden transition-all hover:border-white/20">
                 {/* Square cover — left quarter of the card */}
-                <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center overflow-hidden" style={{ backgroundColor: `${accent}18` }}>
+                <div className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center overflow-hidden shadow-lg shadow-black/40" style={{ backgroundColor: `${accent}18` }}>
                   {cover
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={cover} alt="" className="w-full h-full object-cover" />
@@ -1414,12 +1417,6 @@ export default function LibraryPage() {
             ))}
           </div>
 
-          {/* "Beats need attention" now lives in the notifications center
-              (TopBar), alongside everything else demanding the producer's
-              attention, rather than competing for space on the homepage. */}
-
-          {/* The hub tiles above stay as shortcuts; what needs the producer and where
-              they left off come first (see the block below, rendered before them). */}
         </div>
         )}
 
@@ -1427,8 +1424,8 @@ export default function LibraryPage() {
         <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Music size={13} className="text-white/60" />
-            <h2 className="text-[16px] font-bold text-white">Library</h2>
-            <span className="text-[9px] font-mono text-white/40 tabular-nums">· {tracks.length}</span>
+            <h2 className="text-[13px] min-[360px]:text-[16px] font-bold text-white">Library</h2>
+            <span className="hidden min-[360px]:inline text-[9px] font-mono text-white/40 tabular-nums">· {tracks.length}</span>
           </div>
           <div className="flex items-center gap-3">
           {/* Browse mode toggle */}
@@ -1445,7 +1442,7 @@ export default function LibraryPage() {
               className={`px-3 py-1 rounded-full text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'all' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
             >All tracks</button>
           </div>
-          <GlassTabs label="Library layout" className="flex w-[146px] sm:w-[300px]"
+          <GlassTabs label="Library layout" className="flex w-[128px] min-[360px]:w-[146px] sm:w-[300px]"
             options={isMobileViewport ? ['list', 'grid'] as const : ['list', 'grid', 'portfolio'] as const}
             value={effectiveBrowseMode === 'sections' ? null : effectiveViewMode}
             onChange={mode => { setBrowseMode('all'); chooseLayout(mode); }}
@@ -1487,27 +1484,38 @@ export default function LibraryPage() {
           filtersActive={hasActiveFilters(filters)}
           filterCount={activeFilterCount(filters)}
         >
-            {/* Column config sits with the other list controls rather than in
-                settings: it is a per-task adjustment, not a preference you set
-                once and forget. Only meaningful for the table, so it is hidden
-                in grid and portfolio views. */}
-            {/* Always present, in both views.
-                
-                It used to hide outside the list view on the reasoning that a
-                card grid has no columns to configure. Sound, but invisible:
-                from the producer's side the control simply vanished, which
-                reads as broken rather than inapplicable. It configures the
-                track table, which is one click away from anywhere. */}
             <ColumnPicker />
             <Dropdown
               className="workspace-pill"
               value={sortMode}
               onChange={(v) => setSortMode(v as SortMode)}
               options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-              label="Sort"
+              label={isMobileViewport ? undefined : "Sort"}
               aria-label="Sort tracks"
             />
         </LibraryToolbar>
+        {effectiveBrowseMode === 'all' && genreOptions.length > 0 && (
+          <div role="group" aria-label="Filter by genre" className="mb-3 flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-hide">
+            {['', ...genreOptions].map((genre) => (
+              <button
+                key={genre}
+                type="button"
+                aria-pressed={genre ? filters.genres.has(genre) : filters.genres.size === 0}
+                onClick={() => {
+                  const genres = new Set(filters.genres);
+                  if (!genre) genres.clear();
+                  else if (genres.has(genre)) genres.delete(genre);
+                  else genres.add(genre);
+                  setFilters({ ...filters, genres });
+                  setActiveSmartId(null);
+                }}
+                className="shrink-0 rounded-full border border-white/10 px-3 py-2 font-mono text-[10px] text-white/65 transition-colors hover:bg-white/10 focus-visible:outline-white aria-pressed:border-white/30 aria-pressed:bg-white/15 aria-pressed:text-white"
+              >
+                {genre || 'All genres'}
+              </button>
+            ))}
+          </div>
+        )}
 
         {showFilters && !isMobileViewport && (
           <FilterBar filters={filters} onChange={setFilters} triageCounts={triageCounts} tagOptions={tagOptions} />
@@ -1594,7 +1602,7 @@ export default function LibraryPage() {
         ) : effectiveViewMode === 'list' ? (
           <div className="mb-32 space-y-1.5">
             {sortMode === 'store_order' && (
-              <div className="mb-2 flex items-center gap-2 rounded-xl bg-[#0e0c09] px-4 py-2">
+              <div className="mb-2 flex items-center gap-2 rounded-xl bg-[#0e0e0e] px-4 py-2">
                 <Store size={10} className="text-white" />
                 <span className="text-[9px] font-mono uppercase tracking-wider text-white/60">
                   Store order — use ↑↓ to rearrange how beats appear on your public store
@@ -1700,6 +1708,8 @@ export default function LibraryPage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
             {pageTracks.map((t) => (
               <TrackGridCard
+                columns={activeColumns}
+                columnStats={columnStats}
                 key={t.id}
                 track={t}
                 onClickDetails={handleClickDetails}
@@ -1778,6 +1788,11 @@ export default function LibraryPage() {
 
         </>
         )}{/* end browseMode === 'all' */}
+        {showHomeContent && (
+          <HomeNeedsYou quietWhenClear={!loading && tracks.length === 0}>
+            <SellReadinessPanel tracks={tracks} hasDefaultPrice={hasDefaultPrice} />
+          </HomeNeedsYou>
+        )}
       </PageContainer>
 
       {selectedTrack && (
@@ -1878,10 +1893,10 @@ export default function LibraryPage() {
               <p className="text-[9px] font-mono uppercase tracking-wider text-white/30 mb-1.5">Set status</p>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { v: 'maq', l: 'MAQ', cls: 'bg-[#1f1a10] text-[#c8a47a] border-[#3d3020]/40' },
-                  { v: 'needs_work', l: 'WIP', cls: 'bg-[#1f1a0a] text-white border-[#3a2f1f]' },
-                  { v: 'finished', l: 'Finished', cls: 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]' },
-                  { v: 'archived', l: 'Archived', cls: 'bg-[#0D0D0A] text-white/60 border-white/10' },
+                  { v: 'maq', l: 'MAQ', cls: 'bg-[#222222] text-[#e0e0e0] border-[#505050]/40' },
+                  { v: 'needs_work', l: 'WIP', cls: 'bg-[#191919] text-white border-[#555555]' },
+                  { v: 'finished', l: 'Finished', cls: 'bg-[#282828] text-[#ffffff] border-[#777777]' },
+                  { v: 'archived', l: 'Archived', cls: 'bg-[#101010] text-white/60 border-white/10' },
                 ].map(({ v, l, cls }) => (
                   <button
                     key={v}
@@ -1912,7 +1927,7 @@ export default function LibraryPage() {
                     disabled={bulkEditing}
                     aria-label={`Rate ${selectedIds.size} tracks ${star} star${star === 1 ? '' : 's'}`}
                     onClick={() => void bulkRate(star)}
-                    className="grid size-8 place-items-center rounded-lg text-[16px] text-white/30 transition-colors hover:bg-white/[0.06] hover:text-[#c8a84b] disabled:opacity-40"
+                    className="grid size-8 place-items-center rounded-lg text-[16px] text-white/30 transition-colors hover:bg-white/[0.06] hover:text-[#e0e0e0] disabled:opacity-40"
                   >★</button>
                 ))}
                 <button
@@ -1942,7 +1957,7 @@ export default function LibraryPage() {
                     await fetchTracks();
                     toast.success(`${val ? 'Listed' : 'Unlisted'} ${ids.length} track${ids.length === 1 ? '' : 's'}`);
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-lg border border-white/10 bg-[#090907] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 transition-all disabled:opacity-40"
+                  className="flex-1 px-3 py-1.5 rounded-lg border border-white/10 bg-[#090909] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 transition-all disabled:opacity-40"
                 >{label}</button>
               ))}
             </div>
@@ -2015,7 +2030,7 @@ function CollectionCover({ item, kind }: {
   const count = item.track_count ?? 0;
   return (
     <Link href={`/${kind}s/${item.id}`} className="group block w-[38vw] max-w-[190px] shrink-0 snap-start rounded-lg focus-visible:outline-white">
-      <div className="relative mb-2 aspect-square overflow-hidden rounded-[9px] bg-white/5 ring-1 ring-inset ring-white/10">
+      <div className="relative mb-2 aspect-square overflow-hidden rounded-[9px] shadow-[0_6px_14px_-5px_#000c] bg-white/5 ring-1 ring-inset ring-white/10">
         <CollectionArtwork item={item} kind={kind} />
         <span className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-xl border border-white/20 bg-black/35 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <ArrowRight size={15} aria-hidden />
@@ -2203,7 +2218,7 @@ function PackBuilderModal({
                 <span className="text-[20px] font-bold text-white tabular-nums">${computed.toLocaleString()}</span>
               </div>
               {savings > 0 && (
-                <p className="text-[9px] font-mono text-[#6DC6A4]">Buyer saves ${savings.toLocaleString()}</p>
+                <p className="text-[9px] font-mono text-[#dddddd]">Buyer saves ${savings.toLocaleString()}</p>
               )}
             </div>
           </>

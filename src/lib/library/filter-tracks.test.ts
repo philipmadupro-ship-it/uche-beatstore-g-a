@@ -41,6 +41,12 @@ describe('matchesLibraryFilters', () => {
     expect(pass({ offlineOnly: true }, track({ id: 'cached' }))).toBe(true);
   });
 
+  it('finds R&B saved by the bulk tagger without pulling in mood labels', () => {
+    const genres = new Set(['R&B']);
+    expect(pass({ genres }, track({ track_tags: [{ tag: 'r&b', category: 'custom' }] }))).toBe(true);
+    expect(pass({ genres }, track({ track_tags: [{ tag: 'R&B', category: 'mood' }] }))).toBe(false);
+  });
+
   it('statuses and genres', () => {
     expect(pass({ statuses: new Set(['maq']) })).toBe(false);
     expect(pass({ statuses: new Set(['finished', 'maq']) })).toBe(true);

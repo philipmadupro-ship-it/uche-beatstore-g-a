@@ -15,7 +15,7 @@
 import type { LibraryFilters } from '@/components/library/FilterBar';
 import { matchesRating } from '@/lib/library/rating-filter';
 import { triageStage, type TriageTrack } from '@/lib/library/triage';
-import { matchesTagFilter } from '@/lib/library/tag-filter';
+import { matchesTagFilter, libraryGenre } from '@/lib/library/tag-filter';
 
 export interface FilterableTrack extends TriageTrack {
   id: string;
@@ -53,7 +53,10 @@ export function matchesLibraryFilters(
   // Genre — track_tags come down from the API rich select.
   if (filters.genres.size > 0) {
     const has = (t.track_tags ?? []).some(
-      (tt) => tt.category === 'genre' && filters.genres.has(tt.tag),
+      (tt) => {
+        const genre = libraryGenre(tt);
+        return genre != null && (filters.genres.has(genre) || filters.genres.has(tt.tag));
+      },
     );
     if (!has) return false;
   }

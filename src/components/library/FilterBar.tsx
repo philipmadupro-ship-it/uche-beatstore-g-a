@@ -12,10 +12,10 @@ const CHROMATIC_KEYS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A
 
 // Status options including MAQ — ordered by workflow stage
 const STATUS_OPTIONS: { value: string; label: string; color: string }[] = [
-  { value: 'maq',        label: 'MAQ',      color: 'bg-[#1f1a10] text-[#c8a47a] border-[#3d3020]/40' },
-  { value: 'needs_work', label: 'WIP',      color: 'bg-[#1f1a0a] text-white border-[#3a2f1f]'   },
-  { value: 'finished',   label: 'Finished', color: 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]'   },
-  { value: 'archived',   label: 'Archived', color: 'bg-[#0D0D0A] text-white/60 border-white/10'    },
+  { value: 'maq',        label: 'MAQ',      color: 'bg-[#222222] text-[#e0e0e0] border-[#505050]/40' },
+  { value: 'needs_work', label: 'WIP',      color: 'bg-[#191919] text-white border-[#555555]'   },
+  { value: 'finished',   label: 'Finished', color: 'bg-[#282828] text-[#ffffff] border-[#777777]'   },
+  { value: 'archived',   label: 'Archived', color: 'bg-[#101010] text-white/60 border-white/10'    },
 ];
 
 export type LibraryTrackType = 'beat' | 'instrumental' | 'song' | 'remix' | 'loop' | 'topline';
@@ -358,7 +358,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
                     aria-pressed={filters.scale === sc}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-medium capitalize transition-colors ${
                       filters.scale === sc
-                        ? 'border border-[#3d3020]/60 bg-[#1f1a10] text-[#c8a47a]'
+                        ? 'border border-[#505050]/60 bg-[#222222] text-[#e0e0e0]'
                         : 'border border-white/10 bg-white/[0.04] text-white/60 hover:text-white/80'
                     }`}
                   >{sc === 'all' ? 'Any' : sc}</button>
@@ -381,7 +381,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
                         aria-label={`${filters.ratingMatch === 'exact' ? 'Exactly' : 'At least'} ${star} star${star === 1 ? '' : 's'}`}
                         aria-pressed={lit}
                         className={`grid size-7 place-items-center rounded-lg text-[14px] transition-colors ${
-                          lit ? 'text-[#c8a84b]' : 'text-white/30 hover:text-white/60'
+                          lit ? 'text-[#e0e0e0]' : 'text-white/30 hover:text-white/60'
                         }`}
                       >★</button>
                     );

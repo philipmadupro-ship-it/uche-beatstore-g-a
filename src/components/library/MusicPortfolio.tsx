@@ -255,7 +255,7 @@ export default function MusicPortfolio({
 
     if (sortedTracks.length === 0) {
         return (
-            <div className="flex items-center justify-center h-full" style={{ background: '#090907' }}>
+            <div className="flex items-center justify-center h-full" style={{ background: '#090909' }}>
                 <p className="text-white/60 text-[11px] font-mono uppercase tracking-[0.2em]">No tracks to display</p>
             </div>
         );
@@ -269,7 +269,7 @@ export default function MusicPortfolio({
             className={`relative w-full overflow-hidden select-none ${
                 isEmbedded ? 'min-h-[480px] rounded-2xl' : 'h-full'
             }`}
-            style={{ background: '#090907' }}
+            style={{ background: '#090909' }}
         >
             {/* Background image reveal */}
             <div
@@ -285,7 +285,7 @@ export default function MusicPortfolio({
                 className="absolute inset-0 pointer-events-none"
                 style={{
                     background:
-                        'linear-gradient(to right, #090907 0%, rgba(10,9,7,0.6) 50%, rgba(10,9,7,0.3) 100%)',
+                        'linear-gradient(to right, #090909 0%, rgba(10,10,10,0.6) 50%, rgba(10,10,10,0.3) 100%)',
                 }}
             />
 
@@ -451,7 +451,7 @@ export default function MusicPortfolio({
                                             large enough to scan, with semantic colors.
                                             "$X / Excl" feels readable at a glance. */}
                                         {track.freeDownload ? (
-                                            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#6DC6A4] bg-[#6DC6A4]/10 border border-[#6DC6A4]/30 px-2.5 py-1 rounded-md">
+                                            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#dddddd] bg-[#dddddd]/10 border border-[#dddddd]/30 px-2.5 py-1 rounded-md">
                                                 Free
                                             </span>
                                         ) : (

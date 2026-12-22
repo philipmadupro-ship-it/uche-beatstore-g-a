@@ -4,14 +4,15 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useSessionContext } from '@/hooks/useSessionContext';
+import { resolveColumns } from '@/lib/library/columns';
 import { TrackGridCard } from './TrackGridCard';
 import type { Track } from '@/lib/types';
 
-function renderCard(track: Track) {
+function renderCard(track: Track, ids?: string[]) {
   const qc = new QueryClient();
   return render(
     <QueryClientProvider client={qc}>
-      <TrackGridCard track={track} />
+      <TrackGridCard track={track} columns={resolveColumns(ids)} />
     </QueryClientProvider>,
   );
 }
@@ -47,4 +48,11 @@ describe('TrackGridCard session fit markers', () => {
     expect(container.querySelector('[aria-label="Same key as your session"]')).toBeTruthy();
     expect(container.querySelector('[aria-label="Same tempo as your session"]')).toBeTruthy();
   });
+});
+
+it('renders chosen grid fields in order and omits hidden metadata', () => {
+  const { container } = renderCard(baseTrack, ['title', 'key', 'bpm']);
+  expect(container.textContent).toContain('Key FmBPM 140');
+  expect(container.textContent).not.toContain('2:00');
+  expect(container.querySelector('[aria-label^="Rate "]')).toBeNull();
 });

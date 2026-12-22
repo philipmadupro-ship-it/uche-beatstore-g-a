@@ -3,10 +3,9 @@
 import { useMemo } from 'react';
 import { Music } from 'lucide-react';
 import type { Track } from '@/lib/types';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { PlayGlyph } from '@/components/player/TransportIcons';
+import { PauseGlyph, PlayGlyph } from '@/components/player/TransportIcons';
 
 type TrackWithInlineTags = Track & { track_tags?: Array<{ tag: string; category?: string | null }> };
 
@@ -35,7 +34,6 @@ export function MiniTrackCard({
   onOpenLyrics?: (track: Track) => void;
   onOpenStudio?: (track: Track) => void;
 }) {
-  const reducedMotion = useReducedMotion();
   // Genre first, then mood — the gradient leads on the first entry, so a
   // Browse row of one genre comes out as one colour family.
   const artworkTags = useMemo(() => {
@@ -51,16 +49,16 @@ export function MiniTrackCard({
       onClick={onOpen}
     >
       {/* Cover art + overlays */}
-      <div className={`relative w-full aspect-square rounded-xl overflow-hidden bg-white/[0.04] border mb-2 transition-all ${isCurrent ? 'border-white/60 ring-1 ring-white/30' : 'border-white/10 group-hover:border-white/20'}`}>
+      <div className={`relative w-full shadow-lg shadow-black/50 aspect-square rounded-xl overflow-hidden bg-white/[0.04] border mb-2 transition-all ${isCurrent ? 'border-white/60 ring-1 ring-white/30' : 'border-white/10 group-hover:border-white/20'}`}>
         <ArtworkFallback src={track.cover_url} seed={track.id} alt={track.title} kind="track" tags={artworkTags} className="object-cover">
           <Music size={24} aria-hidden />
         </ArtworkFallback>
         {/* State badge */}
         {track.status && track.status !== 'archived' && (
           <span className={`absolute top-1.5 left-1.5 text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${
-            track.status === 'maq'        ? 'bg-[#1f1a10] text-[#c8a47a] border-[#3d3020]/40' :
-            track.status === 'finished'   ? 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]'   :
-            track.status === 'needs_work' ? 'bg-[#1f1a0a] text-white border-[#3a2f1f]'   : ''
+            track.status === 'maq'        ? 'bg-[#222222] text-[#e0e0e0] border-[#505050]/40' :
+            track.status === 'finished'   ? 'bg-[#282828] text-[#ffffff] border-[#777777]'   :
+            track.status === 'needs_work' ? 'bg-[#191919] text-white border-[#555555]'   : ''
           }`}>
             {track.status === 'maq' ? 'MAQ' : track.status === 'finished' ? '✓' : 'WIP'}
           </span>
@@ -71,9 +69,9 @@ export function MiniTrackCard({
           className={`absolute inset-0 flex items-center justify-center transition-all ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
           aria-label={isPlaying ? 'Pause' : 'Play'}
         >
-          <div className="w-10 h-10 rounded-full bg-black/20 border border-white/30 backdrop-blur-md flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-neutral-800/65 border border-white/30 backdrop-blur-md backdrop-grayscale flex items-center justify-center">
             {isPlaying
-              ? <div className="flex items-end gap-[2px] h-4">{[3,5,7,5,3].map((h,i)=><span key={i} className={`w-[3px] rounded-sm bg-white ${reducedMotion ? '' : 'animate-bounce'}`} style={{height:h,animationDelay:`${i*80}ms`}}/>)}</div>
+              ? <PauseGlyph size={15} />
               : <PlayGlyph size={15} className="text-white ml-0.5" />}
           </div>
         </button>

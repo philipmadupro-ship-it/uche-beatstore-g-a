@@ -117,7 +117,7 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
         try { localStorage.setItem(key, next); } catch { /* Session only. */ }
       }} render={name => <><StudioMark name={name === 'Spectrum' ? 'waves' : 'orb'} size={24} />{name}</>} />
     <BandScrubber {...scrubber} className="mt-2" height={94}
-      visibleSeconds={8 * 60 / Math.max(50, bpm || 120)}
+      visibleSeconds={4 * 60 / Math.max(50, bpm || 120)}
       overlay={<canvas hidden ref={wave} width={960} height={310} aria-hidden
         data-testid="studio-waveform" className="pointer-events-none absolute inset-0 h-full w-full bg-[#0b0b0d]" />} />
   </div>;

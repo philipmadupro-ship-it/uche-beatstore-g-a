@@ -1,11 +1,11 @@
 /* Shared dashboard surfaces. Leave layout and density to the host component. */
 .workspace-pill, .workspace-field, .workspace-tile {
-  background-color: rgb(155 161 173 / 7%);
+  background-color: rgb(160 160 160 / 7%);
   background-image: linear-gradient(165deg, #ffffff0a, transparent 70%);
   border: 1px solid #ffffff20;
   box-shadow: inset 0 1px #ffffff0b, 0 3px 12px #0001;
   backdrop-filter: blur(16px);
-  color: #e6e7ea;
+  color: #e8e8e8;
   transition: background-color .18s, border-color .18s, box-shadow .22s, scale .15s;
 }
 .workspace-pill, .workspace-field {
@@ -25,13 +25,13 @@
 @media (hover: hover) {
   .workspace-pill:not(:disabled):hover, a.workspace-tile:hover {
     color: white;
-    background-image: linear-gradient(115deg,#81dcff29,#b9a2ff24 52%,#ffaab525);
-    border-color: #dedcff66;
-    box-shadow: inset 0 1px #fff3, -5px 2px 18px #76dfff12, 5px 2px 18px #ff96bc16;
+    background-image: linear-gradient(115deg,#ffffff23,#ffffff09 52%,#ffffff18);
+    border-color: #ffffff50;
+    box-shadow: inset 0 1px #fff3, -5px 2px 18px #ffffff0a, 5px 2px 18px #ffffff0a;
   }
 }
 .workspace-pill:focus-visible, .workspace-field:focus-visible, .workspace-tile:focus-visible {
-  outline: 2px solid #cdd9ff;
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 .workspace-pill:not(:disabled):active {
@@ -43,4 +43,49 @@
 }
 @media (pointer: coarse) {
   .workspace-pill, .workspace-field { min-height: 44px; }
+}
+
+/* Apply the neutral palette to dashboard portals as well as the page.
+   Public store themes keep their own producer-selected colours. */
+body:has(.beat-workspace) {
+  --background-primary: #090909;
+  --background-secondary: #111;
+  --background-elevated: #191919;
+  --surface-primary: #101010;
+  --surface-secondary: #171717;
+  --surface-hover: #1d1d1d;
+  --surface-selected: #303030;
+  --surface-active: #333;
+  --text-primary: #fff;
+  --text-secondary: #ccc;
+  --text-tertiary: #aaa;
+  --text-readable: #bbb;
+  --text-muted: #999;
+  --border-default: #303030;
+  --border-strong: #505050;
+  --border-focus: #ddd;
+  --brand-primary: #ddd;
+  --brand-primary-hover: #fff;
+  --brand-primary-active: #bbb;
+  --accent: var(--brand-primary);
+  --accent-light: var(--brand-primary-hover);
+  --accent-dim: var(--brand-primary-active);
+  --accent-tint: #303030;
+  --bg-page: var(--background-primary);
+  --bg-card: var(--surface-primary);
+  --bg-hover: var(--surface-hover);
+  --border: var(--border-default);
+  --border-hover: var(--border-strong);
+  --focus-ring: #fff;
+  --error: #777;
+  --error-strong: #eee;
+  --error-text: #fff;
+}
+.workspace-hub {
+  min-height: 40px;
+  min-width: clamp(90px, 9vw, 144px);
+  font-size: clamp(11px, .95vw, 14px);
+}
+@media (min-width: 1024px) {
+  .workspace-hub { min-height: 44px; }
 }

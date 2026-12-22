@@ -218,7 +218,7 @@ export default function CampaignsPage() {
                     <td>
                       <Link href={`/campaigns/${id}`} title={`Open ${name}`}>{name}</Link>
                       {description && <p className="mt-1 line-clamp-2 break-words text-xs text-white/65">{description}</p>}
-                      <p className="mt-1 text-[10px] text-white/55">
+                      <p className="mt-1 text-[11px] text-white/60">
                         {new Date(created_at).toLocaleDateString()}
                         {nudge_after_days != null && ` · Nudge after ${nudge_after_days}d`}
                       </p>
@@ -228,9 +228,18 @@ export default function CampaignsPage() {
                     </td>
                     <td>{stats.total}</td>
                     <td>{stats.pending}</td>
-                    <td className={stats.placed ? 'text-[#6DC6A4]' : undefined}>{stats.placed}</td>
+                    <td className={stats.placed ? 'text-white font-semibold' : undefined}>{stats.placed}</td>
                     <td>{stats.pass}</td>
-                    <td>{stats.total ? `${Math.round(stats.placed * 100 / stats.total)}%` : '—'}</td>
+                    <td>
+                      {stats.total ? (
+                        <>
+                          {Math.round(stats.placed * 100 / stats.total)}%
+                          <span className={styles.rate} aria-hidden>
+                            <span style={{ width: `${stats.placed * 100 / stats.total}%` }} />
+                          </span>
+                        </>
+                      ) : '—'}
+                    </td>
                     <td><ChevronRight size={15} className="mx-auto text-white/55" aria-hidden /></td>
                   </tr>
                 ))}
@@ -268,7 +277,7 @@ function CampaignMetric({
   icon: React.ReactNode;
   tone?: 'default' | 'good' | 'warm';
 }) {
-  const toneClass = tone === 'good' ? 'text-[#6DC6A4]' : tone === 'warm' ? 'text-white' : 'text-white/80';
+  const toneClass = tone === 'good' ? 'text-white font-bold' : tone === 'warm' ? 'text-white' : 'text-white/80';
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
       <div className="mb-1.5 flex items-center gap-1.5 text-white/50">

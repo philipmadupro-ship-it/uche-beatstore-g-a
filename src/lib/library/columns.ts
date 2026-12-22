@@ -14,6 +14,7 @@
  */
 
 import type { Track, TrackTag } from '@/lib/types';
+import { libraryGenre } from './tag-filter';
 import { statsFor, formatRevenue, type TrackStatsMap } from './track-stats';
 
 export type TrackWithTags = Track & { track_tags?: TrackTag[] };
@@ -95,8 +96,8 @@ export function licenseLabelOf(track: TrackWithTags): string {
  */
 export const LIBRARY_COLUMNS: LibraryColumn[] = [
   { id: 'title',    label: 'Title',      width: 'minmax(0,1.45fr)', align: 'left',  sort: 'title', required: true, value: (t) => t.title },
-  { id: 'tags',     label: 'Tags',       width: 'minmax(0,1fr)',    align: 'left',  value: (t) => (t.track_tags ?? []).map((x) => x.tag).join(', ') },
-  { id: 'genre',    label: 'Genre',      width: 'minmax(0,0.7fr)',  align: 'left',  value: (t) => tagsOf(t, 'genre').join(', ') },
+  { id: 'tags',     label: 'Tags',       width: 'minmax(0,1fr)',    align: 'left',  value: (t) => (t.track_tags ?? []).map((x) => libraryGenre(x) ?? x.tag).join(', ') },
+  { id: 'genre',    label: 'Genre',      width: 'minmax(0,0.7fr)',  align: 'left',  value: (t) => (t.track_tags ?? []).map(libraryGenre).filter(Boolean).join(', ') },
   { id: 'mood',     label: 'Mood',       width: 'minmax(0,0.7fr)',  align: 'left',  value: (t) => tagsOf(t, 'mood').join(', ') },
   { id: 'bpm',      label: 'BPM',        width: '64px',             align: 'right', sort: 'bpm-desc', value: (t) => (t.bpm ? String(t.bpm) : '') },
   { id: 'key',      label: 'Key',        width: '56px',             align: 'right', value: (t) => (t.key ? `${t.key}${t.scale === 'minor' ? 'm' : ''}` : '') },
@@ -154,9 +155,8 @@ export function resolveColumns(ids: unknown): LibraryColumn[] {
     if (!seen.has(id)) resolved.unshift(BY_ID.get(id)!);
   }
 
-  // An empty or wholly invalid preference falls back rather than rendering
-  // a single-column table.
-  return resolved.length > 1 ? resolved : LIBRARY_COLUMNS.filter((c) => DEFAULT_COLUMN_IDS.includes(c.id));
+  // Explicitly selecting just Title is valid. Only recover empty or corrupt preferences.
+  return seen.size > 0 ? resolved : LIBRARY_COLUMNS.filter((c) => DEFAULT_COLUMN_IDS.includes(c.id));
 }
 
 /**

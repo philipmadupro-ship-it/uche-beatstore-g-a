@@ -206,7 +206,7 @@ export function PlayerBar({
           className="fixed bottom-3 right-3 md:bottom-5 md:right-5 z-50"
           style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="ui-pop-up flex items-center gap-1 rounded-[15px] border border-white/[0.12] bg-[#131417]/75 p-1 pr-1.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md backdrop-saturate-150">
+          <div className="ui-pop-up flex items-center gap-1 rounded-[15px] border border-white/[0.12] bg-[#141414]/75 p-1 pr-1.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md backdrop-saturate-150">
             <button
               type="button"
               onClick={() => setCollapsedPersisted(false)}
@@ -362,12 +362,12 @@ export function PlayerBar({
           <button
             aria-label="Close now playing"
             onClick={() => setNowPlayingOpen(false)}
-            className="absolute inset-0 cursor-default"
+            className="absolute inset-0 cursor-default grayscale"
           >
             {displayAmbient && (
               <div
                 className="absolute inset-0 transition-colors duration-700"
-                style={{ background: `linear-gradient(180deg, ${displayAmbient} 0%, #090907 80%)` }}
+                style={{ background: `linear-gradient(180deg, ${displayAmbient} 0%, #090909 80%)` }}
               />
             )}
             {currentTrack.cover_url ? (
@@ -378,7 +378,7 @@ export function PlayerBar({
                 className="w-full h-full object-cover scale-125 blur-[72px] opacity-40"
               />
             ) : null}
-            <div className="absolute inset-0 bg-[#090907]/55 backdrop-blur-2xl" />
+            <div className="absolute inset-0 bg-[#090909]/55 backdrop-blur-2xl" />
           </button>
 
           {/* The translucent now-playing panel. Holds the whole now-playing
@@ -389,7 +389,7 @@ export function PlayerBar({
             aria-modal="true"
             aria-label="Now playing"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121316]/75 backdrop-blur-2xl shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
+            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121212]/75 backdrop-blur-2xl shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between">
@@ -469,7 +469,7 @@ export function PlayerBar({
                     tempo shown above is the tempo you are hearing. */}
                 <SessionTempoBadge bpm={currentTrack.bpm} />
                 {currentTrack.key && (
-                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-[8px] text-[#c8a47a] bg-[#1f1a10]/70 border border-[#3d3020]/40">
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-[8px] text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
                     {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
                   </span>
                 )}

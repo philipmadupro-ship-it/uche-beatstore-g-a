@@ -182,7 +182,7 @@ export function MiniWaveform({
       {/* Playhead on the active track — a slim warm line with a soft glow. */}
       {isActive && (
         <div
-          className="absolute top-0 bottom-0 w-[1.5px] bg-[#F0E6D2] rounded-full pointer-events-none shadow-[0_0_6px_rgba(240,230,210,0.7)]"
+          className="absolute top-0 bottom-0 w-[1.5px] bg-[#ffffff] rounded-full pointer-events-none shadow-[0_0_6px_rgba(255,255,255,0.7)]"
           style={{ left: `${fillPct}%`, transform: 'translateX(-50%)' }}
         />
       )}
