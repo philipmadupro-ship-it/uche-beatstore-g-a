@@ -88,7 +88,7 @@ export function MediaCard({
     <div
       data-testid="media-card-cover"
       className={cn(
-        'relative mb-3 shadow-[0_10px_24px_-6px_#000c] aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
+        'relative mb-3 album-depth aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
         selected ? 'border-white/40' : 'border-white/10 group-hover:border-white/20',
       )}
     >

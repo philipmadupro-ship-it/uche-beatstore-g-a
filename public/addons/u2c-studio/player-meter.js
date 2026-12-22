@@ -1,4 +1,5 @@
 // Use the film's own analysis and drawing code, off the playback thread.
+import { LAYOUT } from './src/v8/layout.js';
 import { playerMeters } from './src/cues/player-meters.js';
 import { clipData } from './src/analysis/clipdata.js';
 import { createCore, stageOf } from './src/v8/core.js';
@@ -6,7 +7,7 @@ import { createMeters } from './src/v8/meters.js';
 
 const stage = stageOf('nigredo');
 const canvas = new OffscreenCanvas(960, 440);
-const wave = new OffscreenCanvas(960, 310);
+const wave = new OffscreenCanvas(1, 1);
 const waveCtx = wave.getContext('2d');
 const ctx = canvas.getContext('2d');
 const cache = new Map();
@@ -59,8 +60,13 @@ self.onmessage = ({ data }) => {
   else draw(ctx, stage, rect, local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
+  const [, , width, height] = LAYOUT.player[data.wide ? '169' : '916'].session;
+  if (wave.width !== width || wave.height !== height) {
+    wave.width = width;
+    wave.height = height;
+  }
   waveCtx.save();
-  views.session(waveCtx, stage, [4, 0, 952, 306], local, 1);
+  views.session(waveCtx, stage, [0, 0, width, height], local, 1);
   waveCtx.restore();
   const waveform = wave.transferToImageBitmap();
   self.postMessage({ bitmap, waveform }, [bitmap, waveform]);

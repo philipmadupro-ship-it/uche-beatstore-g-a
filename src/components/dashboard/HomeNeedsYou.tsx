@@ -22,7 +22,7 @@ const ICONS: Record<DigestItem['domain'], React.ComponentType<{ size?: number; c
   crm: UserPlus,
 };
 const SOURCE_NAMES = { sales: 'Sales', offers: 'Offers', leads: 'Contacts' } as const;
-const SHELL = 'rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3';
+const SHELL = 'rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 sm:px-4 sm:py-3';
 
 export function HomeNeedsYouView({
   attention,
@@ -74,11 +74,11 @@ export function HomeNeedsYouView({
                   <li key={item.id}>
                     <Link
                       href={item.href}
-                      className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      className="-mx-2 flex items-center gap-2 sm:gap-2.5 rounded-lg px-2 py-1.5 sm:py-2 transition-colors hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <Icon size={12} className="shrink-0 text-white/50" />
-                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-white/60">{item.label}</span>
-                      <span className="min-w-0 truncate text-[11px] text-white/80">{item.detail}</span>
+                      <span className="shrink-0 font-mono text-[9px] sm:text-[10px] uppercase tracking-normal sm:tracking-[0.12em] text-white/60">{item.label}</span>
+                      <span className="min-w-0 truncate text-[10px] sm:text-[11px] text-white/80">{item.detail}</span>
                     </Link>
                   </li>
                 );

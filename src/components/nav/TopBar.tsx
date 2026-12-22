@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import {
   ChevronDown,
   Search,
@@ -46,7 +46,13 @@ interface Notification {
 }
 
 export function TopBar() {
+  return <Suspense fallback={null}><WorkspaceNavigation /></Suspense>;
+}
+
+function WorkspaceNavigation() {
   const pathname = usePathname();
+  const query = useSearchParams();
+  const onHome = pathname === '/library' && query.get('view') !== 'all';
   const router = useRouter();
   const openPalette = useCommandPalette((s) => s.setOpen);
   const { logoUrl } = useBrandArtwork();
@@ -275,8 +281,11 @@ export function TopBar() {
               destination is one click from a single row. This is what replaced
               the permanent second row of sub-tabs. */}
           <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
+            {producerChrome && <Link href="/library" aria-current={onHome ? 'page' : undefined}
+              className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[12px] lg:text-sm',
+                onHome ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white')}>Home</Link>}
             {hubs.map((g) => (
-              <HubMenu key={g.key} group={g} active={group?.key === g.key} pathname={pathname} />
+              <HubMenu key={g.key} group={g} active={!onHome && group?.key === g.key} pathname={pathname} />
             ))}
           </nav>
 
@@ -489,6 +498,9 @@ export function TopBar() {
               </button>
             </div>
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
+              {producerChrome && <Link href="/library" onClick={() => setMobileOpen(false)}
+                aria-current={onHome ? 'page' : undefined}
+                className="mb-3 block rounded-lg px-3 py-3 text-sm text-white/75 aria-[current=page]:bg-white/10">Home</Link>}
               {drawerGroups.map((g) => (
                 <div key={g.key} className="mb-4 last:mb-0">
                   <p className="px-3 mb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] text-white/50 flex items-center gap-1.5">
@@ -497,12 +509,12 @@ export function TopBar() {
                   </p>
                   <div className="space-y-0.5">
                     {g.items.map((it) => {
-                      const active = isItemActive(it.href, pathname, it.exact);
+                      const active = !onHome && isItemActive(it.href, pathname, it.exact);
                       const Icon = it.icon;
                       return (
                         <Link
                           key={it.href}
-                          href={it.href}
+                          href={it.href === '/library' ? '/library?view=all' : it.href}
                           onClick={() => setMobileOpen(false)}
                           aria-current={active ? 'page' : undefined}
                           className={cn(
@@ -588,7 +600,7 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
             return (
               <Link
                 key={it.href}
-                href={it.href}
+                href={it.href === '/library' ? '/library?view=all' : it.href}
                 onClick={close}
                 aria-current={itemActive ? 'page' : undefined}
                 className={cn(

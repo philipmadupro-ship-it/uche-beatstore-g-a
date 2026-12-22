@@ -119,7 +119,7 @@ function TrackGridCardImpl({
           ? 'border-white/45 shadow-lg shadow-white/10'
           : selected
             ? 'border-white/20'
-            : 'border-white/10 shadow-[0_7px_18px_-6px_#000c] group-hover:border-white/25'
+            : 'border-white/10 album-depth group-hover:border-white/25'
       }`}>
         {/* No cover falls back to the producer's default artwork, and past
             that to a gradient built from their brand palette and seeded by
@@ -140,7 +140,7 @@ function TrackGridCardImpl({
             <button
               aria-label={`${isActive ? 'Pause' : 'Play'} ${track.title}`}
               onClick={handlePlay}
-              className="glass-play glass-play-surface w-11 h-11 shadow-lg bg-neutral-800/65! backdrop-grayscale! rounded-full flex items-center justify-center"
+              className="glass-play glass-play-surface size-10 sm:size-11 shadow-lg bg-neutral-900/55! hover:bg-neutral-700/70! backdrop-grayscale! rounded-full flex items-center justify-center"
             >
               {isActive ? (
                 <PauseGlyph size={20} />
@@ -225,7 +225,7 @@ function TrackGridCardImpl({
         }`}>
           {track.title}
         </h4>
-        {track.description?.trim() && <p className="mb-1.5 line-clamp-2 break-words font-mono text-[11px] leading-relaxed text-white/70">{track.description}</p>}
+        {track.description?.trim() && <p className="mb-1.5 line-clamp-1 sm:line-clamp-2 break-words font-mono text-[10px] sm:text-[11px] leading-snug text-white/70">{track.description}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] leading-relaxed text-white/65">
           {columns.map(column => {
             const { id, label } = column;

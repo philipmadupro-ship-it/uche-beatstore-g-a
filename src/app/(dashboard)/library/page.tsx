@@ -22,9 +22,9 @@ import {
 } from 'lucide-react';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { handOffSelection } from '@/lib/addons/batch-handoff';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveHomeRows, selectRowTracks, type HomeRowConfig } from '@/lib/dashboard/home-config';
 import { pickUpWhereLeftOff } from '@/lib/dashboard/continue';
 import { getCached, setCached } from '@/lib/client-cache';
@@ -51,7 +51,7 @@ import { BulkEditPanel } from '@/components/crm/BulkEditPanel';
 import { filtersForHomeRow } from '@/lib/library/home-row-filters';
 import { matchesLibraryFilters, matchesLibrarySearch } from '@/lib/library/filter-tracks';
 import { sortForHomeRow, type LibrarySortMode } from '@/lib/library/sort-modes';
-import { decodeLibraryView, encodeLibraryView, hasLibraryViewParams } from '@/lib/library/view-state';
+import { decodeLibraryView, encodeLibraryView } from '@/lib/library/view-state';
 import { AddToCollectionModal } from '@/components/library/AddToCollectionModal';
 import { addTracksToCollection, collectSummary, collectionHref, type CollectionKind, type CollectTarget } from '@/lib/library/collect-selection';
 import { buildTagFacetOptions, libraryGenre } from '@/lib/library/tag-filter';
@@ -109,6 +109,10 @@ type HomePlaylist = Playlist & CollectionPreview;
 type HomeProject = Project & CollectionPreview;
 
 export default function LibraryPage() {
+  return <Suspense fallback={null}><LibraryWorkspace /></Suspense>;
+}
+
+function LibraryWorkspace() {
   // Proper Track typing rather than the previous `any[]` — catches column
   // renames at compile time and gives the drawer call sites real
   // intellisense on `track.bpm`, `track.energy`, etc.
@@ -179,6 +183,7 @@ export default function LibraryPage() {
   const [selectedTrack, setSelectedTrack] = useState<Track | null>(null);
   const [shareTarget, setShareTarget] = useState<Track | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'grid' | 'portfolio'>('list');
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -294,9 +299,7 @@ export default function LibraryPage() {
     const sync = () => {
       const mobile = media.matches;
       setIsMobileViewport(mobile);
-      if (mobile) {
-        setBrowseMode('all');
-      }
+
     };
     sync();
     media.addEventListener('change', sync);
@@ -665,35 +668,31 @@ export default function LibraryPage() {
   // Browse-vs-All, the Filters menu and the sort round-trip through the query
   // string (lib/library/view-state), so a refresh, a bookmark or Back from a
   // track keeps the view — "See all → WIP" is now a link you can keep.
-  // Read once on mount, then mirrored with replaceState (no history spam, no
-  // router round-trip, no Suspense boundary the way useSearchParams needs).
-  // `urlReady` is STATE, not a ref: the mirror effect must not run in the same
-  // commit as the read, or it would write the still-default state over the URL
-  // it is about to apply.
+  // Home and Catalog share this route. Apply navigation changes, but
+  // don't reopen the filter sheet after our own history.replaceState.
+  const query = useSearchParams().toString();
+  const mirrored = useRef<string | null>(null);
   const [urlReady, setUrlReady] = useState(false);
   useEffect(() => {
-    if (hasLibraryViewParams(window.location.search)) {
-      const restored = decodeLibraryView(window.location.search);
-      setFilters(restored.filters);
-      setSortMode(restored.sort);
-      setBrowseMode(restored.browse);
-      // A filtered link should show what it is filtering by.
-      if (hasActiveFilters(restored.filters)) setShowFilters(true);
-    }
+    if (mirrored.current === query) return;
+    mirrored.current = query;
+    const restored = decodeLibraryView(query);
+    setFilters(restored.filters);
+    setSortMode(restored.sort);
+    setBrowseMode(restored.browse);
+    setShowFilters(hasActiveFilters(restored.filters));
+    setSearch('');
     setUrlReady(true);
-  }, []);
+  }, [query]);
   useEffect(() => {
     if (!urlReady) return;
-    // Phones always show All tracks, so it is not a choice worth recording.
-    const qs = encodeLibraryView({
-      browse: isMobileViewport ? 'sections' : browseMode,
-      sort: sortMode,
-      filters,
-    });
+    const qs = encodeLibraryView({ browse: browseMode, sort: sortMode, filters });
     const { pathname, search, hash } = window.location;
-    const next = `${pathname}${qs ? `?${qs}` : ''}${hash}`;
-    if (next !== `${pathname}${search}${hash}`) window.history.replaceState(window.history.state, '', next);
-  }, [urlReady, isMobileViewport, browseMode, sortMode, filters]);
+    if (qs !== search.slice(1)) {
+      mirrored.current = qs;
+      window.history.replaceState(null, '', pathname + (qs ? '?' + qs : '') + hash);
+    }
+  }, [urlReady, browseMode, sortMode, filters]);
   const [currentPage, setCurrentPage] = useState(0);
   const PAGE_SIZE = 50;
 
@@ -1142,14 +1141,10 @@ export default function LibraryPage() {
   // Portfolio is an immersive full-bleed mode — early-return replaces
   // the entire library page chrome with just MusicPortfolio (which
   // exposes its own onExit chip to come back to list view).
-  const effectiveViewMode = isMobileViewport && viewMode === 'portfolio' ? 'list' : viewMode;
-  const effectiveBrowseMode = isMobileViewport ? 'all' : browseMode;
-  // Home content — the four hub tiles, the cross-surface digest and the sell
-  // readiness panel — belongs to Browse, not to the catalogue list. Mobile has
-  // no Browse mode (the toggle is hidden and the mode is forced to 'all'), so
-  // it keeps them rather than losing them outright; deciding where they live on
-  // a phone is a separate question from unclogging the desktop list.
-  const showHomeContent = effectiveBrowseMode === 'sections' || isMobileViewport;
+  const effectiveBrowseMode = browseMode;
+  const compactTools = isMobileViewport && !toolsOpen;
+  const showHomeContent = browseMode === 'sections';
+  const effectiveViewMode = (isMobileViewport || showHomeContent) && viewMode === 'portfolio' ? 'list' : viewMode;
 
   if (effectiveViewMode === 'portfolio') {
     return (
@@ -1203,7 +1198,7 @@ export default function LibraryPage() {
             toolbar sit underneath, outside the hero, so the hero only
             owns identity + primary intent. */}
         {/* ── Hero — Spotify-style: large cover + blurred backdrop ── */}
-        <div className="relative mb-5 rounded-[28px] overflow-hidden border border-white/[0.06] transition-all duration-700" style={{ minHeight: 160 }}>
+        <div hidden={compactTools && !showHomeContent && !selectMode} className="relative mb-5 rounded-[28px] overflow-hidden border border-white/[0.06] transition-all duration-700" style={{ minHeight: 160 }}>
           {/* Full-bleed blurred backdrop from cover art */}
           <div
             className="absolute inset-0 z-0 bg-cover bg-center scale-110 transition-all duration-700"
@@ -1218,7 +1213,7 @@ export default function LibraryPage() {
           {/* Dark overlay so text stays readable */}
           <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(135deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.75) 60%, rgba(10,10,10,0.92) 100%)' }} />
 
-          <div className="relative z-10 flex items-end gap-5 md:gap-7 p-5 sm:p-7">
+          <div className="relative z-10 flex items-center sm:items-end gap-3 sm:gap-5 md:gap-7 p-4 sm:p-7">
             {/* Square cover tile — like Spotify playlist header */}
             {/* `relative` is load-bearing: the cover is a next/image `fill`
                 (absolute, inset 0), which resolves against the nearest
@@ -1247,14 +1242,14 @@ export default function LibraryPage() {
                 {currentTrack ? 'Now playing' : 'Your workspace'}
               </p>
               <h1 className="text-[24px] sm:text-[32px] md:text-[40px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
-                {currentTrack?.title ?? 'Home'}
+                {currentTrack?.title ?? (showHomeContent ? 'Home' : 'Library')}
               </h1>
-              <p className="text-[11px] font-mono text-white/50 mb-4">
+              <p className="text-[11px] font-mono text-white/50 mb-1 sm:mb-4">
                 {currentTrack
                   ? [currentTrack.bpm && `${currentTrack.bpm} BPM`, currentTrack.key && `${currentTrack.key}${currentTrack.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ')
                   : `${tracks.length} track${tracks.length !== 1 ? 's' : ''}${totalDurationLabel ? ` · ${totalDurationLabel}` : ''}`}
               </p>
-              <div className="flex items-center gap-x-2 gap-y-3 flex-wrap">
+              <div className={compactTools && !selectMode ? 'hidden' : 'flex items-center gap-2 flex-wrap'}>
                 <LiquidGlassButton onClick={playAll} disabled={!filtered.length}>
                   <PlayGlyph size={12} className="mr-1.5" /> Play all
                 </LiquidGlassButton>
@@ -1296,6 +1291,11 @@ export default function LibraryPage() {
           <LiquidGlassButton active size="md" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
             <Upload size={13} /> Upload {uploadLabel}
           </LiquidGlassButton>
+          <button type="button" className="workspace-pill ml-auto inline-flex h-9 items-center gap-1 px-3 text-[11px] text-white/80 sm:hidden"
+            aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>
+            Tools <ChevronDown size={12} className={toolsOpen ? 'rotate-180' : ''} />
+          </button>
+          {!compactTools && <>
           {/* Type, state, tags and destination for the NEXT upload — the drop zone
               is hidden on this page, so this is where they are chosen. */}
           <UploadOptions className="workspace-pill" />
@@ -1345,6 +1345,7 @@ export default function LibraryPage() {
               </>
             )}
           </div>
+          </>}
         </div>
 
         {/* ── Dashboard — Spotify-style home content ──────────────
@@ -1537,7 +1538,7 @@ export default function LibraryPage() {
         {/* ── Smart playlists — saved auto-updating filter views ──── */}
         {(smartPlaylists.length > 0 || hasActiveFilters(filters)) && (
           <div className="flex items-center gap-2 flex-wrap mb-4">
-            <span className="text-[9px] font-mono uppercase tracking-wider text-white/40 shrink-0">Smart playlists:</span>
+            <span className="hidden sm:inline text-[9px] font-mono uppercase tracking-wider text-white/40 shrink-0">Smart playlists:</span>
             {smartPlaylists.map((sp) => (
               <span key={sp.id} className={`group inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-[10px] font-medium border transition-all ${
                 activeSmartId === sp.id ? 'bg-white/[0.14] text-white border-white/30' : 'border-white/10 text-white/60 hover:text-white hover:border-white/20'
@@ -1705,7 +1706,7 @@ export default function LibraryPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-4 mb-8">
             {pageTracks.map((t) => (
               <TrackGridCard
                 columns={activeColumns}

@@ -25,6 +25,18 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
   });
   const canvas = useRef<HTMLCanvasElement>(null);
   const wave = useRef<HTMLCanvasElement>(null);
+  const [waveHeight, setWaveHeight] = useState(94);
+  useEffect(() => {
+    const panel = canvas.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      // Preserve the Studio Player session proportions even in a narrow desktop drawer.
+      setWaveHeight(Math.round(width * (width >= 480 ? 200 / 1192 : 280 / 984)));
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
   const worker = useRef<Worker | null>(null);
   const reduced = useReducedMotion();
   const position = useRef({ mode, time, reduced });
@@ -77,7 +89,11 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
           ctx.clearRect(0, 0, 960, 440);
           ctx.drawImage(data.bitmap, 0, 0, 960, 440);
           if (lower && waveCtx) {
-            waveCtx.clearRect(0, 0, 960, 310);
+            if (lower.width !== data.waveform.width || lower.height !== data.waveform.height) {
+              lower.width = data.waveform.width;
+              lower.height = data.waveform.height;
+            }
+            waveCtx.clearRect(0, 0, lower.width, lower.height);
             waveCtx.drawImage(data.waveform, 0, 0);
             lower.hidden = false;
           }
@@ -92,11 +108,12 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
         const { time, mode, reduced } = position.current;
         if (busy || document.hidden || !el?.clientWidth) return;
         const height = Math.round(960 * el.clientHeight / el.clientWidth);
-        const frame = mode + ':' + height + ':' + Math.floor(time * (reduced ? 1 : 30));
+        const wide = el.clientWidth >= 480;
+        const frame = mode + ':' + wide + ':' + height + ':' + Math.floor(time * (reduced ? 1 : 30));
         if (frame === last) return;
         busy = mode;
         last = frame;
-        engine.postMessage({ time, height, mode: mode.toLowerCase() });
+        engine.postMessage({ time, height, wide, mode: mode.toLowerCase() });
       }, 33);
       signal.addEventListener('abort', () => clearInterval(interval));
     }
@@ -116,9 +133,9 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
         setMode(next);
         try { localStorage.setItem(key, next); } catch { /* Session only. */ }
       }} render={name => <><StudioMark name={name === 'Spectrum' ? 'waves' : 'orb'} size={24} />{name}</>} />
-    <BandScrubber {...scrubber} className="mt-2" height={94}
+    <BandScrubber {...scrubber} className="mt-2" height={waveHeight}
       visibleSeconds={4 * 60 / Math.max(50, bpm || 120)}
-      overlay={<canvas hidden ref={wave} width={960} height={310} aria-hidden
+      overlay={<canvas hidden ref={wave} width={984} height={280} aria-hidden
         data-testid="studio-waveform" className="pointer-events-none absolute inset-0 h-full w-full bg-[#0b0b0d]" />} />
   </div>;
 }
