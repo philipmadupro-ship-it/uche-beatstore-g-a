@@ -7,7 +7,8 @@
  */
 
 import Link from 'next/link';
-import { FolderOpen, ListMusic, Music } from 'lucide-react';
+import { CollectionArtwork } from '@/components/library/CollectionArtwork';
+import { Music } from 'lucide-react';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import type { Track } from '@/lib/types';
@@ -16,8 +17,8 @@ import type { ContinueCollection, ContinueItem } from '@/lib/dashboard/continue'
 type StripTrack = Track;
 type StripItem = ContinueItem<Track>;
 
-const TILE = 'group relative block w-[112px] shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:w-[132px]';
-const COVER = 'relative mb-2 aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20';
+const TILE = 'group relative block w-[38vw] max-w-[190px] shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
+const COVER = 'relative mb-2 aspect-square w-full overflow-hidden rounded-[9px] border border-white/10 bg-white/[0.04] transition-colors group-hover:border-white/20';
 
 export function PickUpStrip({
   items,
@@ -58,14 +59,12 @@ export function PickUpStrip({
               </button>
             );
           }
-          const c: ContinueCollection & { cover_url?: string | null } = item.kind === 'project' ? item.project : item.playlist;
+          const c: ContinueCollection & { cover_url?: string | null; preview_covers?: string[] } = item.kind === 'project' ? item.project : item.playlist;
           const isProject = item.kind === 'project';
           return (
             <Link key={`${item.kind}-${item.id}`} href={isProject ? `/projects/${item.id}` : `/playlists/${item.id}`} className={TILE}>
               <div className={COVER}>
-                <ArtworkFallback src={c.cover_url ?? null} seed={item.id} alt="" kind={isProject ? 'project' : 'playlist'} className="object-cover">
-                  {isProject ? <FolderOpen size={24} aria-hidden /> : <ListMusic size={24} aria-hidden />}
-                </ArtworkFallback>
+                <CollectionArtwork item={c} kind={item.kind} />
               </div>
               <p className="truncate text-[11px] font-medium text-white">{c.name}</p>
               <p className="mt-0.5 font-mono text-[9px] text-white/50">{isProject ? 'Project' : 'Playlist'} · {c.track_count ?? 0} tracks</p>

@@ -59,6 +59,7 @@ import { FilterBar, LibraryFilters, DEFAULT_FILTERS, hasActiveFilters, activeFil
 import { summarizeTriage, type TriageStage } from '@/lib/library/triage';
 import { SellReadinessPanel } from '@/components/library/SellReadinessPanel';
 import { HomeNeedsYou } from '@/components/dashboard/HomeNeedsYou';
+import { CollectionArtwork } from '@/components/library/CollectionArtwork';
 import { PickUpStrip } from '@/components/dashboard/PickUpStrip';
 import { EmptyHome } from '@/components/dashboard/EmptyHome';
 import { ContentShareModal } from '@/components/share/ContentShareModal';
@@ -103,8 +104,9 @@ type TrackTag = { tag: string; category?: string | null };
 type TrackWithInlineTags = Track & { track_tags?: TrackTag[] };
 
 // List APIs attach `track_count` at read time (junction-count join).
-type HomePlaylist = Playlist & { track_count?: number };
-type HomeProject = Project & { track_count?: number };
+type CollectionPreview = { track_count?: number; preview_covers?: string[] };
+type HomePlaylist = Playlist & CollectionPreview;
+type HomeProject = Project & CollectionPreview;
 
 export default function LibraryPage() {
   // Proper Track typing rather than the previous `any[]` — catches column
@@ -758,23 +760,19 @@ export default function LibraryPage() {
       });
   }, [tracks, playlists, projects, playsByTrack, matched]);
 
-  // "Pick up where you left off": data Home already holds, no extra fetch. The
-  // lone Playlists / Projects rows below drop out only when the strip already
-  // shows every one of them; otherwise they stay (and the strip links to both).
+  // Keep small libraries compact. Larger collections get dedicated shelves
+  // on phones too, without repeating the same covers in Continue.
+  const showShelves = playlists.length > 1 || projects.length > 1;
   const stripItems = useMemo(
-    () => pickUpWhereLeftOff({ recentTracks: visibleHistory, projects, playlists }),
-    [visibleHistory, projects, playlists],
-  );
-  const stripProjectCount = stripItems.filter((i) => i.kind === 'project').length;
-  const stripPlaylistCount = stripItems.filter((i) => i.kind === 'playlist').length;
-  const browseRows = useMemo(
-    () => homeRows.filter((row) => {
-      if (row.cfg.source === 'projects') return row.projects.some((p) => !stripItems.some((i) => i.kind === 'project' && i.id === p.id));
-      if (row.cfg.source === 'playlists') return row.playlists.some((p) => !stripItems.some((i) => i.kind === 'playlist' && i.id === p.id));
-      return true;
+    () => pickUpWhereLeftOff({
+      recentTracks: visibleHistory,
+      projects: showShelves ? [] : projects,
+      playlists: showShelves ? [] : playlists,
     }),
-    [homeRows, stripItems],
+    [visibleHistory, projects, playlists, showShelves],
   );
+  const shelves = homeRows.filter(row => row.cfg.source === 'playlists' || row.cfg.source === 'projects');
+  const browseRows = homeRows.filter(row => !shelves.includes(row));
 
   // Total library duration shown in the hero.
   const totalDurationLabel = useMemo(() => {
@@ -1167,6 +1165,24 @@ export default function LibraryPage() {
     );
   }
 
+  const renderRow = (row: typeof homeRows[number]) => (
+    <HomeRow
+      key={row.cfg.id}
+      cfg={row.cfg}
+      tracks={row.tracks}
+      playlists={row.playlists}
+      projects={row.projects}
+      recentHistory={row.isRecent ? visibleHistory : undefined}
+      currentTrackId={currentTrack?.id ?? null}
+      isPlaying={isPlaying}
+      onPlayTrack={(t) => playTrack(t, row.isRecent ? visibleHistory : row.tracks)}
+      onOpenTrack={(t) => setSelectedTrack(t)}
+      onOpenLyrics={handleOpenLyrics}
+      onOpenStudio={handleOpenStudio}
+      onSeeAll={() => handleSeeAll(row.cfg)}
+    />
+  );
+
   return (
     <DashboardLayout>
       <PageContainer className="md:pt-10">
@@ -1338,11 +1354,12 @@ export default function LibraryPage() {
           <HomeNeedsYou quietWhenClear={!loading && tracks.length === 0}>
             <SellReadinessPanel tracks={tracks} hasDefaultPrice={hasDefaultPrice} />
           </HomeNeedsYou>
+          {showShelves && shelves.length > 0 && (
+            <div className="space-y-6 py-2">{shelves.map(renderRow)}</div>
+          )}
           <PickUpStrip
             items={stripItems}
             onPlayTrack={(t) => playTrack(t, visibleHistory)}
-            moreProjects={projects.length > stripProjectCount}
-            morePlaylists={playlists.length > stripPlaylistCount}
           />
 
           {/* Row A: Spotify pinned-style grid — 2 per row on mobile, 4 on md */}
@@ -1442,23 +1459,7 @@ export default function LibraryPage() {
           <div className="mb-6 space-y-1">
             {/* ── Config-driven rows ───────────────────────────────── */}
             <div className="space-y-6">
-              {browseRows.map((row) => (
-                <HomeRow
-                  key={row.cfg.id}
-                  cfg={row.cfg}
-                  tracks={row.tracks}
-                  playlists={row.playlists}
-                  projects={row.projects}
-                  recentHistory={row.isRecent ? visibleHistory : undefined}
-                  currentTrackId={currentTrack?.id ?? null}
-                  isPlaying={isPlaying}
-                  onPlayTrack={(t) => playTrack(t, row.isRecent ? visibleHistory : row.tracks)}
-                  onOpenTrack={(t) => setSelectedTrack(t)}
-                  onOpenLyrics={handleOpenLyrics}
-                  onOpenStudio={handleOpenStudio}
-                  onSeeAll={() => handleSeeAll(row.cfg)}
-                />
-              ))}
+              {browseRows.map(renderRow)}
             </div>
 
             {/* Upload — no permanent drop panel here; the hero "Upload beat"
@@ -2007,42 +2008,21 @@ export default function LibraryPage() {
   );
 }
 
-// ── MiniPlaylistCard ─────────────────────────────────────────────
-function MiniPlaylistCard({ playlist }: { playlist: HomePlaylist }) {
+function CollectionCover({ item, kind }: {
+  item: HomePlaylist | HomeProject;
+  kind: 'playlist' | 'project';
+}) {
+  const count = item.track_count ?? 0;
   return (
-    <Link href={`/playlists/${playlist.id}`} className="group relative shrink-0 w-[112px] sm:w-[132px] cursor-pointer block">
-      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 group-hover:border-white/20 mb-2 transition-all">
-        <ArtworkFallback src={playlist.cover_url} seed={playlist.id} alt={playlist.name} kind="playlist" className="object-cover">
-          <ListMusic size={24} aria-hidden />
-        </ArtworkFallback>
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all bg-black/30">
-          <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center">
-            <PlayGlyph size={15} className="text-white ml-0.5" />
-          </div>
-        </div>
+    <Link href={`/${kind}s/${item.id}`} className="group block w-[38vw] max-w-[190px] shrink-0 snap-start rounded-lg focus-visible:outline-white">
+      <div className="relative mb-2 aspect-square overflow-hidden rounded-[9px] bg-white/5 ring-1 ring-inset ring-white/10">
+        <CollectionArtwork item={item} kind={kind} />
+        <span className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-xl border border-white/20 bg-black/35 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <ArrowRight size={15} aria-hidden />
+        </span>
       </div>
-      <p className="text-[11px] font-medium truncate text-white">{playlist.name}</p>
-      <p className="text-[9px] font-mono text-white/50 mt-0.5">{playlist.track_count ?? 0} tracks</p>
-    </Link>
-  );
-}
-
-// ── MiniProjectCard ──────────────────────────────────────────────
-function MiniProjectCard({ project }: { project: HomeProject }) {
-  return (
-    <Link href={`/projects/${project.id}`} className="group relative shrink-0 w-[112px] sm:w-[132px] cursor-pointer block">
-      <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 group-hover:border-white/20 mb-2 transition-all">
-        <ArtworkFallback src={project.cover_url} seed={project.id} alt={project.name} kind="project" className="object-cover">
-          <FolderOpen size={24} aria-hidden />
-        </ArtworkFallback>
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all bg-black/30">
-          <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center">
-            <ArrowRight size={14} className="text-white" />
-          </div>
-        </div>
-      </div>
-      <p title={project.name} className="font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white">{project.name}</p>
-      <p className="text-[9px] font-mono text-white/50 mt-0.5 capitalize">{project.status?.replace('_', ' ') ?? 'project'} · {project.track_count ?? 0} tracks</p>
+      <p title={item.name} className="truncate font-mono text-[13px] font-semibold text-white">{item.name}</p>
+      <p className="mt-1 font-mono text-[10px] text-white/60">{count} {count === 1 ? 'track' : 'tracks'}</p>
     </Link>
   );
 }
@@ -2086,10 +2066,10 @@ function HomeRow({
           {cfg.subtitle && <p className="text-[9px] font-mono text-white/40 mt-0.5">{cfg.subtitle}</p>}
         </div>
         <div className="flex items-center gap-1.5">
-          <button onClick={() => scroll('left')} className="hidden sm:flex w-6 h-6 rounded-full bg-white/[0.04] border border-white/10 items-center justify-center text-white/60 hover:text-white hover:border-white/20 transition-all opacity-0 group-hover/row:opacity-100">
+          <button aria-label={`Previous ${cfg.title}`} onClick={() => scroll('left')} className="hidden sm:flex w-6 h-6 rounded-full bg-white/[0.04] border border-white/10 items-center justify-center text-white/60 hover:text-white hover:border-white/20 transition-all opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100">
             <ChevronLeft size={12} />
           </button>
-          <button onClick={() => scroll('right')} className="hidden sm:flex w-6 h-6 rounded-full bg-white/[0.04] border border-white/10 items-center justify-center text-white/60 hover:text-white hover:border-white/20 transition-all opacity-0 group-hover/row:opacity-100">
+          <button aria-label={`Next ${cfg.title}`} onClick={() => scroll('right')} className="hidden sm:flex w-6 h-6 rounded-full bg-white/[0.04] border border-white/10 items-center justify-center text-white/60 hover:text-white hover:border-white/20 transition-all opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100">
             <ChevronRight size={12} />
           </button>
           {cfg.source === 'tracks' && (
@@ -2101,7 +2081,7 @@ function HomeRow({
           {cfg.source === 'projects' && <Link href="/projects" className="text-[9px] font-mono text-white/40 hover:text-white/80 transition-colors">See all →</Link>}
         </div>
       </div>
-      <div ref={scrollRef} className="flex gap-2.5 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-hide scroll-smooth">
+      <div ref={scrollRef} className="flex snap-x snap-proximity gap-3 sm:gap-4 overflow-x-auto py-1 -mx-1 px-1 scrollbar-hide motion-safe:scroll-smooth">
         {cfg.source === 'recent' && recentHistory?.map((t) => (
           <MiniTrackCard key={t.id} track={t} isCurrent={currentTrackId === t.id}
             isPlaying={isPlaying && currentTrackId === t.id}
@@ -2114,8 +2094,8 @@ function HomeRow({
             onPlay={() => onPlayTrack(t)} onOpen={() => onOpenTrack(t)}
             onOpenLyrics={onOpenLyrics} onOpenStudio={onOpenStudio} />
         ))}
-        {cfg.source === 'playlists' && playlists.map((pl) => <MiniPlaylistCard key={pl.id} playlist={pl} />)}
-        {cfg.source === 'projects' && projects.map((pr) => <MiniProjectCard key={pr.id} project={pr} />)}
+        {cfg.source === 'playlists' && playlists.map((pl) => <CollectionCover key={pl.id} item={pl} kind="playlist" />)}
+        {cfg.source === 'projects' && projects.map((pr) => <CollectionCover key={pr.id} item={pr} kind="project" />)}
       </div>
     </div>
   );

@@ -206,11 +206,11 @@ export function PlayerBar({
           className="fixed bottom-3 right-3 md:bottom-5 md:right-5 z-50"
           style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="ui-pop-up flex items-center gap-1 rounded-full border border-white/[0.10] bg-white/[0.03] p-1 pr-1.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md backdrop-saturate-150">
+          <div className="ui-pop-up flex items-center gap-1 rounded-[15px] border border-white/[0.12] bg-[#131417]/75 p-1 pr-1.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md backdrop-saturate-150">
             <button
               type="button"
               onClick={() => setCollapsedPersisted(false)}
-              className="relative size-9 overflow-hidden rounded-full border border-white/[0.08]"
+              className="relative size-9 overflow-hidden rounded-[10px] border border-white/[0.08]"
               aria-label={`Expand player — ${currentTrack.title || 'Untitled'}`}
               title="Expand player"
             >
@@ -269,7 +269,7 @@ export function PlayerBar({
               studio. Progressive disclosure on narrow screens — phone
               keeps only Queue, tablet adds Shuffle/Repeat, desktop adds
               the volume slider. */}
-          <div className="flex items-center gap-1 shrink-0 pl-2 md:border-l md:border-white/[0.07] md:ml-1">
+          <div className="flex items-center gap-0 sm:gap-1 shrink-0 sm:pl-2 md:border-l md:border-white/[0.07] md:ml-1">
             {/* Shuffle + Repeat — hidden below sm (phones) since the
                 pill is already cramped with transport + cover. Volume
                 stays hidden until md per its hover-slider design. */}
@@ -308,14 +308,14 @@ export function PlayerBar({
             </button>
             <button
               onClick={() => setQueueOpen(true)}
-              className="relative flex items-center gap-1 px-2 h-7 text-white/60 hover:text-white transition-colors rounded-full hover:bg-white/[0.04]"
+              className="relative hidden min-[360px]:flex items-center gap-1 size-9 justify-center sm:w-auto sm:px-2 sm:h-7 text-white/75 hover:text-white transition-colors rounded-full hover:bg-white/[0.04]"
               aria-label="Queue"
             >
               <ListMusic size={12} />
               {queue.length > 0 && (() => {
                 const pos = queue.findIndex((t) => t.id === currentTrack?.id);
                 return (
-                  <span className="text-[9px] font-mono tabular-nums leading-none">
+                  <span className="hidden sm:inline text-[9px] font-mono tabular-nums leading-none">
                     {pos >= 0 ? `${pos + 1}/${queue.length}` : queue.length}
                   </span>
                 );
@@ -378,10 +378,10 @@ export function PlayerBar({
                 className="w-full h-full object-cover scale-125 blur-[72px] opacity-40"
               />
             ) : null}
-            <div className="absolute inset-0 bg-[#090907]/70 backdrop-blur-2xl" />
+            <div className="absolute inset-0 bg-[#090907]/55 backdrop-blur-2xl" />
           </button>
 
-          {/* The card — solid, luxury, centered. Holds the whole now-playing
+          {/* The translucent now-playing panel. Holds the whole now-playing
               experience: vinyl, title, waveform, transport, volume. */}
           <div
             ref={nowPlayingPanelRef}
@@ -389,7 +389,7 @@ export function PlayerBar({
             aria-modal="true"
             aria-label="Now playing"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[20px] border border-white/[0.09] bg-[#121316] shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
+            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121316]/75 backdrop-blur-2xl shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between">
@@ -418,7 +418,7 @@ export function PlayerBar({
             <div className="flex justify-center pt-1">
               <div
                 data-testid="now-playing-cover"
-                className="relative shrink-0 overflow-hidden rounded-[18px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
+                className="relative shrink-0 overflow-hidden rounded-[11px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
                 style={{ width: coverSize, maxWidth: '100%', aspectRatio: '1' }}
               >
                 {currentTrack.cover_url ? (
@@ -524,7 +524,7 @@ export function PlayerBar({
                   onClick={handlePrimaryPlay}
                   disabled={!streamStatus.canAttemptPlayback}
                   className={cn(
-                    'bg-transparent border border-white/25 text-white shadow-[inset_0_1px_2px_#ffffff22,0_0_18px_#ffffff12] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full transition-transform duration-150 active:scale-95',
+                    'bg-transparent border border-white/25 text-white shadow-[inset_0_1px_2px_#ffffff22,0_0_18px_#ffffff12] grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[17px] transition-transform duration-150 active:scale-95',
                     streamStatus.canAttemptPlayback ? 'hover:scale-[1.04]' : 'cursor-not-allowed opacity-55',
                   )}
                   aria-label={isPlaying ? 'Pause' : 'Play'}

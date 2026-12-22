@@ -272,6 +272,27 @@ test.describe('dashboard player', () => {
     await stubSupabase?.close();
   });
 
+  test('Library shelves preserve custom covers and compose playlist artwork on phones', async ({ page, context, baseURL }) => {
+    test.skip(!stubSupabase, 'needs the stub Supabase');
+    await context.addCookies([signInCookie(baseURL!)]);
+    await stub(page);
+    const previews = [2, 3, 4].map(n => `/images/hero-abstract-${n}.jpg`);
+    await page.route('**/api/playlists', route => route.fulfill({ json: {
+      playlists: [
+        { id: 'one', name: 'Favourites', preview_covers: previews, track_count: 3 },
+        { id: 'two', name: 'Sessions', preview_covers: previews, cover_url: previews[0] },
+      ],
+    } }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/library');
+    const shelf = page.getByTestId('home-row-playlists');
+    const first = shelf.getByRole('link', { name: /Favourites/ });
+    await expect(first).toHaveAttribute('href', '/playlists/one');
+    await expect(first.locator('img')).toHaveCount(3);
+    await expect(shelf.getByRole('link', { name: /Sessions/ }).locator('img')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
   for (const layout of ['Portfolio', 'Grid']) {
     test(`Library ${layout} can pause and resume the selected beat without resetting playback`, async ({ page, context, baseURL }) => {
       test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');
