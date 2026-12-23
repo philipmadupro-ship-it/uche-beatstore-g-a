@@ -78,3 +78,16 @@ Use **openDAW** as the engine, because it is the only one that runs inside a web
 
 ## 6. Artist marketplace (parked)
 Artists sell songs and projects to fans, Bandcamp style, with few licence choices. Needs its own decisions: payouts to other people, fees, tax, refunds, content rights.
+
+## UI redesign (next, waiting for the design branch)
+
+ChatGPT's version is on `design/beatstore-player` (commit `edbaa9da`), which was not on GitHub as of 23 Dec 2026. Once it is pushed: review it first, then improve it on that branch, with phone and desktop screenshots before any merge.
+
+The owner's brief:
+
+- Glass look, close to Tidal, on full black.
+- Better buttons and better dropdowns.
+- Text sizes and text spacing made consistent.
+- Icons straight, aligned and well placed; nothing looks detached.
+- The Library's "Upload beat" button says only "Upload".
+- A better player on phones.
