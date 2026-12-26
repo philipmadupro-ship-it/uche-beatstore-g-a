@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Check, Plus, Trash2, Loader2, ClipboardList } from 'lucide-react';
+import { Check, Plus, Trash2, Loader2, ClipboardList } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { nanoid } from 'nanoid';
 

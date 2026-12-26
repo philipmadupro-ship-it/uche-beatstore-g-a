@@ -15,7 +15,7 @@
  * is happening rather than leaving it to be inferred.
  */
 
-import { Bookmark, ClipboardPaste, Copy, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Bookmark, ClipboardPaste, Copy, Plus, RotateCcw, Trash2 } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import {
   overriddenKeys, resolveSection, supportsSetting,

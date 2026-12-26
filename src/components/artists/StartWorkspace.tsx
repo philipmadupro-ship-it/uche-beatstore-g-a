@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Layers } from 'lucide-react';
+import { Layers } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast } from '@/hooks/useToast';
 import { jsonOrThrow } from './types';

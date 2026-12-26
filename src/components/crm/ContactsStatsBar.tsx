@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, BarChart3 } from 'lucide-react';
+import { ChevronDown, BarChart3 } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 
 export interface ContactsStats {

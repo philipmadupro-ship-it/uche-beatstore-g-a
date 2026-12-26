@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ExternalLink, Music, ChevronRight, ShoppingBag, Play, Pause, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { LicenseSelector } from '@/components/store/LicenseSelector';
 import { SignalView } from '@/components/player/SignalView';
 import { AsciiCoverArt } from '@/components/player/AsciiCoverArt';

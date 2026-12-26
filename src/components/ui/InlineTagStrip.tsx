@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Plus, Tag as TagIcon, X } from 'lucide-react';
+import { Plus, Tag as TagIcon, X } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { cn } from '@/lib/utils';
 import { TagOverflowToggle } from '@/components/ui/TagOverflowToggle';

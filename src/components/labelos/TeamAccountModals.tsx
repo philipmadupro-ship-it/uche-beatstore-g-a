@@ -10,7 +10,7 @@
  * Built on `ui/Modal` (focus trap, Escape, focus restore).
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { CheckCircle2, Copy, KeyRound, RefreshCw } from 'lucide-react';
+import { CheckCircle2, Copy, KeyRound, RefreshCw } from '@/lib/ui/silverline';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';

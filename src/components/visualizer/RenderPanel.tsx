@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Cloud, X } from 'lucide-react';
+import { Cloud, X } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/hooks/useToast';
 import { useVisiblePoll } from '@/hooks/useVisiblePoll';

@@ -24,7 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, History, Layers, Loader2, Monitor, Palette, Plus, Redo2, Smartphone, Tablet, Trash2, Undo2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/useToast';
 import {

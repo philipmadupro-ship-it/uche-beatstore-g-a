@@ -8,7 +8,7 @@
  */
 
 import { useState, type FormEvent } from 'react';
-import { BellRing, Copy, DoorOpen } from 'lucide-react';
+import { BellRing, Copy, DoorOpen } from '@/lib/ui/silverline';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { copyToClipboard } from '@/lib/clipboard';
 import { toast, confirmToast } from '@/hooks/useToast';

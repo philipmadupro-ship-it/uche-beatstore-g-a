@@ -8,7 +8,7 @@
  * edit); its note can still change. The app records money paid elsewhere; it never sends any.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { confirmToast } from '@/hooks/useToast';
 import { showMoney } from '@/lib/labelos/earnings-client';

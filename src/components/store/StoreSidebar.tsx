@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import {
   X, ChevronDown, Sliders, RotateCcw, Heart, Download,
-} from 'lucide-react';
-import { Sparkles } from 'lucide-react';
+} from '@/lib/ui/silverline';
+import { Sparkles } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { TYPE_FILTERS, type TypeFilter } from './types';

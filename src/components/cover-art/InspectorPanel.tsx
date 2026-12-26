@@ -13,7 +13,7 @@ import { useState } from 'react';
 import {
   AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignLeft, AlignRight,
   AlignStartHorizontal, AlignVerticalJustifyCenter, EyeOff, MoveHorizontal, MoveVertical, Trash2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { isBarMode } from '@/lib/cover/waveform';
 import {
   artworkImageMasks, artworkImageTreatments, artworkTextureKinds,

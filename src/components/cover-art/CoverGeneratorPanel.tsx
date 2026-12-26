@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, Sparkles, TriangleAlert, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Sparkles, TriangleAlert, Image as ImageIcon } from '@/lib/ui/silverline';
 import type { ArtworkPalette } from './cover-art-document';
 
 type Provider = 'openai' | 'gemini';

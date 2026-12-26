@@ -1,6 +1,6 @@
 'use client';
 
-import { Headphones } from 'lucide-react';
+import { Headphones } from '@/lib/ui/silverline';
 import { Slider } from '@/components/ui/Slider';
 
 interface Props {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2 } from '@/lib/ui/silverline';
 import { BeatVideoButton } from '@/components/share/BeatVideo';
 import { TrackCard, type RowPlayback } from '@/components/tracks/TrackCard';
 import { TrackListHeader } from '@/components/library/TrackListHeader';

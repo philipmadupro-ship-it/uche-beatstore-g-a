@@ -15,7 +15,7 @@
  */
 
 import { useState } from 'react';
-import { Music as MusicIcon, Loader2 } from 'lucide-react';
+import { Music as MusicIcon, Loader2 } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 
 export interface MusicArtworkProps {

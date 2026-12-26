@@ -1,6 +1,6 @@
 'use client';
 
-import { Download } from 'lucide-react';
+import { Download } from '@/lib/ui/silverline';
 
 // ── Shared LicenseTier type ─────────────────────────────────────────────────
 // Single source of truth — import this type everywhere instead of redeclaring.

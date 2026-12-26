@@ -9,7 +9,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { MAX_DIRECT_UPLOAD_BYTES } from '@/lib/projects/assets';
 import type { PortalFile } from '@/lib/artist-portal/view';

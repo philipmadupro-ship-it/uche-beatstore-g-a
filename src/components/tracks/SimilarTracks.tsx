@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Music, ChevronRight, ChevronDown, Plus, Search, Layers, X } from 'lucide-react';
+import { Loader2, Music, ChevronRight, ChevronDown, Plus, Search, Layers, X } from '@/lib/ui/silverline';
 import Link from 'next/link';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

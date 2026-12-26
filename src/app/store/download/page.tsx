@@ -8,7 +8,7 @@ import {
   Download, Music, Loader2, CheckCircle2, ShieldCheck,
   ArrowLeft, Play, Pause, FileAudio, Package,
   AlertTriangle, ExternalLink, Waves, Disc3,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import type { Track } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ListPlus } from 'lucide-react';
+import { ListPlus } from '@/lib/ui/silverline';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { toast } from '@/hooks/useToast';
 import {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CloudDownload, CloudCheck, Loader2, X } from 'lucide-react';
+import { CloudDownload, CloudCheck, Loader2, X } from '@/lib/ui/silverline';
 import { cacheTrack, getCachedMeta, removeCached } from '@/lib/offline/audio-cache';
 import { toast } from '@/hooks/useToast';
 

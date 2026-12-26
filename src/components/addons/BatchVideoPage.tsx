@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Clapperboard, Search } from 'lucide-react';
+import { Clapperboard, Search } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { toast } from '@/hooks/useToast';

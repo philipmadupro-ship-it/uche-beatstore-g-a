@@ -12,7 +12,7 @@
  * saying what.
  */
 import { useState, type FormEvent } from 'react';
-import { Bookmark, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { Bookmark, ChevronDown, SlidersHorizontal, X } from '@/lib/ui/silverline';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';

@@ -10,7 +10,7 @@ import {
   Menu,
   X,
   User,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { ICONS, ICON_SIZE, ICON_STROKE } from '@/lib/ui/icons';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { ACCOUNT_GROUP, ALL_GROUPS, activeGroupFor, activeGroupIn, isItemActive, navGroupsFor, type NavGroup } from './model';

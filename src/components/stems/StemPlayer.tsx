@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import WaveSurfer from 'wavesurfer.js';
-import { Play, Pause, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Loader2 } from '@/lib/ui/silverline';
 import { GlassPlayButton } from '@/components/ui/GlassPlayButton';
 
 interface StemPlayerProps {

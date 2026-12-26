@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/lib/ui/silverline';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

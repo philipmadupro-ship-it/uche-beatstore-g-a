@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Music2, Search } from 'lucide-react';
+import { Loader2, Music2, Search } from '@/lib/ui/silverline';
 import type { Track } from '@/lib/types';
 import { audioSrc } from '@/lib/audio/url';
 

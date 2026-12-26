@@ -15,7 +15,7 @@
  * only draws them.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Link2, Plus } from 'lucide-react';
+import { Check, Link2, Plus } from '@/lib/ui/silverline';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { Popover } from '@/components/ui/Popover';
 import { confirmToast, toast } from '@/hooks/useToast';

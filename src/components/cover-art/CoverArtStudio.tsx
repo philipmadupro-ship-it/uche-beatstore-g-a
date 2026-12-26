@@ -21,7 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Download, Grid3x3, Image as ImageIcon, Layers as LayersIcon, Maximize2,
   Music2, Pause, Play, Redo2, Ruler, Sparkles, SquareStack, Undo2, FolderOpen, Check, Loader2, PanelLeft,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { svgToRasterBlob } from '@/design-system';
 import { readCoverArtFile, coverArtImportErrorMessage, type CoverArtImportError } from '@/design-system/presets/cover-art-import';

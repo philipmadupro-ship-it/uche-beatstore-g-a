@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2, Trash2, Plus, X } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, Plus, X } from '@/lib/ui/silverline';
 import { uploadAndAttachImage, getImageUploadPreflightError } from '@/lib/upload/image-upload-client';
 import { extractPaletteFromFile, extractPaletteFromUrl } from '@/lib/artwork/extract.client';
 import { generateGradient, type ArtworkKind } from '@/lib/artwork/gradient';

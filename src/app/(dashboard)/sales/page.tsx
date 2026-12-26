@@ -15,7 +15,7 @@ import {
   Loader2, Receipt, Music, Layers, ExternalLink, Search,
   DollarSign, ShoppingBag, AlertCircle, Send, TrendingUp,
   ArrowUpRight, Tag, Crown, Download, Check, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';

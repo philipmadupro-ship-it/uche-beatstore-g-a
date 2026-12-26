@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { CloudOff, Trash2, Music2, Wifi, WifiOff } from 'lucide-react';
+import { CloudOff, Trash2, Music2, Wifi, WifiOff } from '@/lib/ui/silverline';
 import { listCached, removeCached, clearAllCached, OfflineMeta } from '@/lib/offline/audio-cache';
 import { confirmToast } from '@/hooks/useToast';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';

@@ -13,7 +13,7 @@
  * sees no form).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast } from '@/hooks/useToast';
 import { createTask, dueAtFromDay, fetchAssignees, fetchTasks, removeTask, setTaskDone } from '@/lib/labelos/tasks-client';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { FileText, Loader2 } from 'lucide-react';
+import { FileText, Loader2 } from '@/lib/ui/silverline';
 import { Track } from '@/lib/types';
 import { toast } from '@/hooks/useToast';
 

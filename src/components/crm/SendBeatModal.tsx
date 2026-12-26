@@ -6,7 +6,7 @@ import {
   X, Send, Loader2, Search, Check, Music, Layers, Eye, Pencil,
   Lock, Calendar, MessageSquare, Download, Disc3, Tag as TagIcon, Users, Sparkles,
   Star, ArrowUpDown, Zap, Mail, BookmarkPlus, Trash2, ChevronLeft, ChevronRight,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { Contact, Track } from '@/lib/types';
 import { toast } from '@/hooks/useToast';
 import { Dropdown } from '@/components/ui/Dropdown';

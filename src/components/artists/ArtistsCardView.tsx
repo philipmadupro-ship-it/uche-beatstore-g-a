@@ -10,10 +10,10 @@
  */
 
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/lib/ui/silverline';
 import { searchArtists } from '@/lib/contacts/audience';
 import Link from 'next/link';
-import { Layers } from 'lucide-react';
+import { Layers } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { relativeDays } from '@/components/crm/contacts-shared';
 import { RELATIONSHIP_META } from '@/lib/contacts/relationship';

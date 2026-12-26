@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { AddonBadges } from '@/components/addons/AddonBadges';
 import { installRecordPath, parseInstalledAddon, type AddonManifest } from '@/lib/addons/manifest';

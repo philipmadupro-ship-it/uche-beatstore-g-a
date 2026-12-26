@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import bcrypt from 'bcryptjs';
-import { Lock, Download, Music } from 'lucide-react';
+import { Lock, Download, Music } from '@/lib/ui/silverline';
 import { WavePlayer } from '@/components/player/WavePlayer';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 

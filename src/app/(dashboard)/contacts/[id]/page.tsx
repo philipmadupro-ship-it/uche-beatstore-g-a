@@ -20,7 +20,7 @@ import Link from 'next/link';
 import {
   ArrowLeft, Loader2, Mail, Phone, Globe, Tag, MapPin,
   Pencil, Check, X, Send, Trash2, FileText, BellRing,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { SendBeatModal } from '@/components/crm/SendBeatModal';

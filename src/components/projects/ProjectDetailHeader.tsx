@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Play } from 'lucide-react';
+import { Play } from '@/lib/ui/silverline';
 import { ICONS, ICON_SIZE } from '@/lib/ui/icons';
 import { fmtDuration } from '@/lib/audio/format';
 import { ProjectOptionsMenu } from './ProjectOptionsMenu';

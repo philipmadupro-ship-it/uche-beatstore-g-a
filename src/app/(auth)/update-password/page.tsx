@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { Eye, EyeOff, CheckCircle2, AlertCircle, Lock } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle2, AlertCircle, Lock } from '@/lib/ui/silverline';
 import { useRouter } from 'next/navigation';
 
 export default function UpdatePasswordPage() {

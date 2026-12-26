@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Link2, Plus, Sparkles, Users, X } from 'lucide-react';
+import { Link2, Plus, Sparkles, Users, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Popover } from '@/components/ui/Popover';
 import { confirmToast, toast } from '@/hooks/useToast';

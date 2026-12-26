@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   Loader2, Save, CheckCircle2, User, Camera, AtSign, Music, Globe, Mail,
   Eye, LogOut, X as CloseIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { discardUploadedImage, uploadImageFile } from '@/lib/upload/image-upload-client';

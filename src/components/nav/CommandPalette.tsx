@@ -6,7 +6,7 @@ import {
   Search, Music, Layers, Users, Disc3, ListMusic, Calendar,
   Link2, Settings, Sliders, CloudOff, ArrowRight, Loader2, FileText,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';

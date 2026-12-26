@@ -8,7 +8,7 @@ import {
   Play, Pause, SkipBack, SkipForward, Download,
   Music, Lock, Loader2, Shield, MessageSquare, Send, Eye, Pencil,
   ChevronUp, ChevronDown, Check, X as XIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { publicAudioSrc } from '@/lib/audio/url';
 import { useWaveSurfer } from '@/hooks/useWaveSurfer';
 import { useVolumeState } from '@/hooks/useVolumeState';

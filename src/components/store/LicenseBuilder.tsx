@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Plus, Trash2, Loader2, Check, ChevronUp, ChevronDown,
   DollarSign, Globe, Music, Lock, FileText, Zap, AlertCircle,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { errorMessage } from '@/lib/errors';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';

@@ -15,7 +15,7 @@
  */
 
 import { memo } from 'react';
-import { Heart, Download } from 'lucide-react';
+import { Heart, Download } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';

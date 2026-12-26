@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, Repeat } from 'lucide-react';
+import { ChevronDown, Repeat } from '@/lib/ui/silverline';
 import { Slider } from '@/components/ui/Slider';
 
 interface Props {

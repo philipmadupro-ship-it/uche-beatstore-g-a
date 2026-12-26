@@ -10,7 +10,7 @@ import { ChainLoader } from '@/components/ui/ChainLoader';
 import React, { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
-import { Loader2, Check, X, Pencil, Music, Download, Share2, Activity, Sliders } from 'lucide-react';
+import { Loader2, Check, X, Pencil, Music, Download, Share2, Activity, Sliders } from '@/lib/ui/silverline';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import { useRouter } from 'next/navigation';
 import { Track, TrackStatus, TrackType } from '@/lib/types';

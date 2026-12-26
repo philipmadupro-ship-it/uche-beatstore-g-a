@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, FileCheck2 } from 'lucide-react';
+import { Check, FileCheck2 } from '@/lib/ui/silverline';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import type { SignerView, SigningView } from '@/lib/labelos/contract-signing-view';

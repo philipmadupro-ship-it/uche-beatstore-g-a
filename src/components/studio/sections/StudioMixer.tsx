@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Sliders, Volume2, VolumeX } from 'lucide-react';
+import { Loader2, Sliders, Volume2, VolumeX } from '@/lib/ui/silverline';
 import { Slider } from '@/components/ui/Slider';
 import { EqCurve } from '@/components/studio/sections/EqCurve';
 

@@ -16,7 +16,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, MessageCircle, Pin, Send } from 'lucide-react';
+import { Loader2, MessageCircle, Pin, Send } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { usePlayer } from '@/hooks/usePlayer';
 

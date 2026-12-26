@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileText, ShoppingCart, X, Music } from 'lucide-react';
+import { FileText, ShoppingCart, X, Music } from '@/lib/ui/silverline';
 import { useCart } from '@/hooks/useCart';
 import { useHydrated } from '@/hooks/useHydrated';
 import type { Track } from '@/lib/types';

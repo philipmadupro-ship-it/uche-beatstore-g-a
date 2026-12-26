@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { Music2 } from 'lucide-react';
+import { Music2 } from '@/lib/ui/silverline';
 
 import { Popover } from '@/components/ui/Popover';
 import { useSessionContext, TOLERANCE_CHOICES } from '@/hooks/useSessionContext';

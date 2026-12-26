@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import {
   TriangleAlert, Bell, FileUp, HandHelping, Heart, ListChecks, MessageCircle, MessageSquare,
   PackageX, RotateCcw, ShieldCheck, ShoppingBag, Tag,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import {
   formatFullTimestamp,
   formatRelativeTime,

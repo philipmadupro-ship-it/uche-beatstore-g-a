@@ -8,7 +8,7 @@
 
 import Link from 'next/link';
 import { CollectionArtwork } from '@/components/library/CollectionArtwork';
-import { Music } from 'lucide-react';
+import { Music } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import type { Track } from '@/lib/types';

@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download } from 'lucide-react';
+import { Download } from '@/lib/ui/silverline';
 import { zipSync } from 'fflate';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/layout/PageHeader';

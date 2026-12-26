@@ -5,7 +5,7 @@ import {
   X, Share, RefreshCw,
   Scissors, PlusSquare, Download, Trash2,
   Loader2, Mic2, ExternalLink, Sliders, Play, Pause,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';

@@ -1,6 +1,6 @@
 'use client';
 
-import { Music, Play, Pause } from 'lucide-react';
+import { Music, Play, Pause } from '@/lib/ui/silverline';
 import { WavePlayer } from '@/components/player/WavePlayer';
 import type { Track as PlayerTrack } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

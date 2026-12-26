@@ -25,7 +25,7 @@
  */
 
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import type { ReactNode, CSSProperties } from 'react';
 import { slugify } from '@/lib/slug';
 

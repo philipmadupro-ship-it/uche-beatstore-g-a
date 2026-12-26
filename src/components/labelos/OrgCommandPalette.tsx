@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import {
   ArrowRight, CalendarDays, FileText, Inbox, Layers, Loader2, Music, Search, Users, User, Disc3, Home,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { pageAllowed, viewInputOf } from '@/lib/labelos/role-view';

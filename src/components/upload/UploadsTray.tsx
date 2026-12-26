@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Upload, X, Pause, Play, RefreshCw, TriangleAlert, CheckCircle2,
   ChevronDown, ChevronUp, Loader2, FileAudio,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import {
   useUploadManager,
   formatBytes, formatSpeed, formatEta,

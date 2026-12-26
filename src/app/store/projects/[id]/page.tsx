@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Loader2, Layers, Play, Pause, Music, ShoppingCart, Headphones, Clock,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { GlassPage } from '@/components/store/GlassPage';
 import { ProducerProfile } from '@/components/store/ProducerProfile';

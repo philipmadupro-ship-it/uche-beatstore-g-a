@@ -18,7 +18,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, X } from '@/lib/ui/silverline';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { ReleaseCalendarLink } from './ReleaseCalendarLink';
 import { ReleaseExportButtons } from './ReleaseExportButtons';

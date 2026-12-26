@@ -5,7 +5,7 @@ import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { useTags } from '@/hooks/useTags';
 import { useTagVocabulary } from '@/hooks/useTagVocabulary';
 import { vocabularyWithApplied, tagKey } from '@/lib/tags/vocabulary';
-import { Plus, Sparkles, X } from 'lucide-react';
+import { Plus, Sparkles, X } from '@/lib/ui/silverline';
 import { suggestTags, type TrackFeatures } from '@/lib/audio/feature-tags';
 
 interface TagPickerProps {

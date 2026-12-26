@@ -9,7 +9,7 @@
  * `contracts.write`; the server decides, the screen just hides the buttons.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

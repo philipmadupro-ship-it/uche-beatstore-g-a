@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { useUploadPreset } from '@/lib/upload/preset-store';

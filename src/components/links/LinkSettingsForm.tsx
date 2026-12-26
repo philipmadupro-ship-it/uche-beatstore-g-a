@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, EyeOff, Loader2, Plus, Save, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, Loader2, Plus, Save, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

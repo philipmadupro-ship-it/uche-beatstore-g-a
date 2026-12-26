@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { TriangleAlert, ChevronDown, Music } from 'lucide-react';
+import { TriangleAlert, ChevronDown, Music } from '@/lib/ui/silverline';
 import { StudioTransport } from './StudioTransport';
 import { MarqueeText } from './MarqueeText';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

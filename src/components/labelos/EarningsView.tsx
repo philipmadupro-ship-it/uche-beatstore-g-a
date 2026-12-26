@@ -10,7 +10,7 @@
  * twice is a no-op the server says so about.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Upload } from 'lucide-react';
+import { RefreshCw, Upload } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import {
   fetchImports, fetchQueue, recalculate, showMoney, uploadEarnings,

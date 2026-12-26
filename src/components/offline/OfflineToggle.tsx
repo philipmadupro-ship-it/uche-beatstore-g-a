@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, CheckCircle2, Loader2, Trash2, TriangleAlert } from 'lucide-react';
+import { Download, CheckCircle2, Loader2, Trash2, TriangleAlert } from '@/lib/ui/silverline';
 import { useOfflineTrack } from '@/hooks/useOfflineCache';
 import { formatOfflineSize } from '@/lib/offline/status';
 import { assetContentKey, offlineLabel } from '@/lib/assets';

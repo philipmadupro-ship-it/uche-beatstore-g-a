@@ -6,7 +6,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Loader2, AlertCircle, Music, Layers, Download, ExternalLink,
   CreditCard, Heart, History, ListMusic, Play, Plus, Trash2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { setBuyerToken } from '@/lib/buyer-session';
 import { toast } from '@/hooks/useToast';
 import { BuyerLibraryTile, BuyerPlayButton, buyerTrackTitles } from '@/components/store/BuyerLibraryTile';

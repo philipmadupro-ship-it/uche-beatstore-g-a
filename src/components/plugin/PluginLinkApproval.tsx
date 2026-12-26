@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Plug, X } from 'lucide-react';
+import { Check, Plug, X } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 
 interface Pending { code: string; client_name: string; expires_at: string }

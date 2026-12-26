@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 
 /**

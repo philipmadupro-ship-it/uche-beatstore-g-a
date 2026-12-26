@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Star } from 'lucide-react';
+import { Star } from '@/lib/ui/silverline';
 import { useRating } from '@/hooks/useRating';
 
 interface StarRatingProps {

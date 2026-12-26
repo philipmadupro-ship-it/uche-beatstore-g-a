@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X, Search, Loader2, Music, Link2, Copy, Check, SlidersHorizontal, Disc3, ListMusic,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { copyToClipboard } from '@/lib/clipboard';
 import { Dropdown } from '@/components/ui/Dropdown';

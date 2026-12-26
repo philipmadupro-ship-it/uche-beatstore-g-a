@@ -19,7 +19,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft, Loader2, AlertCircle, Music, Layers, Download, ExternalLink,
   CreditCard, Heart, History, ListMusic, Play, Plus, Trash2, LogOut, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { useBuyerPlayback } from '@/hooks/useBuyerPlayback';
 import { createClient } from '@/lib/supabase/client';
 import { toast, confirmToast } from '@/hooks/useToast';

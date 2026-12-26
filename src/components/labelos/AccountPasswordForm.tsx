@@ -6,7 +6,7 @@
  * rule shown live is the server's (`passwordProblem`).
  */
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2 } from '@/lib/ui/silverline';
 import { PASSWORD_MIN, passwordProblem } from '@/lib/labelos/team-accounts';
 
 const INPUT =

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { X, CheckCircle2, Loader2 } from 'lucide-react';
+import { X, CheckCircle2, Loader2 } from '@/lib/ui/silverline';
 import { errorMessage } from '@/lib/errors';
 import type { StoreTrack } from './types';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';

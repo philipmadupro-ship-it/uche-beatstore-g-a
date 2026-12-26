@@ -11,7 +11,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, Building2 } from 'lucide-react';
+import { ArrowRight, Building2 } from '@/lib/ui/silverline';
 import { Card } from '@/components/ui/Card';
 import { useLabelOsEnabled } from './LabelOsFlag';
 import { ROLE_LABELS } from '@/lib/labelos/invitations';

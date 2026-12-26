@@ -9,7 +9,7 @@
  * properties are edited in place (`InlineText`); nothing opens a modal.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { InlineText } from '@/components/ui/InlineText';
 import { toast } from '@/hooks/useToast';

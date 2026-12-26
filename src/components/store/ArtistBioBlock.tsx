@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { MusicReactiveBackdrop } from '@/components/ui/MusicReactiveBackdrop';
 import Link from 'next/link';
-import { ChevronDown, Globe, Mail, ArrowRight } from 'lucide-react';
+import { ChevronDown, Globe, Mail, ArrowRight } from '@/lib/ui/silverline';
 import { ParticleText } from '@/components/store/ParticleText';
 import { sanitizeUrl } from './helpers';
 import { resolveCreatorLink } from '@/lib/store/social-links';

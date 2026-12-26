@@ -24,7 +24,7 @@ import {
   BarChart3,
   X,
   Palette,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
 import { ActivityPanel } from '@/components/activity/ActivityPanel';

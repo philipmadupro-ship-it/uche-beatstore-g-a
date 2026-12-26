@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Scissors, TriangleAlert } from 'lucide-react';
+import { X, Scissors, TriangleAlert } from '@/lib/ui/silverline';
 import { StemPlayer } from '@/components/stems/StemPlayer';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 

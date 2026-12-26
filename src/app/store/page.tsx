@@ -9,7 +9,7 @@ import {
   X, CheckCircle2, XCircle, Link2, LayoutGrid,
   List, SlidersHorizontal, Disc3, ShieldCheck,
   CreditCard, Download, BadgeCheck, Sparkles, ArrowRight, Clock3,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 import { buildHarmonicOrder } from '@/lib/audio/harmonic';
 import { useCart } from '@/hooks/useCart';

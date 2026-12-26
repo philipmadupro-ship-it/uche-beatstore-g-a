@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type DragEvent } from 'react';
-import { Folder, FolderPlus, Inbox, Layers, Loader2 } from 'lucide-react';
+import { Folder, FolderPlus, Inbox, Layers, Loader2 } from '@/lib/ui/silverline';
 
 import { toast } from '@/hooks/useToast';
 import { COLLECTION_DRAG_MIME, folderCounts, withFolder } from '@/lib/collections/folders';

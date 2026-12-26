@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, Pencil, X } from 'lucide-react';
+import { Check, Loader2, Pencil, X } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 
 interface Props {

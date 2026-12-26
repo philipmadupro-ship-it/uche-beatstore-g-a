@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Megaphone, Plus, Loader2, ChevronRight, Search, Users, CheckCircle2 } from 'lucide-react';
+import { Megaphone, Plus, Loader2, ChevronRight, Search, Users, CheckCircle2 } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import Link from 'next/link';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';

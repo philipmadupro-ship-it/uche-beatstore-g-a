@@ -7,7 +7,7 @@ import {
   ShieldCheck, Loader2, AlertTriangle, ArrowLeft, Mail,
   Check, Lock, RefreshCw, FileText, ShoppingBag, Music, Package,
   Tag, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { loadStripe } from '@stripe/stripe-js';
 import { useCart } from '@/hooks/useCart';
 import { getStoreSessionId, trackStoreEvent } from '@/lib/store/track-event';

@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Printer } from 'lucide-react';
+import { Printer } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import type { SigningView } from '@/lib/labelos/contract-signing-view';
 import { loadSigning, signatureImageUrl } from '@/lib/labelos/contract-signing-client';

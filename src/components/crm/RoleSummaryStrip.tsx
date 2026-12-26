@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Send } from 'lucide-react';
+import { Send } from '@/lib/ui/silverline';
 import { ContactAvatar, relativeDays } from '@/components/crm/contacts-shared';
 import { ListContainer, ListRow } from '@/components/ui/ListRow';
 import { ROLE_SENDS, otherRoleBadge, type RoleGroup } from '@/lib/contacts/roles';

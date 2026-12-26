@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { MoreHorizontal } from '@/lib/ui/silverline';
+import type { LucideIcon } from '@/lib/ui/silverline';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 
 export interface DrawerAction {

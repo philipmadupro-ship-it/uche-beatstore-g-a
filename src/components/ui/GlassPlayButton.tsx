@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, Pause, Loader2 } from 'lucide-react';
+import { Play, Pause, Loader2 } from '@/lib/ui/silverline';
 
 /**
  * The one play/pause control.

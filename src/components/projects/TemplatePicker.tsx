@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, X } from 'lucide-react';
+import { Loader2, X } from '@/lib/ui/silverline';
 import { useState } from 'react';
 import { PROJECT_TEMPLATES, seedChecklist } from '@/lib/projects/templates';
 import { toast } from '@/hooks/useToast';

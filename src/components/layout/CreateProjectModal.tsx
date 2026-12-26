@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { FolderPlus, Library, UploadCloud } from 'lucide-react';
+import { FolderPlus, Library, UploadCloud } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';

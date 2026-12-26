@@ -8,7 +8,7 @@ import {
   ChevronRight, Mic2, ShoppingCart,
   CheckCircle2, CircleX, X as CloseIcon, Tag, Zap,
   SkipForward, SkipBack,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { useCart } from '@/hooks/useCart';
 import { CartDrawer } from '@/components/share/CartDrawer';
 import { ShareTrackDetailsDrawer } from '@/components/share/ShareTrackDetailsDrawer';

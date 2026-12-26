@@ -1,6 +1,6 @@
 'use client';
 
-import { Trash2, X, Loader2 } from 'lucide-react';
+import { Trash2, X, Loader2 } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { ICON_SIZE } from '@/lib/ui/icons';
 

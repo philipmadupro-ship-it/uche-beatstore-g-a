@@ -11,7 +11,7 @@
  * a canvas that disagrees with the export is worse than no canvas.
  */
 
-import { ImageIcon } from 'lucide-react';
+import { ImageIcon } from '@/lib/ui/silverline';
 import {
   imageCropDefaults,
   imageFrameRect,

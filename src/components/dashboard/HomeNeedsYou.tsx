@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { TriangleAlert, Check, ChevronDown, ChevronUp, Handshake, ShoppingBag, UserPlus } from 'lucide-react';
+import { TriangleAlert, Check, ChevronDown, ChevronUp, Handshake, ShoppingBag, UserPlus } from '@/lib/ui/silverline';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { buildActionDigest, type DigestItem, type DigestLeadRow, type DigestOfferRow, type DigestSaleRow } from '@/lib/dashboard/action-digest';
 import { buildHomeAttention, type AttentionSources, type HomeAttention, type SourceState } from '@/lib/dashboard/home-attention';

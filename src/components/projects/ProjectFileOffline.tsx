@@ -7,7 +7,7 @@
  * id. The bytes come through the file's own owner-gated download route; no
  * reference ever reaches the page.
  */
-import { CheckCircle2, CloudDownload, Loader2, RefreshCw } from 'lucide-react';
+import { CheckCircle2, CloudDownload, Loader2, RefreshCw } from '@/lib/ui/silverline';
 import { useOfflineTrack } from '@/hooks/useOfflineCache';
 import { assetsOfProject, canSaveOffline, offlineCacheId, offlineLabel } from '@/lib/assets';
 import type { ProjectAssetView } from '@/lib/projects/asset-view';

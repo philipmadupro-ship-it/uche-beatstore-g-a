@@ -11,7 +11,7 @@
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink } from '@/lib/ui/silverline';
 import { LicenseBuilder } from '@/components/store/LicenseBuilder';
 
 export default function LicensesSettingsPage() {

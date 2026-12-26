@@ -16,7 +16,7 @@
  */
 
 import Image from 'next/image';
-import { ListMusic, Layers, Music, ShieldCheck, Sparkles, Timer } from 'lucide-react';
+import { ListMusic, Layers, Music, ShieldCheck, Sparkles, Timer } from '@/lib/ui/silverline';
 import { ArtistBioBlock } from '@/components/store/ArtistBioBlock';
 import { BeatCard } from '@/components/store/BeatCard';
 import type { CreatorProfile, StoreTrack } from '@/components/store/types';

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, X, Check } from 'lucide-react';
+import { ChevronDown, X, Check } from '@/lib/ui/silverline';
 import type { RatingMatch } from '@/lib/library/rating-filter';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { TAG_FACET_GROUPS, TAG_FACET_GROUP_LABELS, type TagFacetOptions } from '@/lib/library/tag-filter';

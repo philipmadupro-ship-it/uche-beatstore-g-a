@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { Camera, Loader2, ImageOff } from 'lucide-react';
+import { Camera, Loader2, ImageOff } from '@/lib/ui/silverline';
 import { ArtworkFallback } from './ArtworkFallback';
 import { confirmToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

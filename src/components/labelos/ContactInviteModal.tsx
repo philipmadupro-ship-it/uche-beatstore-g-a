@@ -15,7 +15,7 @@
  * the same ones the add form uses.
  */
 import { useEffect, useState, type FormEvent } from 'react';
-import { Mail } from 'lucide-react';
+import { Mail } from '@/lib/ui/silverline';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';

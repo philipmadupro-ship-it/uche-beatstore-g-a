@@ -19,7 +19,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Layers, AlertCircle, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Loader2, Layers, AlertCircle, Mail, RefreshCw, ShieldCheck } from '@/lib/ui/silverline';
 
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 30000;

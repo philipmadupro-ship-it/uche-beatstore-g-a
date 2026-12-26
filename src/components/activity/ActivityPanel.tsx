@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { Bell, X, Loader2 } from 'lucide-react';
+import { Bell, X, Loader2 } from '@/lib/ui/silverline';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import {
   ACTIVITY_GROUPS, GROUP_LABEL, filterByGroup, groupByDay, groupCounts,

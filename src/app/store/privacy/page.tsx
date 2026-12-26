@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {

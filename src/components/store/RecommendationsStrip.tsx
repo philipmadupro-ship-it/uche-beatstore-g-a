@@ -11,7 +11,7 @@
  */
 
 import { useMemo } from 'react';
-import { Music } from 'lucide-react';
+import { Music } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';

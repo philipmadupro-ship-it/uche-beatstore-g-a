@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Drawer } from '@/components/ui/Drawer';
 import { cn } from '@/lib/utils';

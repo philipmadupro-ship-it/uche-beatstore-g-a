@@ -15,7 +15,7 @@
  */
 
 import { useState } from 'react';
-import { Music, Heart, Download, Clock, ShoppingBag } from 'lucide-react';
+import { Music, Heart, Download, Clock, ShoppingBag } from '@/lib/ui/silverline';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { fmtDur } from './helpers';

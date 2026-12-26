@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Map as MapIcon } from 'lucide-react';
+import { Map as MapIcon } from '@/lib/ui/silverline';
 
 /**
  * Lightweight read-only arrangement strip.

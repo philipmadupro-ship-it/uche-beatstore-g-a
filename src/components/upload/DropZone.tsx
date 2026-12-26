@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useDropzone, type FileRejection } from 'react-dropzone';
-import { TriangleAlert, Upload, CheckCircle2, Loader2, FileAudio, X } from 'lucide-react';
+import { TriangleAlert, Upload, CheckCircle2, Loader2, FileAudio, X } from '@/lib/ui/silverline';
 import { analyzeAudio } from '@/lib/audio/analyze.client';
 import { useUploadManager } from '@/lib/upload/manager';
 import { uploadFileExtension, uploadRejectionMessage } from '@/lib/upload/dropzone-draft';

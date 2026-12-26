@@ -10,7 +10,7 @@
 
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Disc3 } from 'lucide-react';
+import { Disc3 } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 
 export interface ReleaseTile {

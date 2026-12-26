@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download } from 'lucide-react';
+import { Download } from '@/lib/ui/silverline';
 import { showMoney } from '@/lib/labelos/earnings-client';
 import type { ExecView } from '@/lib/labelos/exec-dashboard';
 import { SONG_STAGE_LABEL, type SongStage } from '@/lib/labelos/song-stage';

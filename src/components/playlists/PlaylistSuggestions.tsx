@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Sparkles, Loader2, Music, Plus, Check, ChevronDown } from 'lucide-react';
+import { Sparkles, Loader2, Music, Plus, Check, ChevronDown } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { toast } from '@/hooks/useToast';
 

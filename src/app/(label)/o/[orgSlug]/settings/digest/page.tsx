@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { OrgDigestPanel } from '@/components/labelos/OrgDigestPanel';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';

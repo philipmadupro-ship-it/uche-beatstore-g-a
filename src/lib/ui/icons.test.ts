@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-import * as lucide from 'lucide-react';
+import * as silverline from '@/lib/ui/silverline';
 import { ICONS, ICON_SIZES, ICON_STROKES, RETIRED_ICONS, iconLabel } from './icons';
 
 /**
@@ -56,10 +56,10 @@ function tracked(): string[] {
 
 const read = (f: string) => readFileSync(f, 'utf8');
 
-/** Names imported from 'lucide-react' (the source name, before any `as`). */
-function lucideImports(src: string): string[] {
+/** Names imported from '@/lib/ui/silverline' (the source name, before any `as`). */
+function iconImports(src: string): string[] {
   const names: string[] = [];
-  for (const m of src.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'lucide-react'/g)) {
+  for (const m of src.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'(?:lucide-react|@\/lib\/ui\/silverline)'/g)) {
     for (const part of m[1].split(',')) {
       const name = part.trim().split(/\s+as\s+/)[0]?.trim();
       if (name) names.push(name);
@@ -69,10 +69,10 @@ function lucideImports(src: string): string[] {
 }
 
 describe('icon map module', () => {
-  it('maps every concept to a real lucide icon', () => {
+  it('maps every concept to a real Silverline icon', () => {
     for (const [concept, Icon] of Object.entries(ICONS)) {
       expect(Icon, concept).toBeTruthy();
-      expect(Object.values(lucide).includes(Icon as never), `${concept} is not a lucide export`).toBe(true);
+      expect(Object.values(silverline).includes(Icon as never), `${concept} is not a Silverline export`).toBe(true);
     }
   });
 
@@ -86,7 +86,7 @@ describe('icon map module', () => {
 
   it('retires aliases in favour of icons that exist', () => {
     for (const [retired, replacement] of Object.entries(RETIRED_ICONS)) {
-      expect(replacement in lucide, `${replacement} (replacing ${retired}) is not a lucide export`).toBe(true);
+      expect(replacement in silverline, `${replacement} (replacing ${retired}) is not a Silverline export`).toBe(true);
       expect(Object.keys(RETIRED_ICONS)).not.toContain(replacement);
     }
   });
@@ -102,11 +102,11 @@ describe('icon labels', () => {
 });
 
 describe('icon usage', () => {
-  it('imports no retired lucide alias (storefront excepted)', () => {
+  it('imports no retired silverline alias (storefront excepted)', () => {
     const offenders: string[] = [];
     for (const f of tracked()) {
       if (f.startsWith('src/app/store/')) continue;
-      for (const name of lucideImports(read(f))) {
+      for (const name of iconImports(read(f))) {
         if (name in RETIRED_ICONS) offenders.push(`${f}: ${name} → ${RETIRED_ICONS[name]}`);
       }
     }
@@ -141,5 +141,19 @@ describe('icon usage', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('Silverline artwork', () => {
+  const sprite = read('public/silverline.svg');
+  it('keeps every numbered mark available and unfilled', () => {
+    const symbols = [...sprite.matchAll(/<symbol id="s(\d+)"[^>]*>(.*?)<\/symbol>/g)];
+    expect(symbols).toHaveLength(349);
+    symbols.forEach(([, id, body], i) => {
+      expect(id).toBe(String(i + 1).padStart(3, '0'));
+      expect(body).toContain('fill="none"');
+      expect(body).not.toMatch(/fill="(?!none")/);
+      expect(body).toMatch(/<(path|circle|ellipse) /);
+    });
   });
 });

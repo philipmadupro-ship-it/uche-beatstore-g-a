@@ -1,6 +1,6 @@
 'use client';
 
-import { Upload } from 'lucide-react';
+import { Upload } from '@/lib/ui/silverline';
 
 /** A brand-new workspace: one clear first step instead of a blank page. */
 export function EmptyHome({ onUpload }: { onUpload: () => void }) {

@@ -6,7 +6,7 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Music } from 'lucide-react';
+import { Music } from '@/lib/ui/silverline';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { ProjectFilesSection } from '@/components/projects/ProjectFilesSection';
 import { OrgProjectComments } from '@/components/labelos/OrgProjectComments';

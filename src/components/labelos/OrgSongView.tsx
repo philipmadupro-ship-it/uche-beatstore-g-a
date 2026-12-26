@@ -25,7 +25,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Music, Pause, Play } from 'lucide-react';
+import { Music, Pause, Play } from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { RestrictedNote } from '@/components/artists/OrgArtistWorkspaceTabs';

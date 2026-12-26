@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, ZoomIn } from 'lucide-react';
+import { Loader2, ZoomIn } from '@/lib/ui/silverline';
 import { Modal } from '@/components/ui/Modal';
 import {
   cropRect, clampOffset, clampScale, initialCrop, renderedSize,

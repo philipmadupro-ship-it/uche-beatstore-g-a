@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Scissors, Trash2, RotateCcw, Play } from 'lucide-react';
+import { Scissors, Trash2, RotateCcw, Play } from '@/lib/ui/silverline';
 import { audioSrc } from '@/lib/audio/url';
 import { cn } from '@/lib/utils';
 

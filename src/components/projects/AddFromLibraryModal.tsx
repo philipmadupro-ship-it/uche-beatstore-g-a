@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { X, Search, Music, Loader2, Check, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { X, Search, Music, Loader2, Check, SlidersHorizontal, ChevronDown } from '@/lib/ui/silverline';
 import { fmtBpm, fmtKey, fmtDuration } from '@/lib/audio/format';
 import { errorMessage } from '@/lib/errors';
 import { TAG_TAXONOMY } from '@/lib/types/tags';

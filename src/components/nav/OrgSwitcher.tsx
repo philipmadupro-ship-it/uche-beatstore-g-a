@@ -16,7 +16,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Building2, Check, ChevronsUpDown } from 'lucide-react';
+import { Building2, Check, ChevronsUpDown } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { useLabelOsEnabled } from '@/components/labelos/LabelOsFlag';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';

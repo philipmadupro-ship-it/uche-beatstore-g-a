@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download } from '@/lib/ui/silverline';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;

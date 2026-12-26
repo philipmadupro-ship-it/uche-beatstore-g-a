@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState, useSyncExternalStore } from 'react';
+import { PortfolioHeart, PortfolioPause, PortfolioPlay, ExitPortfolio } from '@/lib/ui/silverline';
 import { gsap } from 'gsap';
 import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
@@ -299,9 +300,7 @@ export default function MusicPortfolio({
                     aria-label="Exit portfolio view"
                     className="absolute top-4 right-4 md:top-6 md:right-6 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur border border-white/[0.08] text-[10px] font-mono uppercase tracking-[0.2em] text-white/80 hover:text-white hover:border-white/[0.18] transition-colors"
                 >
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M2 2L8 8M8 2L2 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    </svg>
+                    <ExitPortfolio size={12} />
                     Exit
                 </button>
             )}
@@ -373,14 +372,9 @@ export default function MusicPortfolio({
                                     <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" sizes="56px" className="object-cover" />
                                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/cover:opacity-100 transition-opacity flex items-center justify-center">
                                         {isCurrent && isPlaying ? (
-                                            <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" className="text-white" aria-hidden="true">
-                                                <rect x="2" y="1.5" width="2" height="7" rx="0.5" />
-                                                <rect x="6" y="1.5" width="2" height="7" rx="0.5" />
-                                            </svg>
+                                            <PortfolioPause size={14} className="text-white" />
                                         ) : (
-                                            <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" className="text-white ml-0.5" aria-hidden="true">
-                                                <path d="M2 1.5L8.5 5L2 8.5V1.5Z" />
-                                            </svg>
+                                            <PortfolioPlay size={14} className="text-white" />
                                         )}
                                     </div>
                                 </button>
@@ -489,9 +483,7 @@ export default function MusicPortfolio({
                                                         : 'text-white/40 hover:text-white/80'
                                                 }`}
                                             >
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill={isWishlisted?.(track.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5L12 21Z" />
-                                                </svg>
+                                                <PortfolioHeart size={15} fill={isWishlisted?.(track.id) ? 'currentColor' : 'none'} />
                                             </button>
                                         )}
                                     </div>

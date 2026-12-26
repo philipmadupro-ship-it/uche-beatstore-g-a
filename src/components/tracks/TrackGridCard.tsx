@@ -7,7 +7,7 @@ import { StudioMark } from '@/components/ui/StudioMark';
 
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
-import { Star } from 'lucide-react';
+import { Star } from '@/lib/ui/silverline';
 import { TrackSummary } from './TrackSummary';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { usePlayer } from '@/hooks/usePlayer';

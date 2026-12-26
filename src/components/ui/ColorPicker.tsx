@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '@/lib/ui/silverline';
 import { hexToRgb, hslToRgb, rgbToHex, rgbToHsl, isValidHex } from '@/lib/artwork/color';
 import { cn } from '@/lib/utils';
 

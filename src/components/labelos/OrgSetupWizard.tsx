@@ -13,7 +13,7 @@
  * All rules are in lib/labelos/setup-wizard*.ts; this file draws them.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2 } from '@/lib/ui/silverline';
 import { AccountFacePicker } from '@/components/labelos/AccountFacePicker';
 import { OrgSetupDone } from '@/components/labelos/OrgSetupDone';
 import { TeamRosterEditor } from '@/components/labelos/TeamRosterEditor';

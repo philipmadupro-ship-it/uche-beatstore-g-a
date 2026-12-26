@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Bell, Mic, Music, Plus, Users } from 'lucide-react';
+import { Bell, Mic, Music, Plus, Users } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { Drawer } from '@/components/ui/Drawer';
 import { dayKey, eventsOnDay, isMultiDay, laneCap, layoutMonth, type LayoutEvent, type WeekBar } from '@/lib/calendar/layout';

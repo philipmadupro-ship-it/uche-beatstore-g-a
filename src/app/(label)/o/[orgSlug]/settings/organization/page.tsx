@@ -5,7 +5,7 @@
  * else who lands here is told so; the routes enforce it regardless.
  */
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { OrgSettingsPanel } from '@/components/labelos/OrgSettingsPanel';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';

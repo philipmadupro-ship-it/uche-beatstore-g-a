@@ -2,7 +2,7 @@
 
 import { memo, useMemo, useState } from 'react';
 import { Track } from '@/lib/types';
-import { ChevronLeft, ChevronRight, Play, Pause, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Pause, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { Modal } from '@/components/ui/Modal';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

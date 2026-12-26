@@ -18,7 +18,7 @@ import {
   AlignLeft, Anchor, BadgeCheck, ChevronDown, ChevronUp, Clock, Copy, Eye, EyeOff, Image as ImageIcon,
   LayoutGrid, Layers, Link2, ListMusic, Lock, Music, PanelTop, Shapes, Sparkles, Star, Trash2, Unlock, Video,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import {
   isPinnedSection, resolveSection, storeBreakpoints,
   type StoreBreakpoint, type StoreLayout, type StoreSectionKind,

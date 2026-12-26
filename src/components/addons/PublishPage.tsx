@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Copy, ExternalLink, RotateCcw, Upload, X } from 'lucide-react';
+import { Copy, ExternalLink, RotateCcw, Upload, X } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { toast } from '@/hooks/useToast';

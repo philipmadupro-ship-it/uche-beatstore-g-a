@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState, useCallback } from 'react';
-import { MessageSquare, Send, Trash2, Loader2, User, RefreshCw, Filter, Pin } from 'lucide-react';
+import { MessageSquare, Send, Trash2, Loader2, User, RefreshCw, Filter, Pin } from '@/lib/ui/silverline';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { createClient } from '@/lib/supabase/client';
 import { attributedAuthor } from '@/lib/share/collaborator';

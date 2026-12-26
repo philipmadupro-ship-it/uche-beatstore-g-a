@@ -11,7 +11,7 @@
  * left. Supabase keeps only a hash, so this is the creator's only chance to
  * copy them (doc 25).
  */
-import { CheckCircle2, Copy, CircleX } from 'lucide-react';
+import { CheckCircle2, Copy, CircleX } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/hooks/useToast';
 import { copyToClipboard } from '@/lib/clipboard';

@@ -2,7 +2,7 @@ import {
   Layers, ListMusic, Users, Calendar, User, BarChart3, Palette,
   Building2, UsersRound, Mic2, Inbox, Disc3, Scale, Music2,
   ShieldCheck, LayoutDashboard, Puzzle,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { ICONS } from '@/lib/ui/icons';
 import { ORG_KINDS, type Capability } from '@/lib/labelos/capabilities';
 import { canSeeLegalQueue } from '@/lib/labelos/legal-queue';

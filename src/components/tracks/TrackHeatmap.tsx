@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Loader2, TrendingUp, Users } from 'lucide-react';
+import { Loader2, TrendingUp, Users } from '@/lib/ui/silverline';
 import { errorMessage } from '@/lib/errors';
 
 interface Ping {

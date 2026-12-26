@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen, History, Loader2, RefreshCw, Save, Volume2, X, Music2, Hash, Sparkles, Search,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 
 interface Props {
   trackId: string;

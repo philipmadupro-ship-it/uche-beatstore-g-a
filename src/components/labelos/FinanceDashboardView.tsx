@@ -7,7 +7,7 @@
  * no periods. Closing a period needs `finance.approve`; reopening is the owner's.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Lock, LockOpen } from 'lucide-react';
+import { Lock, LockOpen } from '@/lib/ui/silverline';
 import { confirmToast } from '@/hooks/useToast';
 import { showMoney } from '@/lib/labelos/earnings-client';
 import { closePeriod, fetchDashboard, reopenPeriod, type Dashboard, type PeriodOverviewItem } from '@/lib/labelos/finance-dashboard-client';

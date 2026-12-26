@@ -16,7 +16,7 @@
 import { useState } from 'react';
 import {
   ChevronDown, ChevronRight, ChevronUp, Copy, Eye, EyeOff, FolderOpen, GripVertical, Lock, Trash2, Unlock,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { LayerView } from './LayerView';
 import { layerRows, sortArtworkLayers, type ArtworkDocument, type ArtworkLayer, type LayerReorder } from './cover-art-document';

@@ -22,7 +22,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, FileText, Layers, Image as ImageIcon, Lock, Music, Paperclip, Upload } from 'lucide-react';
+import { Download, FileText, Layers, Image as ImageIcon, Lock, Music, Paperclip, Upload } from '@/lib/ui/silverline';
 import { ProjectFileDawDetails, useDawMetas } from '@/components/projects/ProjectFileDawDetails';
 import { dawRowInfo } from '@/lib/projects/daw';
 import { assetsOfProject, studioHref } from '@/lib/assets';

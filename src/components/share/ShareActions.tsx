@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Lock, MessageSquare, Pencil, Headphones } from 'lucide-react';
+import { Lock, MessageSquare, Pencil, Headphones } from '@/lib/ui/silverline';
 import { playbackLabel } from '@/lib/share/playback';
 
 interface Props {

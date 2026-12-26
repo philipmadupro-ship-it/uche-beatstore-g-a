@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { usePlaylistTags } from '@/hooks/usePlaylistTags';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/lib/ui/silverline';
 
 /** Tag picker for a playlist — reuses the track taxonomy (genre/mood/instrument/status). */
 export function PlaylistTagPicker({ playlistId }: { playlistId: string }) {

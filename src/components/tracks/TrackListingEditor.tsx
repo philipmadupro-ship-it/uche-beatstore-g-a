@@ -5,7 +5,7 @@ import NextImage from 'next/image';
 import {
   Loader2, Check, DollarSign, FileText, Image as ImageIcon, TriangleAlert, Activity, Globe,
   Upload, ChevronDown, Calendar, RotateCcw, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import type { Track } from '@/lib/types';

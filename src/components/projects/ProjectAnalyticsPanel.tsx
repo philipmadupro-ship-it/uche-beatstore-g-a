@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BarChart3, Loader2, ShoppingBag, Eye } from 'lucide-react';
+import { BarChart3, Loader2, ShoppingBag, Eye } from '@/lib/ui/silverline';
 
 interface ProjectStats {
   plays: number;

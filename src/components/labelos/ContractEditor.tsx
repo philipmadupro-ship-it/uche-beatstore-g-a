@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Plus, Trash2 } from '@/lib/ui/silverline';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { ContractSplitsPanel } from '@/components/labelos/ContractSplitsPanel';
 import { ContractSigningPanel } from '@/components/labelos/ContractSigningPanel';

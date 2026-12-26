@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Music, Pause, Play } from 'lucide-react';
+import { Check, Music, Pause, Play } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { BatchActionBar } from '@/components/ui/BatchActionBar';
 import { Dropdown } from '@/components/ui/Dropdown';

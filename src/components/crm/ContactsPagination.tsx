@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { pageCount } from '@/lib/contacts/filters';
 

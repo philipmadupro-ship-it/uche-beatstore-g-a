@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, History as HistoryIcon, RotateCcw, Download, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, History as HistoryIcon, RotateCcw, Download, Loader2 } from '@/lib/ui/silverline';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
 import { errorMessage } from '@/lib/errors';

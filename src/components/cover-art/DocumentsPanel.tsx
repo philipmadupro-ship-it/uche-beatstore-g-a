@@ -8,7 +8,7 @@
  * to one, start another, or clear one out.
  */
 
-import { FilePlus2, Copy, Trash2, HardDrive } from 'lucide-react';
+import { FilePlus2, Copy, Trash2, HardDrive } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import type { CoverDocumentSummary } from '@/lib/cover/document-store';
 import { PanelSection, StudioButton } from './StudioControls';

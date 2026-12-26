@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search, ChevronDown, Plus, Download, RefreshCw, Bookmark, BookmarkPlus, X, Check, Pencil, Save } from 'lucide-react';
+import { Search, ChevronDown, Plus, Download, RefreshCw, Bookmark, BookmarkPlus, X, Check, Pencil, Save } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { Dropdown } from '@/components/ui/Dropdown';

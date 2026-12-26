@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Loader2, MoreHorizontal } from 'lucide-react';
+import { Check, Loader2, MoreHorizontal } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import {
   resolveSections, flattenActions, nextEnabledIndex, firstEnabledIndex,

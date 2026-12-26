@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { History, RotateCcw, Trash2 } from 'lucide-react';
+import { History, RotateCcw, Trash2 } from '@/lib/ui/silverline';
 import {
   deleteSnapshot, formatSnapshotAge, listSnapshots, loadSnapshot,
   type SnapshotSummary,

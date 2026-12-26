@@ -11,7 +11,7 @@
  * noted, that never changes the original.
  */
 import { useState } from 'react';
-import { Copy, Music, Pause, Play } from 'lucide-react';
+import { Copy, Music, Pause, Play } from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { toast } from '@/hooks/useToast';
 import { connectedRecordingPlayerTrack, type ConnectedMusic, type ConnectedRecording } from '@/lib/labelos/connections';

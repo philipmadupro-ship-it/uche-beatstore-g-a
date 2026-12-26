@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Mail, Loader2, CheckCircle2, AlertCircle } from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 
 function GoogleGlyph() {

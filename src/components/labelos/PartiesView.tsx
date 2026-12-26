@@ -15,7 +15,7 @@
  * confirm their own details, correcting the legal fields first.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Plus, Search } from 'lucide-react';
+import { Check, Plus, Search } from '@/lib/ui/silverline';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

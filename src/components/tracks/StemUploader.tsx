@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Upload, Check, Loader2, X, AudioLines, Plus, Trash2 } from 'lucide-react';
+import { Upload, Check, Loader2, X, AudioLines, Plus, Trash2 } from '@/lib/ui/silverline';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import { Dropdown } from '@/components/ui/Dropdown';

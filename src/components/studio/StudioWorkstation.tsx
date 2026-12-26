@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   Play, Pause, Sliders, Music2, RotateCcw, Circle, Square,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { Track } from '@/lib/types';
 import { audioSrc } from '@/lib/audio/url';
 import { assetContentKey, shouldDecodeWaveform, STUDIO_DECODE_MAX_BYTES, type StudioSource } from '@/lib/assets';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Send } from 'lucide-react';
+import { Send } from '@/lib/ui/silverline';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ListRow } from '@/components/ui/ListRow';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';

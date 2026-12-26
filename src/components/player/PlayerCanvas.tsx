@@ -22,7 +22,7 @@ import {
   Play, Pause, SkipBack, SkipForward, Volume2, VolumeX,
   ZoomIn, ZoomOut, Repeat, Square as StopIcon, Activity,
   MessageSquare, Send, X as CloseIcon, User, Plus, Loader2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { useWaveSurfer, type RegionInfo } from '@/hooks/useWaveSurfer';
 
 export interface WaveComment {

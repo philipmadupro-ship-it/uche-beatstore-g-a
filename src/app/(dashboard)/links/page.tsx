@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
   Link2, Copy, Trash2, Check, Loader2, ExternalLink, Lock, Clock,
   X, Share2, Music, SlidersHorizontal, Download, Plus, Search, BarChart3, Headphones,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';

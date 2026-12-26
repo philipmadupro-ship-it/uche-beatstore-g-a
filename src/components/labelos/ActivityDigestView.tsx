@@ -12,7 +12,7 @@
  */
 import Link from 'next/link';
 import { useMemo, useSyncExternalStore } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/ui/silverline';
 import type { FeedEvent } from '@/lib/labelos/activity-feed';
 import { buildDigest, dayKey, describeLine, type DigestNames, type DigestView } from '@/lib/labelos/digest';
 

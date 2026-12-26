@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, Link2, Send, Share2, X } from 'lucide-react';
+import { Download, Link2, Send, Share2, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Popover } from '@/components/ui/Popover';
 import { SendBeatModal } from '@/components/crm/SendBeatModal';

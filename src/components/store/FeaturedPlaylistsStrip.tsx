@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   ListMusic, ChevronRight, X, Music, ShoppingBag, Layers,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import type { Track } from '@/lib/types';
 import type { FeaturedPlaylist, PlaylistTrackItem } from './types';

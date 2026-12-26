@@ -12,7 +12,7 @@
  * table and no names — the chip says how many gaps, not which.
  */
 import { useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, X } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

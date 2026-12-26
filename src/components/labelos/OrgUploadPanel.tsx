@@ -11,7 +11,7 @@
  * per artist and per song.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import {
   ORG_UPLOAD_MODE_LABELS,

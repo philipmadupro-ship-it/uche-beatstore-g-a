@@ -1,7 +1,7 @@
 'use client';
 
 import { SpectralWaveform } from '@/components/player/SpectralWaveform';
-import { X, Play, Pause, Music, ShoppingCart, Info, CheckCircle2, CircleX, Tag } from 'lucide-react';
+import { X, Play, Pause, Music, ShoppingCart, Info, CheckCircle2, CircleX, Tag } from '@/lib/ui/silverline';
 import { useCart } from '@/hooks/useCart';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import type { Track as CartTrack } from '@/lib/types';

@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Download, UserPlus, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Download, UserPlus, Loader2, ChevronDown, ChevronUp } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 
 interface Lead {

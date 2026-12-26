@@ -14,7 +14,7 @@
  * filters nothing itself.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, EyeOff, FileText, Image as ImageIcon, Link2, Lock, Music, Plus, X } from 'lucide-react';
+import { ExternalLink, EyeOff, FileText, Image as ImageIcon, Link2, Lock, Music, Plus, X } from '@/lib/ui/silverline';
 import { confirmToast, toast } from '@/hooks/useToast';
 import {
   DIRECTION_FIELDS,

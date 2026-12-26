@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Music, Pause, Play } from 'lucide-react';
+import { Music, Pause, Play } from '@/lib/ui/silverline';
 import type { BuyerLibraryTrackSummary } from '@/lib/store/buyer-library';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 

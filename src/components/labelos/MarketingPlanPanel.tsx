@@ -11,7 +11,7 @@
  * modal.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, X } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { InlineText } from '@/components/ui/InlineText';
 import { TasksPanel } from '@/components/labelos/TasksPanel';

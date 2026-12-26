@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, type ReactNode } from 'react';
-import { Download, Link2, Loader2, Music } from 'lucide-react';
+import { Download, Link2, Loader2, Music } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { Fact } from '@/components/projects/ProjectDetailHeader';
 import { ShareActions } from '@/components/share/ShareActions';

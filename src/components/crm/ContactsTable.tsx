@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from '@/lib/ui/silverline';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ListContainer } from '@/components/ui/ListRow';
 import type { BeatSend, Contact } from '@/lib/types';

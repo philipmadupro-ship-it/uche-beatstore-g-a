@@ -15,7 +15,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { TriangleAlert, ChevronDown, ChevronUp } from 'lucide-react';
+import { TriangleAlert, ChevronDown, ChevronUp } from '@/lib/ui/silverline';
 import { Disclosure } from '@/components/ui/Disclosure';
 import {
   summariseReadiness,

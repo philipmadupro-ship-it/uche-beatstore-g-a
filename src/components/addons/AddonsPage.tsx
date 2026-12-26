@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Puzzle } from 'lucide-react';
+import { Puzzle } from '@/lib/ui/silverline';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { AddonBadges } from '@/components/addons/AddonBadges';
 import { addonHref, installRecordPath, parseInstalledAddon, type AddonManifest, type InstalledAddon } from '@/lib/addons/manifest';

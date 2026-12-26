@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Tag, Layers } from 'lucide-react';
+import { Loader2, Tag, Layers } from '@/lib/ui/silverline';
 import { CRM_STAGES } from '@/lib/contracts';
 import { STAGE_META } from './contacts-shared';
 import { toast } from '@/hooks/useToast';

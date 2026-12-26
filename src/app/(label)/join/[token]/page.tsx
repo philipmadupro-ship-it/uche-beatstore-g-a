@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Mail } from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { describeGrant, joinStep, type InvitationPreview } from '@/lib/labelos/invitations';

@@ -23,7 +23,7 @@ import { ProjectTrackList } from '@/components/projects/ProjectTrackList';
 import { ProjectChecklist, type ChecklistItem } from '@/components/projects/ProjectChecklist';
 import { ToplineRecorder } from '@/components/lyrics/ToplineRecorder';
 import { ProjectAnalyticsPanel } from '@/components/projects/ProjectAnalyticsPanel';
-import { ListPlus } from 'lucide-react';
+import { ListPlus } from '@/lib/ui/silverline';
 import { Track } from '@/lib/types';
 import { usePlayer } from '@/hooks/usePlayer';
 import { toast, confirmToast } from '@/hooks/useToast';

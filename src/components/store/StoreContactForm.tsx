@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, Send, User } from 'lucide-react';
+import { CheckCircle2, Loader2, Send, User } from '@/lib/ui/silverline';
 import { errorMessage } from '@/lib/errors';
 import type { CreatorProfile } from './types';
 

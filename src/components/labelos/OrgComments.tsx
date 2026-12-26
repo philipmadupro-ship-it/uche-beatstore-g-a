@@ -22,7 +22,7 @@
  * control, and the server would refuse it anyway.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/ui/silverline';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useVisiblePoll } from '@/hooks/useVisiblePoll';

@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BeatVideoButton, ShareVideoProvider } from '@/components/share/BeatVideo';
-import { Download, ExternalLink, FileText, Heart, Layers, Lock, Mail, MessageSquare, Music, X } from 'lucide-react';
+import { Download, ExternalLink, FileText, Heart, Layers, Lock, Mail, MessageSquare, Music, X } from '@/lib/ui/silverline';
 import { PortalThread } from './PortalComments';
 import { PortalMessages } from './PortalMessages';
 import { PortalUpload } from './PortalUpload';

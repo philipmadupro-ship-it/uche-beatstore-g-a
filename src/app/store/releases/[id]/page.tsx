@@ -16,7 +16,7 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Disc3, Loader2, Music, Pause, Play } from 'lucide-react';
+import { Disc3, Loader2, Music, Pause, Play } from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { GlassPage } from '@/components/store/GlassPage';
 import { releaseYear } from '@/components/store/ReleasesStrip';

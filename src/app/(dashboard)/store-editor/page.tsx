@@ -30,7 +30,7 @@ import {
   GripVertical, X, Plus, Layers, Search,
   ShoppingBag, Star, Tag, Trash2, Mic2, Play,
   ArrowUp, ArrowDown,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { errorMessage } from '@/lib/errors';
 import Link from 'next/link';

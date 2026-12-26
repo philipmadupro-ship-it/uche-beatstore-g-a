@@ -1,4 +1,4 @@
-import { History, Download } from 'lucide-react';
+import { History, Download } from '@/lib/ui/silverline';
 import type { Track } from '@/lib/types';
 import { fmtBpm, fmtKey, fmtDuration } from '@/lib/audio/format';
 

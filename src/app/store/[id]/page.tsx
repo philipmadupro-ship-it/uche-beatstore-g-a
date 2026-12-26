@@ -8,7 +8,7 @@ import {
   ArrowLeft, ShoppingCart, Music, Clock, Gauge,
   Music2, Check, X, Loader2, Globe, Mail,
   AtSign, Download, ChevronRight, Tag, Link2, ArrowRight,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { ProgressBar } from '@/components/player/ProgressBar';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { CoverImage } from '@/components/ui/CoverImage';

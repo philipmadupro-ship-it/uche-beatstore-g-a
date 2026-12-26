@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Music } from 'lucide-react';
+import { Music } from '@/lib/ui/silverline';
 import type { Track } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ActionMenu } from '@/components/ui/ActionMenu';

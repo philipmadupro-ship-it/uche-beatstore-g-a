@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { User, Mail, Globe, Tag, Phone, FileText } from 'lucide-react';
+import { User, Mail, Globe, Tag, Phone, FileText } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { Button } from '@/components/ui/Button';

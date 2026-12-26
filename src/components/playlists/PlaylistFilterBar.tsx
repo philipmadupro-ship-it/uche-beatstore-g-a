@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X, Plus, Pencil, Trash2, Check, Loader2, Folder } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Plus, Pencil, Trash2, Check, Loader2, Folder } from '@/lib/ui/silverline';
 import { CONTENT_BUCKET_OPTIONS, TAG_TAXONOMY } from '@/lib/types/tags';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { type PlaylistFilterState, type PlaylistSortMode, activePlaylistFilterCount } from '@/lib/playlists/filters';

@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, Loader2, Save } from 'lucide-react';
+import { Download, Loader2, Save } from '@/lib/ui/silverline';
 
 interface Props {
   take: { url: string; size: number; mime: string };

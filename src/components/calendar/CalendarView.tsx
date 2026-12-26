@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from 'date-fns';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from '@/lib/ui/silverline';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 
 interface CalendarEvent {

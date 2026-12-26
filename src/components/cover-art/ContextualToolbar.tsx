@@ -23,7 +23,7 @@ import {
   AlignCenter, AlignEndHorizontal, AlignHorizontalJustifyCenter, AlignLeft, AlignRight,
   AlignStartHorizontal, AlignVerticalJustifyCenter, Eye, EyeOff, Lock, MoveHorizontal,
   MoveVertical, Trash2, Type as TypeIcon, Unlock,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { resolveFont, nearestFace } from '@/lib/cover/fonts';
 import { fxPresets } from '@/lib/cover/effects';

@@ -1,6 +1,6 @@
 'use client';
 
-import { Headphones } from 'lucide-react';
+import { Headphones } from '@/lib/ui/silverline';
 
 interface Props {
   /** true = the whole track (the default); false = the 75 s preview clip. */

@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Download, ExternalLink, Trash2, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, Trash2, UploadCloud } from '@/lib/ui/silverline';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { RenderPanel } from '@/components/visualizer/RenderPanel';
 import { studioHref } from '@/lib/addons/registry';

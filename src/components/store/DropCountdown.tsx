@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Bell, Check, Loader2 } from 'lucide-react';
+import { Bell, Check, Loader2 } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 
 interface Drop {

@@ -14,7 +14,7 @@
  * render can branch on track.type without rewiring callbacks.
  */
 
-import { Download, Heart } from 'lucide-react';
+import { Download, Heart } from '@/lib/ui/silverline';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

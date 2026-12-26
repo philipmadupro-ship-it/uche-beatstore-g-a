@@ -18,7 +18,7 @@
  * asks first: their access ends on their very next request.
  */
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { UserPlus } from 'lucide-react';
+import { UserPlus } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { COLLABORATOR_ROLES, COLLABORATOR_ROLE_DEFS, type CollaboratorRole } from '@/lib/labelos/collaborators';

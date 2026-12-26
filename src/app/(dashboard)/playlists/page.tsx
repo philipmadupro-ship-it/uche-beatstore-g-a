@@ -4,7 +4,7 @@ import { ChainLoader } from '@/components/ui/ChainLoader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionFolderStrip } from '@/components/ui/CollectionFolderStrip';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { ListMusic, Plus, Clock } from 'lucide-react';
+import { ListMusic, Plus, Clock } from '@/lib/ui/silverline';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast, confirmToast } from '@/hooks/useToast';

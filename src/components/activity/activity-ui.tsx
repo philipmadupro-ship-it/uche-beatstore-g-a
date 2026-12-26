@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {
   Upload, GitBranch, Star, ShoppingBag, RotateCcw, TriangleAlert, Tag, PackageX, Heart,
   MessageCircle, HandHelping, FileUp, MessageSquare, Send, Eye,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import {
   KIND_ICON, type ActivityIconName, type ActivityItem, type ActivityTone,

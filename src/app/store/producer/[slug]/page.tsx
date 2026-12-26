@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   Music, Loader2, Globe, Mail, AtSign, X as XIcon,
   Heart, UserPlus, ArrowLeft, Music2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useReducedMotion } from '@/hooks/useReducedMotion';

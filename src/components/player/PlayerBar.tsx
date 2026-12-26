@@ -7,7 +7,7 @@ import {
   Volume2, VolumeX,
   ListMusic, Music, Shuffle, Repeat, ChevronDown,
   TriangleAlert, Loader2, Minimize2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { AsciiCoverArt } from './AsciiCoverArt';
 import { PlayGlyph, PauseGlyph } from './TransportIcons';
 import { MarqueeText } from './MarqueeText';

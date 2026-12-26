@@ -4,7 +4,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import { libraryGenre } from '@/lib/library/tag-filter';
 import { cn } from '@/lib/utils';
 import { Track } from '@/lib/types';
-import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
+import { Star, Music, ChevronUp, ChevronDown, Check } from '@/lib/ui/silverline';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { trackActionHref, type TrackAddonAction } from '@/lib/addons/track-actions';
 import { InlineText } from '@/components/ui/InlineText';

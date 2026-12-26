@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Users, Upload, Send, Mail, Folder } from 'lucide-react';
+import { Users, Upload, Send, Mail, Folder } from '@/lib/ui/silverline';
 import { Contact, BeatSend } from '@/lib/types';
 import { filterAndSortContacts, paginate, type ContactCategoryFilter, type ContactFilterState, type ContactSortMode, type ContactStatusFilter, type SortDir } from '@/lib/contacts/filters';
 import type { CrmStage } from '@/lib/contracts';

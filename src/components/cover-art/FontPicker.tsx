@@ -17,7 +17,7 @@
  */
 
 import { useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from '@/lib/ui/silverline';
 import {
   fontsByCategory, nearestFace, resolveFont,
   type CoverFontId,

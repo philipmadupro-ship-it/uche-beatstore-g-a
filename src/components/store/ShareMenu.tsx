@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Share2 } from 'lucide-react';
+import { Share2 } from '@/lib/ui/silverline';
 import { ShareCardModal } from './ShareCardButton';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { toast } from '@/hooks/useToast';

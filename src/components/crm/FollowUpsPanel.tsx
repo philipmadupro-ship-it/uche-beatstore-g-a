@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarClock, ChevronRight } from 'lucide-react';
+import { CalendarClock, ChevronRight } from '@/lib/ui/silverline';
 import { categorizeDue, dueLabel, DUE_META } from '@/lib/contacts/tasks';
 
 interface DueTask {

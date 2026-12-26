@@ -3,7 +3,7 @@
 import {
   X, Lock, Link2, Download, Calendar, Check, Copy, Loader2,
   Eye, MessageSquare, Pencil, Mail, Trash2, Send, ShoppingBag, Headphones,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { PlaybackChoice } from '@/components/share/PlaybackChoice';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { useCallback, useEffect, useState } from 'react';

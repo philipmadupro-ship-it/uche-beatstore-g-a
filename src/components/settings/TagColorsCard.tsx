@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@/lib/ui/silverline';
 import { TAG_TAXONOMY, type TagCategory } from '@/lib/types/tags';
 import { colorForTag, paletteForTags, normaliseTagKey } from '@/lib/artwork/tag-colors';
 import { generateGradient } from '@/lib/artwork/gradient';

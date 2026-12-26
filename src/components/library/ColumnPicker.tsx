@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Columns3, GripVertical, Check, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { Columns3, GripVertical, Check, RotateCcw, Save, Trash2 } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { LIBRARY_COLUMNS, REQUIRED_COLUMN_IDS, getColumn } from '@/lib/library/columns';
 import { useColumnLayout } from '@/hooks/useLibraryColumns';

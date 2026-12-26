@@ -9,7 +9,7 @@
  * bg-white/[0.14] + border-white/30 and a check mark (state, not colour,
  * carries the choice); 12px cards.
  */
-import { Building2, CheckCircle2, User } from 'lucide-react';
+import { Building2, CheckCircle2, User } from '@/lib/ui/silverline';
 import { FACE_COPY, SETUP_FACES, type SetupFace } from '@/lib/labelos/setup';
 
 const ICONS: Record<SetupFace, typeof User> = { independent: User, label: Building2 };

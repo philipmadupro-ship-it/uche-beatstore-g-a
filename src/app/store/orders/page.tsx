@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft, AlertCircle, CheckCircle2, Loader2, LockKeyhole, Mail,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -1,6 +1,6 @@
 'use client';
 
-import { Repeat2 } from 'lucide-react';
+import { Repeat2 } from '@/lib/ui/silverline';
 
 import { useSessionContext } from '@/hooks/useSessionContext';
 import { previewAdjustment } from '@/lib/audio/session-match';

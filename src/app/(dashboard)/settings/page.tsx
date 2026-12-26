@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Settings as SettingsIcon, Loader2, LogOut, Shield, User, ArrowRight, FileText, Trash2 } from 'lucide-react';
+import { Settings as SettingsIcon, Loader2, LogOut, Shield, User, ArrowRight, FileText, Trash2 } from '@/lib/ui/silverline';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';

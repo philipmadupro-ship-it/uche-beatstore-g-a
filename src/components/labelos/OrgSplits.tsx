@@ -21,7 +21,7 @@
  * A member with no rights ability gets no section at all.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, Trash2, Upload } from 'lucide-react';
+import { Check, Plus, Trash2, Upload } from '@/lib/ui/silverline';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { DriftNotice } from '@/components/labelos/DriftNotice';
 import { toast } from '@/hooks/useToast';

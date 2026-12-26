@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Music } from 'lucide-react';
+import { Music } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import type { ArtworkKind } from '@/lib/artwork/gradient';

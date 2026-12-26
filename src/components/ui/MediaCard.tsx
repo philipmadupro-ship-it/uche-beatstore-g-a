@@ -4,7 +4,7 @@ import { ProjectPreviewLink } from '@/components/projects/ProjectPreviewLink';
 import type { ProjectListItem } from '@/lib/projects/filters';
 import { COLLECTION_DRAG_MIME } from '@/lib/collections/folders';
 import { useState } from 'react';
-import { Check, Pin } from 'lucide-react';
+import { Check, Pin } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { InlineText } from './InlineText';
 import type { CSSProperties, ReactNode } from 'react';

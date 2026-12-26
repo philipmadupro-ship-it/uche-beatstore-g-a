@@ -15,7 +15,7 @@
  * download is audited by the file's own route (`recording.downloaded`).
  */
 import { useMemo, useRef, useState } from 'react';
-import { Download, MessageSquare, Music, Pause, Play, Upload } from 'lucide-react';
+import { Download, MessageSquare, Music, Pause, Play, Upload } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { OrgComments } from '@/components/labelos/OrgComments';
 import { usePlayer } from '@/hooks/usePlayer';

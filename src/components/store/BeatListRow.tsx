@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Music, ExternalLink } from 'lucide-react';
+import { Music, ExternalLink } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { fmtDur } from './helpers';
 import type { StoreTrack } from './types';

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check } from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { ICON_SIZE } from '@/lib/ui/icons';
 

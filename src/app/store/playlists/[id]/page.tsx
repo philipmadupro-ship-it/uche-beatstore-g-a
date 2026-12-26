@@ -17,7 +17,7 @@ import {
   Loader2, ListMusic, Play, Pause, Music, ShoppingBag, Check,
   Headphones, Clock, Heart, MoreHorizontal,
   Copy, Plus,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { usePlayer } from '@/hooks/usePlayer';

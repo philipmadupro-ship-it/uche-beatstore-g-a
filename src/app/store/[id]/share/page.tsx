@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
   Play, Pause, Loader2, ArrowLeft, ScanLine, Video, Copy, Music,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { asVideoStyle } from '@/lib/share/styles';
 import { normalizeThemeColor } from '@/lib/theme/colors';

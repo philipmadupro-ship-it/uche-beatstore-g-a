@@ -5,7 +5,7 @@
  * colour is not used (no state here is a signal yet). A number the member
  * may not see is shown as "restricted", never a title.
  */
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/ui/silverline';
 import { ListContainer, ListRow } from '@/components/ui/ListRow';
 import type { OrgOverview } from '@/lib/labelos/overview-store';
 import type { NextRelease } from '@/lib/labelos/overview';

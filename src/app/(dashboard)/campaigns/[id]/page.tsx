@@ -25,7 +25,7 @@ import { toast, confirmToast } from '@/hooks/useToast';
 import {
   ArrowLeft, Loader2, Megaphone, Plus, Search, Send, Trash2,
   Users, TrendingUp, Check, X,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import type { Contact } from '@/lib/types';
 
 interface CampaignDetail {

@@ -11,7 +11,7 @@
 import { useRef, useState } from 'react';
 import {
   Circle, Grid2x2, Image as ImageIcon, Layers, Minus, Square, Triangle, Type, Upload, Waves,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { cn } from '@/lib/utils';
 import { collageLayouts, type CollageLayoutId } from '@/lib/cover/collage';
 import { coverArtExportPresets } from '@/design-system';

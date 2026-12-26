@@ -6,7 +6,7 @@
  * enforce it regardless of what this page shows.
  */
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/lib/ui/silverline';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { OrgDataPanel } from '@/components/labelos/OrgDataPanel';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';

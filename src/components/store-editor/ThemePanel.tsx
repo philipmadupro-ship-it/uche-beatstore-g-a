@@ -12,7 +12,7 @@
  * has never been themed is byte-for-byte the page that exists today.
  */
 
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@/lib/ui/silverline';
 import { defaultStoreTheme, type StoreTheme } from '@/lib/store-editor/layout';
 import { cn } from '@/lib/utils';
 

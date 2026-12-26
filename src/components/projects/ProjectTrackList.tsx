@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { Search, Music, Library, Plus, GripVertical, X, Tag, CheckSquare } from 'lucide-react';
+import { Search, Music, Library, Plus, GripVertical, X, Tag, CheckSquare } from '@/lib/ui/silverline';
 import { TrackCard, TRACK_ROW_GRID } from '@/components/tracks/TrackCard';
 import { libraryGenre, type TrackTagLike } from '@/lib/library/tag-filter';
 import { Track } from '@/lib/types';

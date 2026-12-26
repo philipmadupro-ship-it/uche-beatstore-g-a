@@ -8,7 +8,7 @@
  * the page cannot tell them which, by design.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { loadPublicSigning, signWithLink, type PublicSigningPayload } from '@/lib/labelos/contract-signing-client';
 import { SignatureInput } from './SignatureInput';

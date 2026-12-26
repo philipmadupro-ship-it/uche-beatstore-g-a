@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw } from '@/lib/ui/silverline';
 import { Track } from '@/lib/types';
 import { toast } from '@/hooks/useToast';
 import { TrackChordsPanel } from './TrackChordsPanel';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { TriangleAlert, Check } from 'lucide-react';
+import { TriangleAlert, Check } from '@/lib/ui/silverline';
 import type { TitleMetadata } from '@/lib/upload/title-metadata';
 import { filenameChecks, type FilenameCheckOption, type FilenameCheckPatch } from '@/lib/upload/filename-check';
 import type { DetectedFeatures } from '@/lib/audio/metadata-agreement';

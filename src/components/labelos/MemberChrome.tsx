@@ -7,7 +7,7 @@
  * to end the session. Colours go through the tokens so the archive theme reads.
  */
 import Link from 'next/link';
-import { LogOut } from 'lucide-react';
+import { LogOut } from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 
 export function MemberChrome({ homeHref = '/o', homeLabel = 'Your organizations' }: { homeHref?: string; homeLabel?: string }) {

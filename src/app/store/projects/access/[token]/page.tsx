@@ -20,7 +20,7 @@ import {
   Loader2, Layers, Play, Pause, Music, Download, Lock,
   Heart, MoreHorizontal, Headphones, Clock,
   Plus, Check, Copy,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useWishlist } from '@/hooks/useWishlist';
 import { toast } from '@/hooks/useToast';

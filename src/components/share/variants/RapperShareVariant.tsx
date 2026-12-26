@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@/lib/ui/silverline';
 import type { ShareRowDownload } from '@/components/share/ShareTrackList';
 import { SharePageFrame, type ShareFrameOptions } from '@/components/share/SharePageFrame';
 import { LyricsStudio } from '@/components/lyrics/LyricsStudio';

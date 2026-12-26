@@ -18,7 +18,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Download, FolderPlus, Loader2, Music, Pause, Play, Search, X } from 'lucide-react';
+import { AlertCircle, Download, FolderPlus, Loader2, Music, Pause, Play, Search, X } from '@/lib/ui/silverline';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

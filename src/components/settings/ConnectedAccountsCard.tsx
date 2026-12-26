@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Share2, Unplug } from 'lucide-react';
+import { Share2, Unplug } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { CONNECT_ERRORS, isConnectError } from '@/lib/publishing/settings-url';

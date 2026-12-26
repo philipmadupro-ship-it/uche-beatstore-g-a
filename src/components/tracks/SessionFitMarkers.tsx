@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeftRight, Check } from 'lucide-react';
+import { ArrowLeftRight, Check } from '@/lib/ui/silverline';
 
 import { useSessionContext } from '@/hooks/useSessionContext';
 import { keyFit, tempoFit, type MatchableTrack } from '@/lib/audio/session-match';

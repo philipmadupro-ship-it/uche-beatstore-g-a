@@ -10,7 +10,7 @@
  * text and is not editable anywhere.
  */
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, Download, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Pencil } from '@/lib/ui/silverline';
 import type { TierDraftView } from '@/lib/contracts/license-draft';
 
 type State =

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { CRM_STAGES, type CrmStage } from '@/lib/contracts';
 import { toast } from '@/hooks/useToast';

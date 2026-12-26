@@ -8,7 +8,7 @@
  */
 
 import Link from 'next/link';
-import { Mail, Globe, AtSign, Link2 } from 'lucide-react';
+import { Mail, Globe, AtSign, Link2 } from '@/lib/ui/silverline';
 import { slugify } from '@/lib/slug';
 import { resolveCreatorLink } from '@/lib/store/social-links';
 

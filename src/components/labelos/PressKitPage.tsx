@@ -9,7 +9,7 @@
  * revoked, expired or for a withdrawn release is one plain message.
  */
 import { useEffect, useState } from 'react';
-import { Check, Copy, Download, Printer } from 'lucide-react';
+import { Check, Copy, Download, Printer } from '@/lib/ui/silverline';
 import { oneSheetText, type PublicPressView } from '@/lib/labelos/press';
 
 const LABEL = 'text-[10px] font-mono uppercase tracking-[0.2em] text-white/40';

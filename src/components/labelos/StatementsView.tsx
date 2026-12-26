@@ -7,7 +7,7 @@
  * may see and do is the server's; this draws what it sent. No amount is computed here.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Download, FileText } from 'lucide-react';
+import { Download, FileText } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { confirmToast } from '@/hooks/useToast';
 import { showMoney } from '@/lib/labelos/earnings-client';

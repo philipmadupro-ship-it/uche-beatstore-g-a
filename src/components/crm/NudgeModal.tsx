@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Send, Mail, Clock } from 'lucide-react';
+import { Send, Mail, Clock } from '@/lib/ui/silverline';
 import { Contact, Track, BeatSend } from '@/lib/types';
 import { toast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/Button';

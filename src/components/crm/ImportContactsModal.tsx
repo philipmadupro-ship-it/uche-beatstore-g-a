@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   X, Upload, FileSpreadsheet, Loader2, Check, TriangleAlert, Info,
   Mail, Phone, Tag, AtSign,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { errorMessage } from '@/lib/errors';
 import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';

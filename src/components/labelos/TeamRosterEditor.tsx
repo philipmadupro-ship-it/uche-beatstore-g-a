@@ -13,7 +13,7 @@
  * route would refuse. A login's password is typed or generated here and held
  * in memory only.
  */
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Dropdown } from '@/components/ui/Dropdown';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, ShoppingCart, Trash2, Loader2, Mail, ArrowRight, Music } from 'lucide-react';
+import { X, ShoppingCart, Trash2, Loader2, Mail, ArrowRight, Music } from '@/lib/ui/silverline';
 import { useCart } from '@/hooks/useCart';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';

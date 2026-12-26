@@ -8,7 +8,7 @@
  * next to every control.
  */
 
-import { X } from 'lucide-react';
+import { X } from '@/lib/ui/silverline';
 
 /**
  * Modifier names are spelled out rather than drawn with the Mac glyphs for

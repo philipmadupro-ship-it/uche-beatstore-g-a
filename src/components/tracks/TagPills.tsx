@@ -1,6 +1,6 @@
 'use client';
 
-import { Tag } from 'lucide-react';
+import { Tag } from '@/lib/ui/silverline';
 
 interface TagPillsProps {
   tags: string[];

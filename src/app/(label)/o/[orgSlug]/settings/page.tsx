@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '@/lib/ui/silverline';
 import { PageContainer } from '@/components/layout/PageHeader';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';
 import { adminSections, atLimit, mayOpenAdminCentre, usageLine } from '@/lib/labelos/admin-centre';

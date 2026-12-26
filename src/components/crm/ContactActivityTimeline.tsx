@@ -19,7 +19,7 @@ import {
   GitBranch, Play, Heart, Clock, Loader2, Plus,
   Link2, ListPlus, DoorOpen, Download, CircleCheck, BellRing, FileDown, FileUp, MessageSquare,
   MessageCircle, HandHelping,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import type { ContactActivity, EngagementSummary, ActivityKind } from '@/lib/contacts/activity';
 import { scoreLead, TIER_META } from '@/lib/contacts/scoring';
 

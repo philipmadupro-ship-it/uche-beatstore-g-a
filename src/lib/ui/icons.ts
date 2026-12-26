@@ -4,12 +4,12 @@ import {
   MoreHorizontal, Pencil, Receipt, Send, Settings, Share2, ShoppingBag, ShoppingCart,
   SlidersHorizontal, Store, Trash2, TriangleAlert, Upload, WifiOff, X,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 
 /**
- * The icon vocabulary: one concept, one lucide icon.
+ * The icon vocabulary: one concept, one Silverline icon.
  *
- * lucide-react is the only icon set. The audit (UI-02) found the same idea drawn
+ * Silverline uses Lucide-compatible names. The audit (UI-02) found the same idea drawn
  * three ways: a warning as AlertTriangle / TriangleAlert, success as CheckCircle /
  * CheckCircle2, edit as Edit2 / Edit3 / Pencil, upload as Upload in one place and
  * a Plus in another. A reader learns an icon's meaning from where they have seen

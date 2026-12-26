@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { History, Undo2 } from 'lucide-react';
+import { History, Undo2 } from '@/lib/ui/silverline';
 import {
   describeEarlierSend,
   recipientKey,

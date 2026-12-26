@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Loader2, Music2 } from 'lucide-react';
+import { Download, Loader2, Music2 } from '@/lib/ui/silverline';
 import type { Track } from '@/lib/types';
 import { toast } from '@/hooks/useToast';
 import { useReducedMotion } from '@/hooks/useReducedMotion';

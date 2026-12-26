@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, CheckCircle2 } from '@/lib/ui/silverline';
 import { AccountFacePicker } from '@/components/labelos/AccountFacePicker';
 import { setupHref, type SetupFace } from '@/lib/labelos/setup';
 

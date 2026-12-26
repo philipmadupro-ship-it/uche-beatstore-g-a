@@ -9,7 +9,7 @@
  * Colour is state only and nothing here is an error, so there is none: the
  * blocked gates are words, not red.
  */
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/ui/silverline';
 import { ListContainer, ListRow } from '@/components/ui/ListRow';
 import type { AttentionItem } from '@/lib/labelos/attention';
 

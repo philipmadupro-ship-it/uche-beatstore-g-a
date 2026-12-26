@@ -19,9 +19,9 @@ import {
   Loader2, Music, Search, Sparkles, Shuffle, Disc3, LayoutList, LayoutGrid,
   SlidersHorizontal, Store, FolderOpen, ListMusic, BarChart2,
   ShoppingBag, ArrowRight,
-  Upload, Rocket, ChevronLeft, ChevronRight, ChevronDown, X, Package, Tag, FolderPlus,
+  Upload, Plus, ChevronLeft, ChevronRight, ChevronDown, X, Package, Tag, FolderPlus,
   Clapperboard,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { PlayGlyph } from '@/components/player/TransportIcons';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1316,7 +1316,7 @@ function LibraryWorkspace() {
                 disabled={creatingRelease}
                 className="ctl-tap [--tap-y:5px] flex h-full items-center gap-1.5 rounded-l-md pl-3.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:opacity-60"
               >
-                {creatingRelease ? <Loader2 size={13} className="animate-spin" /> : <Rocket size={13} />}
+                {creatingRelease ? <Loader2 size={13} className="animate-spin" /> : <Plus size={15} />}
                 New release
               </button>
               <div className="h-4 w-px bg-white/[0.12]" />

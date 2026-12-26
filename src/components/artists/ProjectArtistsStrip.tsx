@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BellRing, Send, UserPlus } from 'lucide-react';
+import { BellRing, Send, UserPlus } from '@/lib/ui/silverline';
 import { Dropdown } from '@/components/ui/Dropdown';
 import { toast } from '@/hooks/useToast';
 import { isDecision, type Decision } from '@/lib/contacts/decisions';

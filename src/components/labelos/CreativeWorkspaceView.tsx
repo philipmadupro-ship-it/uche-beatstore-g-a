@@ -12,7 +12,7 @@
  */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@/lib/ui/silverline';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';
 import { pageAllowed, viewInputOf } from '@/lib/labelos/role-view';
 import { creativeOpen, creativeStatusWord, type ArtistCard, type CreativeRelease, type CreativeWorkspace } from '@/lib/labelos/creative-workspace';

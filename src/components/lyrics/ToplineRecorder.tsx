@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, Square, Loader2, Trash2, Play, Pause, AudioLines } from 'lucide-react';
+import { Mic, Square, Loader2, Trash2, Play, Pause, AudioLines } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import { useReducedMotion } from '@/hooks/useReducedMotion';

@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download } from 'lucide-react';
+import { Download } from '@/lib/ui/silverline';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';
 import { canExportLegalPack, type LegalQueueItem } from '@/lib/labelos/legal-queue';
 import { fetchLegalQueue, legalPackHref, type LegalQueueResult } from '@/lib/labelos/legal-queue-client';

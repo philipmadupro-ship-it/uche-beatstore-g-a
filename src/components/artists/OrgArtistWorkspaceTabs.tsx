@@ -16,7 +16,7 @@
  */
 
 import Link from 'next/link';
-import { Layers, Lock, Music } from 'lucide-react';
+import { Layers, Lock, Music } from '@/lib/ui/silverline';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ProjectFilesSection } from '@/components/projects/ProjectFilesSection';
 import { ArtistActivityTab } from '@/components/labelos/ArtistActivityTab';

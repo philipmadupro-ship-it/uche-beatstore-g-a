@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BeatSend, Contact } from '@/lib/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { Mail, CheckCircle2, Clock, CircleX, ArrowUpRight, Music, ExternalLink } from 'lucide-react';
+import { Mail, CheckCircle2, Clock, CircleX, ArrowUpRight, Music, ExternalLink } from '@/lib/ui/silverline';
 import Link from 'next/link';
 
 interface BeatLogProps {

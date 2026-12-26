@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut } from '@/lib/ui/silverline';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';

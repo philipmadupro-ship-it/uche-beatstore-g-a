@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Loader2 } from '@/lib/ui/silverline';
 import { daysLeftLabel, failureMessage, interpretFailure, longDate } from '@/lib/labelos/org-lifecycle-client';
 
 type Info = { org: { id: string; name: string; slug: string }; deletedAt: string; purgeAfter: string | null; daysLeft: number; canRestore: boolean };

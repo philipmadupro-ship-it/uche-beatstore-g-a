@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2, Music } from 'lucide-react';
+import { CheckCircle2, Loader2, Music } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import type { Mp3Status } from '@/lib/audio/mp3-status';
 

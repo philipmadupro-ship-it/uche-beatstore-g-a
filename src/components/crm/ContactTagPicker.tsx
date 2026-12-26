@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useContactTags } from '@/hooks/useContactTags';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/lib/ui/silverline';
 
 /**
  * Tag picker for a contact. CRM tags are free-form (cities, vibes, deal status),

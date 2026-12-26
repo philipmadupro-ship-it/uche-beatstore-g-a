@@ -21,7 +21,7 @@
  */
 
 import { useState } from 'react';
-import { Loader2, Share2, X, Download } from 'lucide-react';
+import { Loader2, Share2, X, Download } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 

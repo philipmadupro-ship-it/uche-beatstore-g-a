@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Download, Music, Lock, Loader2, Shield } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Download, Music, Lock, Loader2, Shield } from '@/lib/ui/silverline';
 import { Track } from '@/lib/types';
 // Type-only import — runtime import is deferred to the load effect so
 // the ~150 KB WaveSurfer bundle doesn't ship in this page's initial JS.
 import type WaveSurferType from 'wavesurfer.js';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Check, X as XIcon } from 'lucide-react';
+import { Check, X as XIcon } from '@/lib/ui/silverline';
 import { publicAudioSrc } from '@/lib/audio/url';
 import { cdnAudioSrc } from '@/lib/audio/cdn';
 import { ClientShareVariant } from '@/components/share/variants/ClientShareVariant';

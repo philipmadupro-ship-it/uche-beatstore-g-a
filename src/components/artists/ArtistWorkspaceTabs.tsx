@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Download, ExternalLink, FileText, Layers, Music, Plus, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, FileText, Layers, Music, Plus, Sparkles } from '@/lib/ui/silverline';
 import { ASSET_KIND_LABEL, formatBytes, type ProjectAssetKind } from '@/lib/projects/assets';
 import { Dropdown, type DropdownOption } from '@/components/ui/Dropdown';
 import { BatchActionBar } from '@/components/ui/BatchActionBar';

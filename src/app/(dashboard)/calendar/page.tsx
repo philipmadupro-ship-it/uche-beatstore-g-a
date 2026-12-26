@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
   ChevronLeft, ChevronRight, Plus, Loader2, Activity as ActivityIcon,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { ActivityRow } from '@/components/activity/activity-ui';
 import type { ActivityItem } from '@/lib/dashboard/activity-taxonomy';
 import { MonthGrid } from '@/components/calendar/MonthGrid';

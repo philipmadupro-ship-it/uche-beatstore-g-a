@@ -1,31 +1,47 @@
 import { rgba, roundedRect as rr } from './core.js';
-const TAU = Math.PI * 2;
-const stroke = (c, col, w = 1.6) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; };
-// ---------------------------------------------------------------- icons (24 box centred on cx, cy; s = size in px)
+// Silverline 073–091. Build paths lazily so server imports need no canvas globals.
+const marks = {
+  play: [1.55, [["M5 3.8L20 12 5 20.2Z"]]],
+  pause: [1.55, [["M6.2 4h2q1 0 1 1v14q0 1 -1 1h-2q-1 0 -1 -1v-14q0 -1 1 -1Z"],["M15.8 4h2q1 0 1 1v14q0 1 -1 1h-2q-1 0 -1 -1v-14q0 -1 1 -1Z"]]],
+  next: [1.55, [["M3.3 4.7L14.9 12 3.3 19.3ZM19.4 4.7V19.3"]]],
+  prev: [1.55, [["M3.3 4.7L14.9 12 3.3 19.3ZM19.4 4.7V19.3",[-1,0,0,1,24,0]]]],
+  shuffle: [1.8, [["M2.8 6.5H5.4C10.7 6.5 12.3 17.5 17 17.5H21M18 14.5L21 17.5 18 20.5M2.8 17.5H5.4Q7.8 17.5 9.5 14.8M14.4 9.2Q16 6.5 18 6.5H21M18 3.5L21 6.5 18 9.5",[0.96,0,0,0.96,0.48,0.48]]]],
+  repeat: [1.8, [["M3 12V10Q3 6 7 6H19.7M16.5 2.9L19.7 6 16.5 9.1M21 12V14Q21 18 17 18H4.3M7.5 14.9L4.3 18 7.5 21.1",[0.96,0,0,0.96,0.48,0.48]]]],
+  heart: [1.55, [["M12 20.95C10.8 20.3 2.35 14.6 2.35 8.9C2.35 3.15 8.8 1.28 12 6.18C15.2 1.28 21.65 3.15 21.65 8.9C21.65 14.6 13.2 20.3 12 20.95Z",[0.91,0,0,0.91,1.08,1.08]]]],
+  dots: [1.25, [["M3.24 12a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0",[0,1,-1,0,24,0]],["M10.54 12a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0",[0,1,-1,0,24,0]],["M17.84 12a1.46 1.46 0 1 0 2.92 0a1.46 1.46 0 1 0 -2.92 0",[0,1,-1,0,24,0]]]],
+  expand: [1.55, [["M4 13V20H11M13 4H20V11M20 4L14.2 9.8M4 20L9.8 14.2"]]],
+  link: [1.55, [["M9.4 7H7.2A5 5 0 0 0 7.2 17H9.4M14.6 7H16.8A5 5 0 0 1 16.8 17H14.6M8 12H16"]]],
+  cross: [1.55, [["M4 12H20M12 4V20"]]],
+  target: [1.55, [["M4.7 12a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0"],["M12 2V8M12 16V22M2 12H8M16 12H22"]]],
+  bars: [2.1, [["M2.6 9.5v5"],["M7.3 6.0v12"],["M12.0 8.0v8"],["M16.7 3.5v17"],["M21.4 7.0v10"]]],
+  library: [1.55, [["M6.4 4.1h11.2q3.8 0 3.8 3.8v8.2q0 3.8 -3.8 3.8h-11.2q-3.8 0 -3.8 -3.8v-8.2q0 -3.8 3.8 -3.8Z"],["M3 9H21M6.1 6.6h.4"]]],
+  tools: [1.55, [["M7.35 12a4.65 4.65 0 1 0 9.3 0a4.65 4.65 0 1 0 -9.3 0"],["M12 2.4V4.8"],["M12 2.4V4.8",[0.5,0.86603,-0.86603,0.5,16.3923,-4.3923]],["M12 2.4V4.8",[-0.5,0.86603,-0.86603,-0.5,28.3923,7.6077]],["M12 2.4V4.8",[-1,0,0,-1,24,24]],["M12 2.4V4.8",[-0.5,-0.86603,0.86603,-0.5,7.6077,28.3923]],["M12 2.4V4.8",[0.5,-0.86603,0.86603,0.5,-4.3923,16.3923]]]],
+  projects: [1.55, [["M5.1 3h3.15q2.1 0 2.1 2.1v3.15q0 2.1 -2.1 2.1h-3.15q-2.1 0 -2.1 -2.1v-3.15q0 -2.1 2.1 -2.1Z"],["M5.1 13.65h3.15q2.1 0 2.1 2.1v3.15q0 2.1 -2.1 2.1h-3.15q-2.1 0 -2.1 -2.1v-3.15q0 -2.1 2.1 -2.1Z"],["M15.75 3h3.15q2.1 0 2.1 2.1v3.15q0 2.1 -2.1 2.1h-3.15q-2.1 0 -2.1 -2.1v-3.15q0 -2.1 2.1 -2.1Z"],["M15.75 13.65h3.15q2.1 0 2.1 2.1v3.15q0 2.1 -2.1 2.1h-3.15q-2.1 0 -2.1 -2.1v-3.15q0 -2.1 2.1 -2.1Z"]]],
+  archive: [1.55, [["M4.0 3.9h16.0q1.5 0 1.5 1.5v1.5q0 1.5 -1.5 1.5h-16.0q-1.5 0 -1.5 -1.5v-1.5q0 -1.5 1.5 -1.5Z"],["M4.6 8.6V16.9Q4.6 20 7.7 20H16.3Q19.4 20 19.4 16.9V8.6M10 12.3H14"]]],
+  meta: [1.55, [["M9 5H21"],["M9 12H21"],["M9 19H21"],["M3 5h2.25"],["M3 12h2.25"],["M3 19h2.25"]]],
+  playactive: [1.55, [["M5 3.8L20 12 5 20.2Z"],["M8.8 9.75V14.25"]]],
+};
+const cache = new Map();
+
 export function icon(c, name, cx, cy, s, col, fill = false) {
-  const k = s / 24; c.save(); c.translate(cx, cy); c.scale(k, k); stroke(c, col, 1.7 / Math.max(0.6, k * 0.75)); c.fillStyle = col; c.beginPath();
-  const ln = (...p) => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); };
-  switch (name) {
-    case 'play': ln(-6, -8, 7, 0, -6, 8); c.closePath(); fill ? c.fill() : c.stroke(); break;
-    case 'pause': c.rect(-6, -8, 4.5, 16); c.rect(2, -8, 4.5, 16); c.fill(); break;
-    case 'next': ln(-8, -8, 3, 0, -8, 8); c.closePath(); c.fill(); c.rect(5, -8, 3, 16); c.fill(); break;
-    case 'prev': ln(8, -8, -3, 0, 8, 8); c.closePath(); c.fill(); c.rect(-8, -8, 3, 16); c.fill(); break;
-    case 'shuffle': ln(-9, 5, -4, 5, 4, -5, 9, -5); ln(-9, -5, -4, -5, -1, -1.5); ln(1, 1.5, 4, 5, 9, 5); ln(6, -8, 9, -5, 6, -2); ln(6, 2, 9, 5, 6, 8); c.stroke(); break;
-    case 'repeat': ln(-9, 0, -9, -4, -5, -6, 6, -6); ln(3, -9, 6, -6, 3, -3); ln(9, 0, 9, 4, 5, 6, -6, 6); ln(-3, 3, -6, 6, -3, 9); c.stroke(); break;
-    case 'heart': c.moveTo(0, 8); c.bezierCurveTo(-13, -1, -8, -11, 0, -5); c.bezierCurveTo(8, -11, 13, -1, 0, 8); c.stroke(); break;
-    case 'dots': c.fill(); for (const y of [-6, 0, 6]) { c.beginPath(); c.arc(0, y, 1.6, 0, TAU); c.fill(); } break;
-    case 'expand': ln(-3, -9, 9, -9, 9, 3); ln(3, 9, -9, 9, -9, -3); c.stroke(); break;
-    case 'link': c.arc(-4, 0, 5, 0.6 * Math.PI, 1.9 * Math.PI); c.stroke(); c.beginPath(); c.arc(4, 0, 5, 1.6 * Math.PI, 2.9 * Math.PI); c.stroke(); break;
-    case 'cross': ln(-7, 0, 7, 0); ln(0, -7, 0, 7); c.stroke(); break;
-    case 'target': c.arc(0, 0, 6.5, 0, TAU); c.moveTo(0, -10); c.lineTo(0, -3); c.moveTo(0, 3); c.lineTo(0, 10); c.moveTo(-10, 0); c.lineTo(-3, 0); c.moveTo(3, 0); c.lineTo(10, 0); c.stroke(); break;
-    case 'bars': c.fill(); for (const [x, h0] of [[-7.5, 5], [-2.5, 11], [2.5, 8], [7.5, 14]]) c.fillRect(x - 1.4, -h0 / 2, 2.8, h0); break;
-    case 'library': c.rect(-8, -7, 16, 14); c.stroke(); c.beginPath(); ln(-8, -3, 8, -3); c.stroke(); break;
-    case 'tools': c.arc(0, 0, 4.5, 0, TAU); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; c.moveTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5); c.lineTo(Math.cos(a) * 9.5, Math.sin(a) * 9.5); } c.stroke(); break;
-    case 'projects': c.rect(-8, -8, 7, 7); c.rect(1, -8, 7, 7); c.rect(-8, 1, 7, 7); c.rect(1, 1, 7, 7); c.stroke(); break;
-    case 'archive': c.rect(-8, -8, 16, 5); c.rect(-6, -3, 12, 11); c.stroke(); c.beginPath(); ln(-2.5, 1, 2.5, 1); c.stroke(); break;
-    case 'meta': c.fill(); for (const y of [-6, 0, 6]) { c.fillRect(-8, y - 1.2, 3, 2.4); c.fillRect(-3, y - 1.2, 11, 2.4); } break;
-    default: break;
+  const key = name === 'play' && fill ? 'playactive' : name;
+  if (!Object.hasOwn(marks, key)) return;
+  const [weight, parts] = marks[key];
+  if (!cache.has(key)) {
+    const path = new Path2D();
+    for (const [d, matrix] of parts) {
+      path.addPath(new Path2D(d), new DOMMatrix(matrix));
+    }
+    cache.set(key, path);
   }
+  c.save();
+  c.translate(cx - s / 2, cy - s / 2);
+  c.scale(s / 24, s / 24);
+  c.lineWidth = Math.max(weight, 24 / s);
+  c.lineCap = c.lineJoin = 'round';
+  c.globalAlpha *= 0.88;
+  c.strokeStyle = col;
+  c.stroke(cache.get(key));
   c.restore();
 }
 

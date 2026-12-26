@@ -6,7 +6,7 @@
  * as selected, so the producer always sees which preset they are on.
  */
 import { useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus, X } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { useAddonPresets } from '@/hooks/useAddonPresets';
 import { PRESET_NAME_MAX, sameSettings, type PresetKind, type PresetSettings } from '@/lib/addons/presets';

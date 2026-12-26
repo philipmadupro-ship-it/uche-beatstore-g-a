@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, Loader2, PackageOpen } from 'lucide-react';
+import { Download, Loader2, PackageOpen } from '@/lib/ui/silverline';
 import { toast } from '@/hooks/useToast';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 

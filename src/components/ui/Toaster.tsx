@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useToastStore, type Toast } from '@/hooks/useToast';
-import { CheckCircle2, TriangleAlert, AlertCircle, Info, X } from 'lucide-react';
+import { CheckCircle2, TriangleAlert, AlertCircle, Info, X } from '@/lib/ui/silverline';
 import { ICON_SIZE } from '@/lib/ui/icons';
 
 const ICONS = {

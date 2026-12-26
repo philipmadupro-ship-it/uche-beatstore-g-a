@@ -17,7 +17,7 @@
  * the 30-day countdown lives.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { TriangleAlert, Download, Mail } from 'lucide-react';
+import { TriangleAlert, Download, Mail } from '@/lib/ui/silverline';
 import { Button } from '@/components/ui/Button';
 import { confirmToast, toast } from '@/hooks/useToast';
 import { createClient } from '@/lib/supabase/client';

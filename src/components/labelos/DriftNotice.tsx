@@ -7,7 +7,7 @@
  * them nothing more, and this draws exactly what it was sent).
  */
 import Link from 'next/link';
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from '@/lib/ui/silverline';
 import type { DriftEntry } from '@/lib/labelos/contract-splits-client';
 import { SPLIT_KIND_LABEL } from '@/lib/labelos/splits';
 

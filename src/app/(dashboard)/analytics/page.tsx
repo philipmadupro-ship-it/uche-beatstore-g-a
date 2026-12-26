@@ -13,7 +13,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
   Headphones, Music, AlertCircle, BarChart3,
   TrendingUp, Radio, ExternalLink, SlidersHorizontal, X, ChevronDown, ChevronUp, Link2,
-} from 'lucide-react';
+} from '@/lib/ui/silverline';
 import { TAG_TAXONOMY } from '@/lib/types/tags';
 import { SkeletonStatStrip, SkeletonList } from '@/components/ui/Skeleton';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';

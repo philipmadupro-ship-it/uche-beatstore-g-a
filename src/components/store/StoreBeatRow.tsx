@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
-import { Camera, Clock, GripVertical, Loader2, Music } from 'lucide-react';
+import { Camera, Clock, GripVertical, Loader2, Music } from '@/lib/ui/silverline';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { InlineText } from '@/components/ui/InlineText';
 import { toast } from '@/hooks/useToast';

@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Loader2, Check, Trash2, CalendarClock } from 'lucide-react';
+import { Plus, Loader2, Check, Trash2, CalendarClock } from '@/lib/ui/silverline';
 import { categorizeDue, dueLabel, DUE_META } from '@/lib/contacts/tasks';
 
 interface Task {

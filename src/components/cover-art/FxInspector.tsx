@@ -19,7 +19,7 @@
  * is in the export by construction rather than by a second implementation.
  */
 
-import { Plus, RotateCcw, X } from 'lucide-react';
+import { Plus, RotateCcw, X } from '@/lib/ui/silverline';
 import {
   fxDefaults, fxPresets, hasAnyFx,
   type ArtworkGlow, type ArtworkGradientMap, type ArtworkLayerFx, type ArtworkShadow,
