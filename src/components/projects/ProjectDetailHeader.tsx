@@ -143,7 +143,7 @@ export function ProjectDetailHeader(props: Props) {
         onSave={onRename}
         maxLength={200}
         placeholder="Untitled project"
-        className="-mx-2 px-2 py-1 text-[26px] font-bold leading-[1.05] tracking-tight text-white [overflow-wrap:anywhere] md:text-[32px] xl:text-[36px]"
+        className="-mx-2 px-2 py-1 text-[24px] font-bold leading-[1.05] tracking-tight text-white [overflow-wrap:anywhere] md:text-[32px] xl:text-[36px]"
         inputClassName="font-heading text-2xl sm:text-4xl font-bold tracking-tight"
       />
 

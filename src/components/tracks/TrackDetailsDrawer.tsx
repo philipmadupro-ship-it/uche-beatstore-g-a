@@ -461,7 +461,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
  <div className="p-6 space-y-6 ui-pop-up duration-500">
               {/* Top stat cards — BPM + Key large */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-[#090907] border border-white/10 rounded-2xl p-4">
+                <div className="bg-black border border-white/10 rounded-2xl p-4">
                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest block mb-1">BPM</span>
                   <p className="text-3xl font-black text-white leading-none font-mono">{track.bpm ?? '—'}</p>
                 </div>
@@ -486,7 +486,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 ].filter((b) => b.value != null);
                 if (!bars.length) return null;
                 return (
-                  <div className="bg-[#090907] border border-white/10 rounded-2xl p-4 space-y-3">
+                  <div className="bg-black border border-white/10 rounded-2xl p-4 space-y-3">
                     <h3 className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 mb-3">Vibe Analysis</h3>
                     {bars.map(({ label, value, color }) => {
                       const pct = Math.round((value as number) * 100);
@@ -511,14 +511,14 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
 
               {/* Loudness */}
               {track.loudness != null && (
-                <div className="bg-[#090907] border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+                <div className="bg-black border border-white/10 rounded-2xl p-4 flex items-center justify-between">
                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest">Loudness</span>
                   <span className="text-[13px] font-mono font-bold text-white tabular-nums">{track.loudness} LUFS</span>
                 </div>
               )}
 
               {/* File info */}
-              <div className="bg-[#090907] border border-white/10 rounded-2xl p-4 space-y-2.5">
+              <div className="bg-black border border-white/10 rounded-2xl p-4 space-y-2.5">
                 <h3 className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 mb-3">File Info</h3>
                 {[
                   { label: 'Type', value: track.type?.toUpperCase() ?? '—' },
@@ -545,7 +545,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   onClick={onClose}
                   className="group flex items-center gap-4 p-4 rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/20 transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[#090907] border border-white/10 flex items-center justify-center text-white">
+                  <div className="w-10 h-10 rounded-lg bg-black border border-white/10 flex items-center justify-center text-white">
                     <Mic2 size={16} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -661,7 +661,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
         {/* Replace-audio progress — panel-level overlay (the waveform block
             that used to host it was removed). */}
         {isReplacing && (
- <div className="absolute inset-0 bg-[#090907]/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 ui-fade-in z-10">
+ <div className="absolute inset-0 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 ui-fade-in z-10">
             <Loader2 size={32} className="animate-spin text-white mb-4" />
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white">Replacing Source Asset</p>
           </div>

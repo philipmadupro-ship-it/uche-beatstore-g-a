@@ -140,7 +140,7 @@ export function ContactRow(p: ContactRowProps) {
           <span className="[font-family:system-ui,sans-serif] text-[14px] font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>
         )}
         meta={(
-          <span className="text-[12px] text-white/65">
+          <span className="text-[11px] text-white/65">
             {role ?? 'No role set'}
             <span className="hidden sm:inline">{c.email ? ` · ${c.email}` : ''}</span>
             {/* Phone: the columns are hidden, so what was sent rides on this line, in short words. */}
@@ -159,7 +159,7 @@ export function ContactRow(p: ContactRowProps) {
               />
             </div>
             <div className={`${CONTACT_COLS.sent} pointer-events-auto min-w-0`} title={hint ?? undefined}>
-              <p className="truncate text-[12px] text-white/80">{sentCountText(summary)}</p>
+              <p className="truncate text-[11px] text-white/80">{sentCountText(summary)}</p>
               {outcomeLine && (
                 <p className={`truncate text-[11px] ${summary.stale ? 'text-white font-semibold' : 'text-white/60'}`}>{outcomeLine}</p>
               )}
@@ -167,7 +167,7 @@ export function ContactRow(p: ContactRowProps) {
             <div className={`${CONTACT_COLS.lead} hidden lg:block`}>
               {showLead ? (
                 <span
-                  className="inline-flex items-center gap-1.5 text-[12px] tabular-nums"
+                  className="inline-flex items-center gap-1.5 text-[11px] tabular-nums"
                   style={{ color: LEAD_TINTS[p.lead!.tier!] }}
                   title={`${LEAD_LABELS[p.lead!.tier!]} lead · score ${p.lead!.score}${p.lead!.reasons?.length ? ` · ${p.lead!.reasons.join(' · ')}` : ''}`}
                 >

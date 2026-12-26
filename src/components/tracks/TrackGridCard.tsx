@@ -213,7 +213,7 @@ function TrackGridCardImpl({
 
       {/* Meta below art */}
       <div className="flex flex-1 flex-col px-0.5">
-        <h4 title={track.title} className={`font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
+        <h4 title={track.title} className={`font-heading text-[14px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
           isCurrent ? 'text-white' : 'text-white group-hover:text-white'
         }`}>
           {track.title}

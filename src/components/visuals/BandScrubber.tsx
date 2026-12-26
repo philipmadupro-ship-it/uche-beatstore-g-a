@@ -296,6 +296,7 @@ export function BandScrubber({
     const sc = scratch.current;
 
     if (!live) {
+      canvas.dataset.energySource = 'static';
       smoothRef.current = currentPos();
       liveRef.current = 0;
       avgRef.current = 0;
@@ -314,9 +315,11 @@ export function BandScrubber({
       // Live band energy under the playhead; the model's own peak there when no analyser.
       let target: number;
       if (readBands(sc.bands, sc.frame) && !sc.frame.silent) {
+        if (canvas.dataset.energySource !== 'live') canvas.dataset.energySource = 'live';
         bandEnergies(sc.bands, sc.energy);
         target = Math.max(sc.energy[0], sc.energy[1], sc.energy[2]);
       } else {
+        if (canvas.dataset.energySource !== 'peaks') canvas.dataset.energySource = 'peaks';
         const m = tilesRef.current?.model;
         const i = m ? Math.min(m.all.length - 1, Math.floor(smoothRef.current * durationSeconds * m.columnsPerSecond)) : -1;
         target = m && i >= 0 ? Math.max(m.low[i], m.mid[i], m.high[i]) / 255 : 0;

@@ -377,7 +377,7 @@ function AddStemRow({ trackId, onAdded }: { trackId: string; onAdded: () => void
       <button
         onClick={() => inputRef.current?.click()}
         disabled={uploading}
-        className="tap mt-4 flex min-h-11 items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#332b1d] disabled:opacity-50"
+        className="tap mt-4 flex min-h-11 items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-[11px] font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
       >
         {uploading ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
         Add stem

@@ -303,7 +303,14 @@ test.describe('dashboard player', () => {
       }));
       if (layout === 'Grid') await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/library');
-      await page.getByRole('button', { name: `${layout} view` }).click();
+      // A late Home shelf can move the layout switch under the pointer.
+      // Wait until the fixture tracks and the responsive tabs have mounted.
+      await expect(page.getByText(/^2 tracks\b/).first()).toBeVisible();
+      const tabs = page.getByRole('group', { name: 'Library layout' });
+      if (layout === 'Grid') await expect(tabs.getByRole('button')).toHaveCount(2);
+      const view = tabs.getByRole('button', { name: `${layout} view` });
+      await view.click();
+      if (layout === 'Grid') await expect(view).toHaveAttribute('aria-pressed', 'true');
       const play = page.getByRole('button', { name: 'Play PLAYBACK 1', exact: true });
       await play.click();
       await expectPlaying(page, 1);

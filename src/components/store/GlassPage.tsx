@@ -50,7 +50,7 @@ export function GlassPage({
   back,
 }: GlassPageProps) {
   return (
-    <div className="min-h-screen bg-[#090907] text-white px-4 md:px-6 pt-8 md:pt-12 pb-24">
+    <div className="min-h-screen bg-[#111111] text-white px-4 md:px-6 pt-8 md:pt-12 pb-24">
       {coverUrl && (
         <>
           <div
@@ -61,7 +61,7 @@ export function GlassPage({
           <div
             className="fixed inset-0 -z-10"
             style={{
-              background: `linear-gradient(180deg, ${accentColor}1a 0%, rgba(10,9,7,0.85) 50%, #090907 100%)`,
+              background: `linear-gradient(180deg, ${accentColor}1a 0%, rgba(17,17,17,0.85) 50%, #111111 100%)`,
             }}
             aria-hidden
           />
@@ -183,11 +183,11 @@ function Hero({
       </div>
 
       {!noCover && (
-        <div className="relative w-full md:w-[280px] aspect-[16/10] md:aspect-square rounded-2xl overflow-hidden bg-[#090907] shrink-0">
+        <div className="relative w-full md:w-[280px] aspect-[16/10] md:aspect-square rounded-2xl overflow-hidden bg-[#111111] shrink-0">
           {coverImage ? (
             <img src={coverImage} alt={title} className="w-full h-full object-cover" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-white/10 to-[#090907] text-white/40">
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-white/10 to-[#111111] text-white/40">
               {coverFallback}
             </div>
           )}

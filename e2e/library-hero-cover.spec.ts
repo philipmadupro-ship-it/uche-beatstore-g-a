@@ -94,6 +94,12 @@ async function openLibrary(page: Page) {
   );
   const tile = page.getByTestId('library-hero-cover');
   await expect(tile).toBeVisible();
+  // Wait for the loaded workspace, not its first empty frame. The mobile
+  // toolbar collapses after hydration and moves the whole hero up.
+  await expect(page.getByText(/^1 track\b/).first()).toBeVisible();
+  if (page.viewportSize()!.width < 640) {
+    await expect(page.getByRole('button', { name: 'Portfolio view' })).toHaveCount(0);
+  }
   return tile;
 }
 
@@ -112,8 +118,12 @@ for (const vp of VIEWPORTS) {
           await expect(img).toBeVisible();
           await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
-          const t = (await tile.boundingBox())!;
-          const i = (await img.boundingBox())!;
+          // Sample both boxes in the same frame so a late font or layout
+          // change cannot make the image appear offset from its own tile.
+          const { t, i } = await img.evaluate((el) => ({
+            t: el.closest('[data-testid="library-hero-cover"]')!.getBoundingClientRect().toJSON(),
+            i: el.getBoundingClientRect().toJSON(),
+          }));
           // The image box is exactly the tile: not the hero row, not the
           // picture's natural size. 1px tolerance for the tile's border.
           expect(Math.abs(i.x - t.x)).toBeLessThanOrEqual(1.5);

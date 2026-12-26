@@ -515,7 +515,7 @@ export default function AnalyticsPage() {
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1.5 gap-2">
-                            <Link href={`/library/${t.track_id}`} className="font-mono text-[12px] font-semibold text-white truncate hover:text-white/80 transition-colors flex-1">
+                            <Link href={`/library/${t.track_id}`} className="font-mono text-[11px] font-semibold text-white truncate hover:text-white/80 transition-colors flex-1">
                               {t.title}
                             </Link>
                             <div className="flex items-center gap-3 shrink-0">
@@ -605,7 +605,7 @@ function EngagementCard({ label, value, icon, accent }: { label: string; value: 
         {icon}
         <span className="text-[10px] font-mono tracking-wide text-white/70 line-clamp-2">{label}</span>
       </div>
-      <p className="text-[22px] lg:text-[27px] font-bold text-white tabular-nums leading-none">{value}</p>
+      <p className="text-[20px] lg:text-[28px] font-bold text-white tabular-nums leading-none">{value}</p>
     </Card>
   );
 }

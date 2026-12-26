@@ -299,7 +299,7 @@ export default function ProjectsPage() {
                         <StudioMark name="sun" />
                       </ArtworkFallback>
                     </div>
-                    <span className="font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={p.name}>{p.name}</span>
+                    <span className="font-heading text-[14px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={p.name}>{p.name}</span>
                   </Link>
                 ))}
               </div>

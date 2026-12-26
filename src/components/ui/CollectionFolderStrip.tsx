@@ -100,7 +100,7 @@ export function CollectionFolderStrip({ resource, folders, items, value, onChang
   });
 
   const chip = (active: boolean, dropping = false) => cn(
-    'group inline-flex h-9 shrink-0 items-center gap-1 sm:gap-2 rounded-md border px-2 sm:px-3 text-[10px] sm:text-[11px] transition-colors',
+    'group inline-flex h-9 shrink-0 items-center gap-1 sm:gap-2 rounded-lg border px-2 sm:px-3 text-[10px] sm:text-[11px] transition-colors',
     dropping
       ? 'border-white/40 bg-white/[0.14] text-white'
       : active
@@ -159,7 +159,7 @@ export function CollectionFolderStrip({ resource, folders, items, value, onChang
           type="button"
           aria-label="New folder"
           onClick={() => setCreating(true)}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 sm:px-3 text-[10px] sm:text-[11px] text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white/80"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 sm:px-3 text-[10px] sm:text-[11px] text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white/80"
         >
           <FolderPlus size={14} aria-hidden /> <span className="hidden min-[380px]:inline">New folder</span>
         </button>

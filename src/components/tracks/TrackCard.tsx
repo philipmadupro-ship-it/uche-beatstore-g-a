@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { libraryGenre } from '@/lib/library/tag-filter';
+import { cn } from '@/lib/utils';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
@@ -460,7 +461,7 @@ function TrackCardImpl({
           ? 'border-white/30 bg-white/[0.08]'
           : selected
             ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
+            : 'border-white/10 bg-black hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
       }`}
     >
       {/* Offline save/remove status, announced on transitions only — see
@@ -546,13 +547,11 @@ function TrackCardImpl({
             inputClassName="text-[14px] font-semibold"
           />
         ) : (
-          <h4 title={displayTitle} className={`font-heading truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
-            isCurrent ? 'text-white' : 'text-white/95 group-hover:text-white'
-          }`}>
+          <h4 title={displayTitle} className="font-heading truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-white">
             {displayTitle}
           </h4>
         )}
-        {columns && <div className="md:hidden"><TrackSummary track={track} columns={columns} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /></div>}
+        {columns && <div className="md:hidden"><TrackSummary track={track} columns={columns.filter(col => col.id !== 'waveform')} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /></div>}
         <div className={columns ? 'hidden md:block' : undefined}>
         {/* Metadata as discrete cells rather than a ' · ' string: BPM and key
             are the two values a producer scans for, and a run-on line makes
@@ -691,8 +690,12 @@ function TrackCardImpl({
             );
           }
           if (col.id === 'waveform') {
+            // Keep one slider bound to the row's playback engine at every width.
             return (
-              <div key={col.id} className="relative z-10 hidden min-w-0 items-center md:flex">
+              <div key={col.id} className={cn(
+                'relative z-10 min-w-0 items-center md:flex',
+                selectable || !track.peaks_url ? 'hidden' : 'flex max-md:order-last max-md:col-span-full',
+              )}>
                 <RowWaveform
                   trackId={track.id}
                   peaksUrl={track.peaks_url}

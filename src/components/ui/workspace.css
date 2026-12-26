@@ -10,7 +10,7 @@
 }
 .workspace-pill, .workspace-field {
   min-height: 36px;
-  border-radius: var(--workspace-radius, 999px);
+  border-radius: var(--workspace-radius, 6px);
 }
 .workspace-pill {
   font: 600 11px/1.3 var(--font-mono, monospace);
@@ -49,7 +49,7 @@
    Public store themes keep their own producer-selected colours. */
 body:has(.beat-workspace) {
   --workspace-radius: 6px;
-  --background-primary: #090909;
+  --background-primary: #000;
   --background-secondary: #111;
   --background-elevated: #191919;
   --surface-primary: #101010;
@@ -82,13 +82,25 @@ body:has(.beat-workspace) {
   --error-strong: #eee;
   --error-text: #fff;
 }
-.workspace-hub {
+/* Recessed navigation keys with a brighter lower bevel. */
+.workspace-pill.workspace-hub {
+  background: linear-gradient(#0b0b0b, #202020);
+  border-color: #ffffff21;
+  box-shadow: inset 0 2px 5px #000b, 0 1px #ffffff20;
+  text-shadow: 0 -1px 1px #000;
+  color: #ccc;
   min-height: 40px;
   min-width: clamp(90px, 9vw, 144px);
   font-size: clamp(11px, .95vw, 14px);
 }
+.workspace-pill.workspace-hub:is(:hover, :focus-visible, [aria-current=page], [aria-expanded=true]) {
+  color: #fff;
+  background: linear-gradient(#1b1b1b, #333);
+  border-color: #ffffff45;
+  box-shadow: inset 0 2px 6px #000b, 0 1px #ffffff40;
+}
 @media (min-width: 1024px) {
-  .workspace-hub { min-height: 44px; }
+  .workspace-pill.workspace-hub { min-height: 44px; }
 }
 
 /* Keep the shape local to producer controls. Artwork, status dots and sliders
@@ -108,7 +120,7 @@ body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
 @media (prefers-reduced-motion: no-preference) {
   .library-results { animation: library-results-in 180ms ease-out; }
   @media (hover: hover) {
-    .beat-workspace .workspace-pill:not(:disabled):hover { translate: 0 -1px; }
+    .beat-workspace .workspace-pill:not(.workspace-hub):not(:disabled):hover { translate: 0 -1px; }
   }
   .beat-workspace .workspace-pill:not(:disabled):active { translate: 0 0; }
 }
@@ -124,30 +136,22 @@ body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
   box-shadow: inset 0 1px 1px #ffffff26, inset 0 -1px 2px #ffffff0c, 0 12px 30px #0003;
 }
 .vault-hero h1 { text-shadow: 0 1px 12px #ffffff30; }
-.vault-hero .workspace-pill,
-.vault-actions .workspace-pill,
-.vault-filters .workspace-pill,
-.beat-workspace .vault .workspace-field,
-.project-actions .workspace-pill,
-.beat-workspace .project-tag {
-  border-radius: 999px;
-}
 .vault-filters {
   background-image: linear-gradient(125deg, #ffffff0e, transparent 80%);
 }
+.beat-workspace .project-tag,
+.vault-chip { border-radius: var(--workspace-radius); }
 .project-actions .workspace-pill,
 .vault-actions .workspace-pill,
 .vault-filters .workspace-pill {
   font: 500 11px/1.3 'Akira Expanded', sans-serif;
 }
 .vault-chip {
-  border-radius: 999px;
   padding: 5px 9px;
   background: #ffffff15;
   border-color: #ffffff45;
 }
 .beat-workspace .workspace-track {
-  background-image: linear-gradient(110deg, #ffffff0a, #ffffff05);
   box-shadow: inset 0 1px #ffffff09;
 }
 .beat-workspace .workspace-track h4 {

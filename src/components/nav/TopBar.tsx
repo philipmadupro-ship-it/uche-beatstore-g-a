@@ -291,7 +291,7 @@ function WorkspaceNavigation() {
               the permanent second row of sub-tabs. */}
           <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
             {producerChrome && <Link href="/library" onNavigate={openHome} aria-current={onHome ? 'page' : undefined}
-              className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[12px] lg:text-sm',
+              className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[11px] lg:text-sm',
                 onHome ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white')}>Home</Link>}
             {hubs.map((g) => (
               <HubMenu key={g.key} group={g} active={!onHome && group?.key === g.key} pathname={pathname} />

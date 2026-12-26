@@ -170,7 +170,7 @@ export function MediaCard({
       ) : (
       <h3 title={project ? undefined : title}
         className={cn(
-          'font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
+          'font-heading text-[14px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
           selected ? 'text-white' : 'text-white group-hover:text-white',
         )}
       >

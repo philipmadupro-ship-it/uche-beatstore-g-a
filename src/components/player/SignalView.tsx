@@ -4,11 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { BandScrubber } from '@/components/visuals/BandScrubber';
 
-export function SignalView({ src, bpm, time, height, scrubber }: {
+export function SignalView({ src, bpm, height, scrubber }: {
   scrubber: React.ComponentProps<typeof BandScrubber>;
   src?: string | null;
   bpm?: number | null;
-  time: number;
   height: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -27,8 +26,9 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
   }, []);
   const worker = useRef<Worker | null>(null);
   const reduced = useReducedMotion();
-  const position = useRef({ time, reduced });
-  useEffect(() => { position.current = { time, reduced }; }, [time, reduced]);
+  const { progress } = scrubber;
+  const position = useRef({ progress, reduced });
+  useEffect(() => { position.current = { progress, reduced }; }, [progress, reduced]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -63,19 +63,28 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
       if (signal.aborted || bytes.byteLength > 24000000) return fail();
       const audio = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
       if (signal.aborted || audio.duration > 480) return fail();
+      // A store preview may be much shorter than the catalogue track.
+      const duration = audio.duration;
       const L = audio.getChannelData(0).slice();
       const R = audio.numberOfChannels > 1 ? audio.getChannelData(1).slice() : L;
       const engine = new Worker('/addons/u2c-studio/player-meter.js', { type: 'module' });
       let busy = false;
       let interval = 0;
+      let spectrumSize = '';
       engine.onerror = () => { clearInterval(interval); fail(); };
       worker.current = engine;
       engine.postMessage({ L, R, sr: audio.sampleRate, beat: 60 / Math.max(50, bpm || 120) },
         L === R ? [L.buffer] : [L.buffer, R.buffer]);
       engine.onmessage = ({ data }: MessageEvent<{ bitmap: ImageBitmap; waveform: ImageBitmap }>) => {
         if (!signal.aborted) {
-          ctx.clearRect(0, 0, 960, 440);
-          ctx.drawImage(data.bitmap, 0, 0, 960, 440);
+          // Keep the spectrum still under reduced motion, while retaining
+          // position updates for the seekable waveform below it.
+          const size = data.bitmap.width + 'x' + data.bitmap.height;
+          if (!position.current.reduced || size !== spectrumSize) {
+            ctx.clearRect(0, 0, 960, 440);
+            ctx.drawImage(data.bitmap, 0, 0, 960, 440);
+            spectrumSize = size;
+          }
           if (lower && waveCtx) {
             if (lower.width !== data.waveform.width || lower.height !== data.waveform.height) {
               lower.width = data.waveform.width;
@@ -93,7 +102,8 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
       };
       let last = '';
       interval = window.setInterval(() => {
-        const { time, reduced } = position.current;
+        const { progress, reduced } = position.current;
+        const time = progress * duration;
         if (busy || document.hidden || !el?.clientWidth) return;
         const height = Math.round(960 * el.clientHeight / el.clientWidth);
         const wide = el.clientWidth >= 480;

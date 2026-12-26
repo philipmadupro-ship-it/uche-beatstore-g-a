@@ -14,7 +14,7 @@ import { OrgShellProvider, type OrgShellValue } from '@/components/labelos/OrgSh
 import { TopBar } from './TopBar';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ usePathname: () => '/o/night-shift', useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => '/o/night-shift', useRouter: () => ({ push }) }));
 vi.mock('@/hooks/useRealtimeTable', () => ({ useRealtimeTable: () => {} }));
 vi.mock('@/components/activity/ActivityPanel', () => ({ ActivityPanel: () => null }));
 vi.mock('./SessionContextControl', () => ({ SessionContextControl: () => null }));

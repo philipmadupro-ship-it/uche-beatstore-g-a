@@ -70,7 +70,7 @@ function BeatListRowImpl({
 
         <button
           onClick={onPreview}
-          className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#090907] cursor-pointer relative group"
+          className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#111111] cursor-pointer relative group"
         >
           <ArtworkFallback
             src={track.cover_url}
