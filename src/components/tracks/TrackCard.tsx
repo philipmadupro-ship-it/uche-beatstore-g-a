@@ -458,7 +458,7 @@ function TrackCardImpl({
           ? 'border-white/30 bg-white/[0.08]'
           : selected
             ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
+            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
       }`}
     >
       {/* Offline save/remove status, announced on transitions only — see
@@ -475,7 +475,7 @@ function TrackCardImpl({
         onClick={(e) => { if (onMoveUp || onMoveDown || selectable) e.stopPropagation(); }}
       >
         {(onMoveUp !== undefined || onMoveDown !== undefined) && moveControls === 'cell' ? (
-          <div className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-white/10 bg-[#090907]/80">
+          <div className="flex h-12 w-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-white/10 bg-[#090909]/80">
             <button
               type="button"
               disabled={isFirstInOrder}
@@ -500,7 +500,7 @@ function TrackCardImpl({
             type="button"
             onClick={(e) => { e.stopPropagation(); onSelectChange?.(track, !selected); }}
             className={`h-12 w-12 rounded-lg flex items-center justify-center transition-colors ${
-            selected ? 'bg-white border border-white/30 text-black' : 'border border-white/20 bg-[#090907]/70 text-white/30 hover:border-white/30 hover:text-white/80'
+            selected ? 'bg-white border border-white/30 text-black' : 'border border-white/20 bg-[#090909]/70 text-white/30 hover:border-white/30 hover:text-white/80'
           }`}
             aria-pressed={selected}
             aria-label={selected ? 'Deselect track' : 'Select track'}
@@ -511,7 +511,7 @@ function TrackCardImpl({
           <button
             type="button"
             onClick={handlePlay}
-            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#090907] text-white ring-1 ring-inset ring-white/[0.06]"
+            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl shadow-lg bg-[#090909] text-white ring-1 ring-inset ring-white/[0.06]"
             aria-label={isActive ? 'Pause track' : 'Play track'}
           >
             {/* Same resolution as the grid: own cover, then the producer's
@@ -521,7 +521,7 @@ function TrackCardImpl({
             <ArtworkFallback src={track.cover_url} seed={track.id} tags={artworkTags} sizes="48px" className="object-cover">
               <Music size={13} aria-hidden />
             </ArtworkFallback>
-            <span className={`absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+            <span className={`absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'}`}>
               {isActive ? <PauseGlyph size={13} /> : <PlayGlyph size={13} className="ml-0.5" />}
             </span>
           </button>
@@ -544,7 +544,7 @@ function TrackCardImpl({
             inputClassName="text-[14px] font-semibold"
           />
         ) : (
-          <h4 className={`truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
+          <h4 title={displayTitle} className={`font-heading truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
             isCurrent ? 'text-white' : 'text-white/95 group-hover:text-white'
           }`}>
             {displayTitle}
@@ -590,8 +590,8 @@ function TrackCardImpl({
           {currentRating && !readOnly ? (
             <>
               <span aria-hidden className="h-2 w-px bg-white/15" />
-              <span className="flex items-center gap-0.5 text-[#c8a84b]">
-                <Star size={8} fill="#c8a84b" strokeWidth={0} aria-hidden />
+              <span className="flex items-center gap-0.5 text-[#e0e0e0]">
+                <Star size={8} fill="#e0e0e0" strokeWidth={0} aria-hidden />
                 <span className="tabular-nums">{currentRating}</span>
               </span>
             </>
@@ -599,7 +599,7 @@ function TrackCardImpl({
           {track.store_listed && !readOnly ? (
             <>
               <span aria-hidden className="h-2 w-px bg-white/15" />
-              <span className="text-[#c8a47a]">
+              <span className="text-[#e0e0e0]">
                 {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
               </span>
             </>
@@ -637,15 +637,15 @@ function TrackCardImpl({
                       <button
                         key={star}
                         onClick={(e) => handleRating(e, star)}
-                        className="cursor-pointer p-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c8a84b] rounded-sm"
+                        className="cursor-pointer p-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e0e0e0] rounded-sm"
                         aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
                         aria-pressed={on}
                       >
                         <Star
                           size={11}
-                          fill={on ? '#c8a84b' : 'none'}
+                          fill={on ? '#e0e0e0' : 'none'}
                           strokeWidth={1.5}
-                          className={on ? 'text-[#c8a84b]' : 'text-white/25 transition-colors hover:text-[#c8a84b]'}
+                          className={on ? 'text-[#e0e0e0]' : 'text-white/25 transition-colors hover:text-[#e0e0e0]'}
                         />
                       </button>
                     );
@@ -666,7 +666,7 @@ function TrackCardImpl({
                 {track.store_listed && !readOnly ? (
                   <span
                     title={track.lease_price_usd != null ? `Listed from $${track.lease_price_usd}` : 'Listed on the store'}
-                    className="shrink-0 rounded border border-[#c8a47a]/25 bg-[#c8a47a]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#c8a47a]"
+                    className="shrink-0 rounded border border-[#e0e0e0]/25 bg-[#e0e0e0]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#e0e0e0]"
                   >
                     {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
                   </span>
@@ -737,7 +737,7 @@ function TrackCardImpl({
         {track.store_listed ? (
           <span
             title={track.lease_price_usd != null ? `Listed from $${track.lease_price_usd}` : 'Listed on the store'}
-            className="shrink-0 rounded border border-[#c8a47a]/25 bg-[#c8a47a]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#c8a47a]"
+            className="shrink-0 rounded border border-[#e0e0e0]/25 bg-[#e0e0e0]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#e0e0e0]"
           >
             {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
           </span>
@@ -772,15 +772,15 @@ function TrackCardImpl({
               <button
                 key={star}
                 onClick={(e) => handleRating(e, star)}
-                className="cursor-pointer p-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c8a84b] rounded-sm"
+                className="cursor-pointer p-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#e0e0e0] rounded-sm"
                 aria-label={`Rate ${star} star${star === 1 ? '' : 's'}`}
                 aria-pressed={on}
               >
                 <Star
                   size={11}
-                  fill={on ? '#c8a84b' : 'none'}
+                  fill={on ? '#e0e0e0' : 'none'}
                   strokeWidth={1.5}
-                  className={on ? 'text-[#c8a84b]' : 'text-white/25 transition-colors hover:text-[#c8a84b]'}
+                  className={on ? 'text-[#e0e0e0]' : 'text-white/25 transition-colors hover:text-[#e0e0e0]'}
                 />
               </button>
             );
@@ -793,7 +793,7 @@ function TrackCardImpl({
             </span>
           )}
           {!isCached && hasCompletedStems && (
-            <span className="rounded border border-[#6DC6A4]/20 bg-[#6DC6A4]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#6DC6A4]">
+            <span className="rounded border border-[#dddddd]/20 bg-[#dddddd]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#dddddd]">
               Stems
             </span>
           )}

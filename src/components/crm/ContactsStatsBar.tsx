@@ -14,10 +14,10 @@ export interface ContactsStats {
 }
 
 const PIPELINE_ROWS: [string, string][] = [
-  ['placed', '#6DC6A4'],
-  ['negotiating', '#e8a86a'],
+  ['placed', '#ffffff'],
+  ['negotiating', '#bcbcbc'],
   ['interested', 'rgba(255,255,255,0.9)'],
-  ['opened', '#7aa8e8'],
+  ['opened', '#a3a3a3'],
   ['sent', 'rgba(255,255,255,0.5)'],
 ];
 
@@ -26,7 +26,7 @@ function Metric({ color, value, label, className = 'inline-flex' }: { color: str
     <span className={`shrink-0 items-center gap-1.5 whitespace-nowrap ${className}`}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
       <span className="text-[11px] text-white font-medium tabular-nums">{value}</span>
-      <span className="text-[11px] text-white/40">{label}</span>
+      <span className="text-[12px] text-white/65">{label}</span>
     </span>
   );
 }
@@ -34,17 +34,17 @@ function Metric({ color, value, label, className = 'inline-flex' }: { color: str
 /** Single compact stats line. Pipeline funnel tucked behind a Popover. */
 export function ContactsStatsBar({ stats }: { stats: ContactsStats }) {
   return (
-    <div className="mb-5 flex min-w-0 items-center gap-x-3 px-1 sm:gap-x-4">
+    <div className="mb-4 flex min-w-0 [font-family:system-ui,sans-serif] items-center gap-x-3 px-1 sm:gap-x-4">
       {/* One line at every width. The header already counts contacts and the
           response rate is the least useful figure, so a phone keeps the two
           that ask for action; the rest return from sm up. */}
-      <Metric className="hidden sm:inline-flex" color="rgba(255,255,255,0.8)" value={stats.total.toLocaleString()} label="contacts" />
+      <Metric className="hidden sm:inline-flex" color="rgba(255,255,255,0.8)" value={stats.total.toLocaleString()} label={stats.total === 1 ? "contact" : "contacts"} />
       <span className="hidden text-white/20 sm:inline">·</span>
-      <Metric color="#6DC6A4" value={stats.active} label="active" />
+      <Metric color="#ffffff" value={stats.active} label="active" />
       <span className="text-white/20">·</span>
-      <Metric color="#e8a86a" value={stats.needNudge} label="to nudge" />
+      <Metric color="#bcbcbc" value={stats.needNudge} label="to nudge" />
       <span className="hidden text-white/20 sm:inline">·</span>
-      <Metric className="hidden sm:inline-flex" color="#7aa8e8" value={`${stats.responseRate}%`} label="response" />
+      <Metric className="hidden sm:inline-flex" color="#a3a3a3" value={`${stats.responseRate}%`} label="response" />
 
       <Popover
         align="left"
@@ -54,7 +54,7 @@ export function ContactsStatsBar({ stats }: { stats: ContactsStats }) {
             ref={ref}
             onClick={toggle}
             aria-label="Send pipeline"
-            className={`ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium transition-colors sm:px-3 ${
+            className={`ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition-colors sm:px-3 ${
               open ? 'bg-white/10 border-white/30 text-white' : 'border-[var(--border)] text-white/80 hover:text-white hover:border-[var(--border-hover)]'
             }`}
           >
@@ -65,7 +65,7 @@ export function ContactsStatsBar({ stats }: { stats: ContactsStats }) {
         <div className="p-3 space-y-2">
           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/40 mb-1">Send pipeline</p>
           {stats.sends === 0 ? (
-            <p className="text-[11px] text-white/40">No sends yet</p>
+            <p className="text-[12px] text-white/65">No sends yet</p>
           ) : (
             PIPELINE_ROWS.map(([stage, color]) => {
               const n = stats.pipeline[stage] ?? 0;

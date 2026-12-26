@@ -57,7 +57,7 @@ function SortHead({ label, col, p, className }: { label: string; col: ContactSor
       type="button"
       onClick={() => p.onSort(col)}
       aria-label={`Sort by ${label}`}
-      className={`inline-flex items-center gap-1 text-left transition-colors hover:text-white ${active ? 'text-white' : 'text-white/40'} ${className ?? ''}`}
+      className={`inline-flex items-center gap-1 text-left uppercase tracking-[0.08em] transition-colors hover:text-white ${active ? 'text-white' : 'text-white/65'} ${className ?? ''}`}
     >
       {label}
       {active && (p.sortDir === 'asc' ? <ArrowUp size={10} aria-hidden /> : <ArrowDown size={10} aria-hidden />)}
@@ -75,9 +75,9 @@ export function ContactsTable(p: Props) {
 
   return (
     <ListContainer
-      className="bg-[#0D0D0A]"
+      className="bg-[#101010] [font-family:system-ui,sans-serif]"
       header={(
-        <div className="flex w-full items-center gap-3 font-mono text-[10px] uppercase tracking-wider">
+        <div className="flex w-full items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.08em]">
           <span className="w-4 shrink-0">
             <Checkbox
               checked={p.allPageSelected}
@@ -86,13 +86,13 @@ export function ContactsTable(p: Props) {
               aria-label="Select page"
             />
           </span>
-          <span className="w-8 shrink-0" aria-hidden />
+          <span className="w-10 shrink-0" aria-hidden />
           <SortHead label="Contact" col="name" p={p} className="min-w-0 flex-1" />
           <span className="flex shrink-0 items-center gap-4">
-            <span className={`${CONTACT_COLS.stage} hidden text-white/40 lg:block`}>Stage</span>
+            <span className={`${CONTACT_COLS.stage} hidden text-white/65 lg:block`}>Stage</span>
             <SortHead label="Sent" col="lastSent" p={p} className={CONTACT_COLS.sent} />
             <SortHead label="Lead" col="lead" p={p} className={`${CONTACT_COLS.lead} hidden lg:inline-flex`} />
-            <span className={`${CONTACT_COLS.tags} hidden text-white/40 xl:block`}>Tags</span>
+            <span className={`${CONTACT_COLS.tags} hidden text-white/65 xl:block`}>Tags</span>
           </span>
           <span className={`${CONTACT_COLS.trailing} shrink-0`} aria-hidden />
         </div>

@@ -1,19 +1,25 @@
 'use client';
 
+import { RowWaveform } from './RowWaveform';
+import { resolveColumns, type LibraryColumn } from '@/lib/library/columns';
+import type { TrackStatsMap } from '@/lib/library/track-stats';
+import { StudioMark } from '@/components/ui/StudioMark';
+
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
-import { Music, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useRating } from '@/hooks/useRating';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { isInteractiveDragStartTarget, setTrackDragData } from '@/lib/dnd';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { SessionFitMarkers } from './SessionFitMarkers';
 
 interface TrackGridCardProps {
   track: Track;
+  columns?: LibraryColumn[];
+  columnStats?: TrackStatsMap;
   onClickDetails?: (track: Track) => void;
   onPlayClick?: () => void;
   onRemoveFromContext?: (track: Track) => void;
@@ -29,17 +35,14 @@ interface TrackGridCardProps {
   onSelectChange?: (track: Track, selected: boolean) => void;
 }
 
-const TYPE_COLOR: Record<string, string> = {
-  beat: 'text-white/80',
-  instrumental: 'text-white',
-  song: 'text-[#8ecf9f]',
-  remix: 'text-[#eca9a9]',
-};
+const defaultColumns = resolveColumns(undefined);
 
 /** See the same note on `TrackCard` — memoised, but only effective when the
  *  parent (library page) hands it stable callback props. */
 function TrackGridCardImpl({
   track,
+  columns = defaultColumns,
+  columnStats,
   onClickDetails,
   onPlayClick,
   onRemoveFromContext,
@@ -62,13 +65,12 @@ function TrackGridCardImpl({
     ];
   }, [track]);
 
-  const { currentTrack, isPlaying, setTrack, togglePlay } = usePlayer();
+  const isCurrent = usePlayer(s => s.currentTrack?.id === track.id);
+  const isActive = usePlayer(s => s.currentTrack?.id === track.id && s.isPlaying);
+  const setTrack = usePlayer(s => s.setTrack);
+  const togglePlay = usePlayer(s => s.togglePlay);
   const { rate: rateTrack } = useRating(track.id, track.rating || 0);
-  const reducedMotion = useReducedMotion();
 
-  const isCurrent = currentTrack?.id === track.id;
-  const isActive = isCurrent && isPlaying;
-  const isMinor = track.scale === 'minor';
 
   const handlePlay = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -89,7 +91,7 @@ function TrackGridCardImpl({
 
   return (
     <div
-      className={`group relative flex flex-col cursor-pointer ${selected ? 'ring-2 ring-white/60 rounded-xl' : ''}`}
+      className={`group relative min-w-0 flex flex-col cursor-pointer ${selected ? 'ring-2 ring-white/60 rounded-xl' : ''}`}
       onClick={handleCardClick}
       // Native HTML5 draggable — also carries a `DownloadURL` entry (see
       // lib/dnd.ts) so dropping the card onto the desktop or a DAW window
@@ -114,10 +116,10 @@ function TrackGridCardImpl({
       {/* Cover art */}
       <div className={`relative aspect-square rounded-xl overflow-hidden border transition-all duration-200 mb-2.5 ${
         isCurrent
-          ? 'border-[#D4BFA0]/45 shadow-lg shadow-[#D4BFA0]/15'
+          ? 'border-white/45 shadow-lg shadow-white/10'
           : selected
             ? 'border-white/20'
-            : 'border-white/10 group-hover:border-white/20'
+            : 'border-white/10 album-depth group-hover:border-white/25'
       }`}>
         {/* No cover falls back to the producer's default artwork, and past
             that to a gradient built from their brand palette and seeded by
@@ -127,40 +129,18 @@ function TrackGridCardImpl({
           src={track.cover_url}
           seed={track.id}
           tags={artworkTags}
-          sizes="(max-width: 640px) 50vw, 220px"
+          sizes="(max-width: 640px) 50vw, 320px"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         >
-          <Music size={28} aria-hidden />
+          <StudioMark name="star" size={40} />
         </ArtworkFallback>
 
-        {/* Playing equalizer overlay */}
-        {isActive && (
-          <div className="absolute inset-0 bg-black/30 flex items-end justify-center pb-3">
-            <div className="flex gap-0.5 items-end h-5" aria-hidden>
-              {[
-                { h: '60%', d: '0ms' },
-                { h: '100%', d: '120ms' },
-                { h: '40%', d: '240ms' },
-                { h: '80%', d: '60ms' },
-              ].map((bar) => (
-                <div
-                  key={bar.d}
-                  className={`w-1 rounded-full bg-[#D4BFA0] ${reducedMotion ? '' : 'animate-pulse'}`}
-                  style={{ height: bar.h, animationDelay: reducedMotion ? undefined : bar.d }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Hover overlay — play button */}
         {!selectable && (
-          <div className={`absolute inset-0 bg-black/50 flex items-center justify-center transition-opacity duration-200 ${
-            isActive ? 'opacity-0 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'
-          }`}>
+          <div className="absolute bottom-2.5 right-2.5">
             <button
+              aria-label={`${isActive ? 'Pause' : 'Play'} ${track.title}`}
               onClick={handlePlay}
-              className="glass-play glass-play-surface w-14 h-14 rounded-full flex items-center justify-center"
+              className="glass-play glass-play-surface size-10 sm:size-11 shadow-lg bg-neutral-900/55! hover:bg-neutral-700/70! backdrop-grayscale! rounded-full flex items-center justify-center"
             >
               {isActive ? (
                 <PauseGlyph size={20} />
@@ -180,25 +160,7 @@ function TrackGridCardImpl({
           </div>
         )}
 
-        {/* BPM + Key badges — bottom left on hover */}
         <div className="absolute bottom-2 left-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          {track.bpm && (
-            <span className="text-[8px] font-mono font-bold bg-black/70 backdrop-blur-sm text-white px-1.5 py-0.5 rounded tabular-nums">
-              {track.bpm}
-            </span>
-          )}
-          {track.key && (
-            <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded backdrop-blur-sm ${
-              isMinor
-                ? 'text-[#c8a47a] bg-[#1f1a10]/80 border border-[#3d3020]/40'
-                : 'text-[#c8a47a] bg-[#1f1a10]/80 border border-[#3d3020]/50'
-            }`}>
-              {track.key}{isMinor ? 'm' : ''}
-            </span>
-          )}
-          {/* Whether this fits the session the producer set in the TopBar.
-              Renders nothing at all when no session is set, so the card is
-              unchanged for anyone not using it. */}
           <SessionFitMarkers track={track} />
         </div>
 
@@ -208,7 +170,7 @@ function TrackGridCardImpl({
             trigger they could not see. */}
         {!selectable && (
           <div
-            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+            className="absolute top-2 right-2 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
             onClick={(e) => e.stopPropagation()}
           >
             <ActionMenu
@@ -257,29 +219,49 @@ function TrackGridCardImpl({
       </div>
 
       {/* Meta below art */}
-      <div className="px-0.5">
-        <h4 className={`text-[13px] font-semibold truncate leading-tight mb-1 transition-colors ${
+      <div className="flex flex-1 flex-col px-0.5">
+        <h4 title={track.title} className={`font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
           isCurrent ? 'text-white' : 'text-white group-hover:text-white'
         }`}>
           {track.title}
         </h4>
-        <div className="flex items-center justify-between gap-2">
-          <span className={`text-[9px] font-mono uppercase tracking-wider ${TYPE_COLOR[track.type] || 'text-white/60'}`}>
-            {track.type}
-          </span>
-          {/* Star rating inline */}
-          <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button key={star} onClick={(e) => handleRating(e, star)} className="p-0.5">
-                <Star
-                  size={9}
-                  fill={track.rating && track.rating >= star ? '#FFFFFF' : 'none'}
-                  strokeWidth={1.5}
-                  className={track.rating && track.rating >= star ? 'text-white' : 'text-white/30 hover:text-white transition-colors'}
-                />
-              </button>
-            ))}
-          </div>
+        {track.description?.trim() && <p className="mb-1.5 line-clamp-1 sm:line-clamp-2 break-words font-mono text-[10px] sm:text-[11px] leading-snug text-white/70">{track.description}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] leading-relaxed text-white/65">
+          {columns.map(column => {
+            const { id, label } = column;
+            if (id === 'title') return null;
+            if (id === 'waveform') {
+              return track.peaks_url && !selectable ? (
+                <div key={id} className="w-full" onClick={e => e.stopPropagation()}>
+                  <RowWaveform trackId={track.id} peaksUrl={track.peaks_url} title={track.title} onPlay={onPlayClick} />
+                </div>
+              ) : null;
+            }
+            if (id === 'rating') {
+              return (
+                <div key={id} className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button key={star} onClick={(e) => handleRating(e, star)} aria-label={`Rate ${track.title} ${star} stars`} className="p-0.5">
+                      <Star
+                        size={9}
+                        fill={track.rating && track.rating >= star ? '#FFFFFF' : 'none'}
+                        strokeWidth={1.5}
+                        className={track.rating && track.rating >= star ? 'text-white' : 'text-white/30 hover:text-white transition-colors'}
+                      />
+                    </button>
+                  ))}
+                </div>
+              );
+            }
+            const value = column.value(track, columnStats);
+            if (!value) return null;
+            const tags = id === 'tags' || id === 'genre' || id === 'mood';
+            return (
+              <span key={id} title={`${label}: ${value}`} className={tags ? 'w-full truncate text-white/80' : 'max-w-full truncate'}>
+                {id === 'duration' || id === 'added' || tags || id === 'type' || id === 'status' ? value : `${label} ${value}`}
+              </span>
+            );
+          })}
         </div>
       </div>
     </div>

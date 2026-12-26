@@ -263,7 +263,7 @@ function playingMedia(page: Page): Promise<AudioState[]> {
   );
 }
 
-test.describe('dashboard player → share page in the same tab → Back', () => {
+test.describe('dashboard player', () => {
   let stubSupabase: Awaited<ReturnType<typeof startStubSupabase>> = null;
   test.beforeAll(async () => {
     if (stubSupabaseConfigured()) stubSupabase = await startStubSupabase();
@@ -271,6 +271,49 @@ test.describe('dashboard player → share page in the same tab → Back', () => 
   test.afterAll(async () => {
     await stubSupabase?.close();
   });
+
+  test('Library shelves preserve custom covers and compose playlist artwork on phones', async ({ page, context, baseURL }) => {
+    test.skip(!stubSupabase, 'needs the stub Supabase');
+    await context.addCookies([signInCookie(baseURL!)]);
+    await stub(page);
+    const previews = [2, 3, 4].map(n => `/images/hero-abstract-${n}.jpg`);
+    await page.route('**/api/playlists', route => route.fulfill({ json: {
+      playlists: [
+        { id: 'one', name: 'Favourites', preview_covers: previews, track_count: 3 },
+        { id: 'two', name: 'Sessions', preview_covers: previews, cover_url: previews[0] },
+      ],
+    } }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/library');
+    const shelf = page.getByTestId('home-row-playlists');
+    const first = shelf.getByRole('link', { name: /Favourites/ });
+    await expect(first).toHaveAttribute('href', '/playlists/one');
+    await expect(first.locator('img')).toHaveCount(3);
+    await expect(shelf.getByRole('link', { name: /Sessions/ }).locator('img')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  for (const layout of ['Portfolio', 'Grid']) {
+    test(`Library ${layout} can pause and resume the selected beat without resetting playback`, async ({ page, context, baseURL }) => {
+      test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');
+      await context.addCookies([signInCookie(baseURL!)]);
+      await stub(page);
+      await page.route(/\/api\/tracks\?/, (route) => route.fulfill({
+        json: { tracks: [1, 2].map(n => ({ ...track(n), created_at: '2026-09-01T00:00:00Z', track_tags: [] })), pageInfo: { hasMore: false, nextCursor: null } },
+      }));
+      if (layout === 'Grid') await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto('/library');
+      await page.getByRole('button', { name: `${layout} view` }).click();
+      const play = page.getByRole('button', { name: 'Play PLAYBACK 1', exact: true });
+      await play.click();
+      await expectPlaying(page, 1);
+      await page.getByRole('button', { name: 'Pause PLAYBACK 1', exact: true }).click();
+      await expectSilent(page);
+      const pausedAt = (await audios(page))[0].time;
+      await play.click();
+      await expectPlaying(page, 1, pausedAt + 0.1);
+    });
+  }
 
   test('the share page plays alone, and Back returns paused at the same position', async ({ page, context, baseURL }) => {
     test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');

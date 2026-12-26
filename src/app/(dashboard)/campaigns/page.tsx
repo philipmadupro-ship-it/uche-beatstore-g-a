@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Megaphone, Plus, Loader2, Mail, ChevronRight, TrendingUp, Search, Users, CheckCircle2 } from 'lucide-react';
+import { Megaphone, Plus, Loader2, ChevronRight, Search, Users, CheckCircle2 } from 'lucide-react';
 import { toast } from '@/hooks/useToast';
 import Link from 'next/link';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
+import styles from './CampaignTable.module.css';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
@@ -100,12 +101,13 @@ export default function CampaignsPage() {
     <DashboardLayout>
       <PageContainer>
         <PageHeader
-          eyebrow="Campaigns"
+          eyebrow="CRM"
           title="Campaigns"
-          description="Outreach batches. Group your sends, watch them convert."
+          description="Track who received your beats and which sends led to placements."
           meta={`${campaigns.length} campaign${campaigns.length === 1 ? '' : 's'}`}
           actions={
             <Button
+              className="workspace-pill"
               onClick={() => setShowCreate(true)}
               variant="primary"
               leadingIcon={<Plus size={13} aria-hidden="true" />}
@@ -127,21 +129,22 @@ export default function CampaignsPage() {
             <div className="mb-5 rounded-2xl border border-white/10 bg-white/[0.02] p-2.5">
               <div className="flex flex-col gap-2 md:flex-row md:items-center">
                 <div className="relative min-w-0 flex-1">
-                  <Search size={12} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+                  <Search size={12} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search campaigns…"
-                    className="w-full rounded-full border border-white/10 bg-[#090907] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/40 focus:border-white/60 focus:outline-none"
+                    className="workspace-field w-full rounded-full border border-white/10 bg-white/[0.025] backdrop-blur-md py-2 pl-8 pr-3 text-base sm:text-xs text-white transition-colors placeholder:text-white/40 focus:border-white/60 focus:outline-none"
                   />
                 </div>
-                <div className="flex overflow-x-auto rounded-full border border-white/10 bg-[#090907] p-1">
+                <div className="flex overflow-x-auto rounded-full border border-white/10 bg-white/[0.025] backdrop-blur-md p-1">
                   {CAMPAIGN_FILTERS.map((f) => (
                     <button
                       key={f}
+                      aria-pressed={filter === f}
                       type="button"
                       onClick={() => setFilter(f)}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider transition-colors ${
+                      className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition-colors ${
                         filter === f ? 'bg-white/15 text-white font-bold' : 'text-white/60 hover:text-white'
                       }`}
                     >
@@ -151,7 +154,7 @@ export default function CampaignsPage() {
                 </div>
               </div>
               <div className="mt-2 flex items-center justify-between px-1">
-                <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/30">
+                <p className="text-[10px] font-mono tracking-normal text-white/30">
                   {visibleCampaigns.length} shown
                   {visibleCampaigns.length !== campaigns.length && ` · ${campaigns.length} total`}
                 </p>
@@ -159,7 +162,7 @@ export default function CampaignsPage() {
                   <button
                     type="button"
                     onClick={() => { setSearch(''); setFilter('All'); }}
-                    className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/60 transition-colors hover:text-white"
+                    className="text-[10px] font-mono tracking-normal text-white/60 transition-colors hover:text-white"
                   >
                     Clear
                   </button>
@@ -181,6 +184,7 @@ export default function CampaignsPage() {
             description="Group beat sends into named batches so you can track how each push converts."
             action={
               <Button
+                className="workspace-pill"
                 onClick={() => setShowCreate(true)}
                 variant="primary"
                 leadingIcon={<Plus size={13} aria-hidden="true" />}
@@ -198,10 +202,49 @@ export default function CampaignsPage() {
             className="border-dashed py-24"
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {visibleCampaigns.map((c) => (
-              <CampaignCard key={c.id} campaign={c} />
-            ))}
+          <div className={styles.frame}>
+            <table className={styles.table} aria-label="Campaigns">
+              <thead>
+                <tr>
+                  {['Campaign', 'Targets', 'Pending', 'Placed', 'Pass', 'Placement'].map(label => (
+                    <th key={label} scope="col">{label}</th>
+                  ))}
+                  <th scope="col"><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleCampaigns.map(({ id, name, created_at, description, nudge_after_days, stats }) => (
+                  <tr key={id}>
+                    <td>
+                      <Link href={`/campaigns/${id}`} title={`Open ${name}`}>{name}</Link>
+                      {description && <p className="mt-1 line-clamp-2 break-words text-xs text-white/65">{description}</p>}
+                      <p className="mt-1 text-[11px] text-white/60">
+                        {new Date(created_at).toLocaleDateString()}
+                        {nudge_after_days != null && ` · Nudge after ${nudge_after_days}d`}
+                      </p>
+                      <div className={styles.summary}>
+                        <p className="mt-1 text-[11px] text-white/70">{stats.total} targets · {stats.pending} pending · {stats.placed} placed · {stats.pass} pass</p>
+                      </div>
+                    </td>
+                    <td>{stats.total}</td>
+                    <td>{stats.pending}</td>
+                    <td className={stats.placed ? 'text-white font-semibold' : undefined}>{stats.placed}</td>
+                    <td>{stats.pass}</td>
+                    <td>
+                      {stats.total ? (
+                        <>
+                          {Math.round(stats.placed * 100 / stats.total)}%
+                          <span className={styles.rate} aria-hidden>
+                            <span style={{ width: `${stats.placed * 100 / stats.total}%` }} />
+                          </span>
+                        </>
+                      ) : '—'}
+                    </td>
+                    <td><ChevronRight size={15} className="mx-auto text-white/55" aria-hidden /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </PageContainer>
@@ -234,73 +277,14 @@ function CampaignMetric({
   icon: React.ReactNode;
   tone?: 'default' | 'good' | 'warm';
 }) {
-  const toneClass = tone === 'good' ? 'text-[#6DC6A4]' : tone === 'warm' ? 'text-white' : 'text-white/80';
+  const toneClass = tone === 'good' ? 'text-white font-bold' : tone === 'warm' ? 'text-white' : 'text-white/80';
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
       <div className="mb-1.5 flex items-center gap-1.5 text-white/50">
         {icon}
-        <p className="text-[9px] font-mono uppercase tracking-[0.18em]">{label}</p>
+        <p className="text-[9px] font-mono uppercase tracking-wider">{label}</p>
       </div>
       <p className={`text-[20px] font-semibold leading-none tabular-nums ${toneClass}`}>{value}</p>
-    </div>
-  );
-}
-
-function CampaignCard({ campaign }: { campaign: Campaign }) {
-  const { total, placed, pass, pending } = campaign.stats;
-  const placementRate = total > 0 ? Math.round((placed / total) * 100) : 0;
-  return (
-    <Link
-      href={`/campaigns/${campaign.id}`}
-      className="group block rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-white/20 sm:p-5"
-      title={`Open ${campaign.name}`}
-    >
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 mb-1">
-            {new Date(campaign.created_at).toLocaleDateString()}
-          </p>
-          <h3 className="truncate text-[14px] font-semibold text-white">{campaign.name}</h3>
-          {campaign.description && (
-            <p className="text-[11px] text-white/70 mt-1 line-clamp-2 leading-relaxed">
-              {campaign.description}
-            </p>
-          )}
-        </div>
-        <ChevronRight size={14} className="text-white/40 shrink-0 group-hover:text-white transition-colors mt-1" />
-      </div>
-
-      {/* Funnel mini-stats */}
-      <div className="grid grid-cols-4 gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-2">
-        <Stat label="Total" value={total} tone="default" />
-        <Stat label="Pending" value={pending} tone="default" />
-        <Stat label="Placed" value={placed} tone="good" />
-        <Stat label="Pass" value={pass} tone="bad" />
-      </div>
-
-      {total > 0 && (
-        <div className="flex items-center gap-1.5 mt-3 text-[10px] font-mono text-white/60">
-          <TrendingUp size={10} />
-          {placementRate}% placement rate
-        </div>
-      )}
-      {campaign.nudge_after_days != null && (
-        <div className="flex items-center gap-1.5 mt-1.5 text-[10px] font-mono text-white/60">
-          <Mail size={10} />
-          Nudge after {campaign.nudge_after_days}d
-        </div>
-      )}
-    </Link>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone: 'default' | 'good' | 'bad' }) {
-  const color =
-    tone === 'good' ? 'text-[#6DC6A4]' : tone === 'bad' ? 'text-[#e88a8a]' : 'text-white/80';
-  return (
-    <div>
-      <p className="text-[9px] font-mono uppercase tracking-[0.15em] text-white/50">{label}</p>
-      <p className={`text-[18px] font-medium tabular-nums leading-tight mt-0.5 ${color}`}>{value}</p>
     </div>
   );
 }
@@ -400,6 +384,7 @@ function CreateCampaignModal({
 
         <div className="flex items-center justify-end gap-2 pt-2">
           <Button
+            className="workspace-pill"
             type="button"
             onClick={onClose}
             variant="secondary"
@@ -408,6 +393,7 @@ function CreateCampaignModal({
             Cancel
           </Button>
           <Button
+            className="workspace-pill"
             type="submit"
             disabled={!name.trim() || busy}
             loading={busy}

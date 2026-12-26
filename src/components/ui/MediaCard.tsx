@@ -21,6 +21,7 @@ import type { ArtworkKind } from '@/lib/artwork/gradient';
  */
 interface MediaCardProps {
   title: string;
+  description?: string | null;
   href?: string;
   /** Fired when the card link is followed (e.g. record "recently opened"). */
   onOpen?: () => void;
@@ -58,6 +59,7 @@ interface MediaCardProps {
 
 export function MediaCard({
   title,
+  description,
   href,
   onOpen,
   coverUrl,
@@ -86,7 +88,7 @@ export function MediaCard({
     <div
       data-testid="media-card-cover"
       className={cn(
-        'relative mb-2.5 aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
+        'relative mb-3 album-depth aspect-square overflow-hidden rounded-xl border bg-white/[0.02] transition-all duration-200 group-hover:-translate-y-0.5',
         selected ? 'border-white/40' : 'border-white/10 group-hover:border-white/20',
       )}
     >
@@ -163,17 +165,18 @@ export function MediaCard({
           inputClassName="text-[13px] sm:text-[14px] font-bold"
         />
       ) : (
-      <h3
+      <h3 title={title}
         className={cn(
-          'truncate text-[13px] font-bold leading-tight transition-colors sm:text-[14px]',
+          'font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
           selected ? 'text-white' : 'text-white group-hover:text-white',
         )}
       >
         {title}
       </h3>
       )}
+      {description?.trim() && <p className="mt-1 line-clamp-2 break-words font-mono text-[11px] leading-relaxed text-white/70">{description}</p>}
       {meta && (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-white/40">
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-white/65">
           {meta}
         </div>
       )}

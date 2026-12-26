@@ -5,6 +5,7 @@
 // per section (drop 9 deg, else 4.6; RUBEDO 9.8 / 5), the logo cycling IN/OUT over 2 bars with a hero bar on the
 // first drop, a 1-frame invert on the drop downbeat, glitch off. Every generated track is marked auto: it is rebuilt
 // when the analysis, the section, the look or the stage changes, until the user edits it.
+import { playerMeters } from './player-meters.js';
 import { emptySheet, newId, defaultEase } from './schema.js';
 import { FOCUS_PLAN, SECTION_PUSH, LAYOUT, CONTENT } from '../v8/layout.js';
 import { stageOf } from '../v8/core.js';
@@ -30,7 +31,7 @@ export function generateSheet({ bars = 16, labels = [], look = 'exe', stage = 'n
   const S = stageOf(stage), sheet = emptySheet({ bars, look, aspect, preset, ...meta }), NB = bars, lab = (k) => labels[k] || 'groove';
   const ids = Object.keys(LAYOUT[look][aspect]), dropBars = []; for (let k = 0; k < NB; k++) if (lab(k) === 'drop' && (k === 0 || lab(k - 1) !== 'drop')) dropBars.push(k);
   sheet.base.look = look; sheet.base.stage = stage;
-  if (look === 'player') sheet.base['meter.session.span'] = 1;
+  if (look === 'player') Object.assign(sheet.base, playerMeters);
   if (look === 'player') sheet.base['result.on'] = false;   // v17: no end card: the film ends inside the hero cover and loops into the intro   // v14.2: the player waveform shows one bar = twice the detail
   // camera
   const cam = [];
@@ -100,7 +101,6 @@ export function generateSheet({ bars = 16, labels = [], look = 'exe', stage = 'n
   sheet.tracks.push(track('fx.glitch', 'clip', 'fx', []));
   // v15 scroll-stop: the first drop phrase bar after the lab opens (intro + >= 2 bars, on a 4-bar phrase) plays as the white negative (whole frame inverted for 1 bar, hard in / hard out); player look only
   sheet.tracks.push(track('fx.invert', 'clip', 'fx', look === 'player' ? (() => { const ib = NB >= 8 ? 2 : 0; for (let k2 = ib + 2; k2 < NB - 1; k2++) if ((k2 - ib) % 4 === 0 && lab(k2) === 'drop') return [key(k2 * 4, true, { dur: 4 })]; return []; })() : []));
-  if (look === 'player') sheet.base['meter.session.style'] = 'blocks';
   // v11/v13 intro (2 bars at the clip start). START (v13): nothing is static: on beat 1 (t = 0) the cards fan out of one stack and the player
   // rises into place (intro.enter, linear 0 -> 1 over beats 0-2; the shapes are in intro.js: the fan lands on beat 2, the player on beat 3).
   // (v13) The cover-flow started on cover-4 and stepped toward cover-0; v17.1 opens on cover-0 (below), one card per beat, each eased snap

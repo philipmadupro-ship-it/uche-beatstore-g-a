@@ -52,7 +52,7 @@ export function ColumnPicker() {
           aria-haspopup="true"
           title="Columns"
           className={cn(
-            'tap inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors',
+            'workspace-pill tap inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors',
             open
               ? 'border-white/25 bg-white/[0.13] text-white'
               : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white',

@@ -12,28 +12,10 @@ export function LiquidGlassButton({ children, active, size = 'sm', className = '
   return (
     <button
       {...props}
-      className={`
-        relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap
-        ${CONTROL_CLASSES[size]} rounded-full
-        backdrop-blur-md
-        bg-white/[0.04] hover:bg-white/[0.08]
-        border border-white/10 hover:border-white/20
-        shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),_0_2px_6px_rgba(0,0,0,0.15)]
-        text-white font-mono uppercase tracking-wider
-        transition-all duration-200 ease-out
-        active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed
-        ${active ? 'bg-white/15 border-white/30 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),_0_0_12px_rgba(255,255,255,0.08)] font-bold text-white' : ''}
-        ${className}
-      `}
+      data-active={active}
+      className={`workspace-pill inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap ${CONTROL_CLASSES[size]} disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
     >
-      <div className="relative z-10 flex items-center justify-center gap-1.5">
-        {children}
-      </div>
-      {/* Crisp top rim shine for liquid glass feel */}
-      <div className="absolute inset-x-3 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none" />
-      {/* Specular highlight at the top */}
-      <div className="absolute top-0 left-0 right-0 h-1/2 bg-gradient-to-b from-white/[0.06] to-transparent pointer-events-none rounded-t-full" />
+      {children}
     </button>
   );
 }
-

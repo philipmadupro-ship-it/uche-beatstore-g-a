@@ -20,15 +20,15 @@ export type ContactPatch = Partial<Pick<Contact, 'name' | 'category' | 'secondar
 
 /** Column widths shared by the row and the list header, so the two always line up. */
 export const CONTACT_COLS = {
-  stage: 'w-[150px]',
-  sent: 'w-[224px]',
+  stage: 'w-[142px]',
+  sent: 'w-[172px] xl:w-[200px]',
   lead: 'w-[84px]',
-  tags: 'w-[132px]',
+  tags: 'w-[160px]',
   /** Send button + gap + ⋯ menu: icon-only below lg (36 + 8 + 32), labelled from lg (156 + 8 + 32). */
   trailing: 'w-[76px] lg:w-[196px]',
 } as const;
 
-const LEAD_TINTS: Record<string, string> = { hot: '#E8896A', warm: 'rgba(255,255,255,0.9)', cold: '#7d92b0' };
+const LEAD_TINTS: Record<string, string> = { hot: '#ffffff', warm: '#d4d4d4', cold: '#a3a3a3' };
 const LEAD_LABELS: Record<string, string> = { hot: 'Hot', warm: 'Warm', cold: 'Cold' };
 
 export interface ContactRowProps {
@@ -120,6 +120,7 @@ export function ContactRow(p: ContactRowProps) {
       className={p.dropHover ? 'ring-2 ring-inset ring-white/40 bg-white/[0.06]' : p.selected ? 'bg-white/[0.06]' : undefined}
     >
       <ListRow
+        className="hover:bg-white/[0.045] focus-within:bg-white/[0.045]"
         href={`/contacts/${c.id}`}
         label={`Open ${c.name}`}
         titleInteractive={renaming}
@@ -136,10 +137,10 @@ export function ContactRow(p: ContactRowProps) {
             onSave={(next) => p.onPatch(c, { name: next }, 'Renamed')}
           />
         ) : (
-          <span className="text-[13px] font-semibold text-white/90">{c.name}</span>
+          <span className="[font-family:system-ui,sans-serif] text-[14px] font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>
         )}
         meta={(
-          <span className="text-[11px] text-white/60">
+          <span className="text-[12px] text-white/65">
             {role ?? 'No role set'}
             <span className="hidden sm:inline">{c.email ? ` · ${c.email}` : ''}</span>
             {/* Phone: the columns are hidden, so what was sent rides on this line, in short words. */}
@@ -158,29 +159,29 @@ export function ContactRow(p: ContactRowProps) {
               />
             </div>
             <div className={`${CONTACT_COLS.sent} pointer-events-auto min-w-0`} title={hint ?? undefined}>
-              <p className="truncate text-[11px] text-white/80">{sentCountText(summary)}</p>
+              <p className="truncate text-[12px] text-white/80">{sentCountText(summary)}</p>
               {outcomeLine && (
-                <p className={`truncate text-[11px] ${summary.stale ? 'text-[#e8a86a]' : 'text-white/40'}`}>{outcomeLine}</p>
+                <p className={`truncate text-[11px] ${summary.stale ? 'text-white font-semibold' : 'text-white/60'}`}>{outcomeLine}</p>
               )}
             </div>
             <div className={`${CONTACT_COLS.lead} hidden lg:block`}>
               {showLead ? (
                 <span
-                  className="inline-flex items-center gap-1.5 text-[11px] tabular-nums"
+                  className="inline-flex items-center gap-1.5 text-[12px] tabular-nums"
                   style={{ color: LEAD_TINTS[p.lead!.tier!] }}
                   title={`${LEAD_LABELS[p.lead!.tier!]} lead · score ${p.lead!.score}${p.lead!.reasons?.length ? ` · ${p.lead!.reasons.join(' · ')}` : ''}`}
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: LEAD_TINTS[p.lead!.tier!] }} />
                   {LEAD_LABELS[p.lead!.tier!]} · {p.lead!.score}
                 </span>
-              ) : <span className="text-white/20">—</span>}
+              ) : <span className="text-white/40">—</span>}
             </div>
             <div className={`${CONTACT_COLS.tags} hidden min-w-0 items-center gap-1 xl:flex`}>
               {tags.slice(0, 2).map((t) => (
-                <span key={t.tag} className="truncate rounded-lg border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/60">{t.tag}</span>
+                <span key={t.tag} title={t.tag} className="truncate rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] text-white/80">{t.tag}</span>
               ))}
-              {tags.length > 2 && <span className="font-mono text-[10px] text-white/40">+{tags.length - 2}</span>}
-              {tags.length === 0 && <span className="text-white/20">—</span>}
+              {tags.length > 2 && <span className="shrink-0 text-[11px] text-white/70">+{tags.length - 2}</span>}
+              {tags.length === 0 && <span className="text-white/40">—</span>}
             </div>
           </>
         )}
@@ -192,7 +193,7 @@ export function ContactRow(p: ContactRowProps) {
               disabled={!c.email}
               aria-label={`${primary.label} to ${c.name}`}
               title={c.email ? primary.label : 'Add an email address to send'}
-              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] text-[11px] font-medium text-white/80 transition-colors hover:border-white/20 hover:bg-white/[0.10] hover:text-white disabled:opacity-40 lg:w-[156px]"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] text-[11px] font-medium text-white/80 transition-colors hover:border-white/20 hover:bg-white/[0.10] hover:text-white disabled:opacity-40 lg:w-[156px]"
             >
               <Send size={13} aria-hidden />
               <span className="hidden whitespace-nowrap lg:inline">{primary.label}</span>

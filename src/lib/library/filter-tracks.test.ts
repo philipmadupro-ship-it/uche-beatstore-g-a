@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LibraryFilters } from '@/components/library/FilterBar';
-import { matchesLibraryFilters, type FilterableTrack } from './filter-tracks';
+import { matchesLibraryFilters, matchesLibrarySearch, type FilterableTrack } from './filter-tracks';
 
 const none = (): LibraryFilters => ({
   types: new Set(), offlineOnly: false, genres: new Set(), tags: new Set(), statuses: new Set(), triage: new Set(),
@@ -41,6 +41,12 @@ describe('matchesLibraryFilters', () => {
     expect(pass({ offlineOnly: true }, track({ id: 'cached' }))).toBe(true);
   });
 
+  it('finds R&B saved by the bulk tagger without pulling in mood labels', () => {
+    const genres = new Set(['R&B']);
+    expect(pass({ genres }, track({ track_tags: [{ tag: 'r&b', category: 'custom' }] }))).toBe(true);
+    expect(pass({ genres }, track({ track_tags: [{ tag: 'R&B', category: 'mood' }] }))).toBe(false);
+  });
+
   it('statuses and genres', () => {
     expect(pass({ statuses: new Set(['maq']) })).toBe(false);
     expect(pass({ statuses: new Set(['finished', 'maq']) })).toBe(true);
@@ -67,5 +73,21 @@ describe('matchesLibraryFilters', () => {
     const f = { ...none(), triage: new Set(['needs_price' as const]) };
     expect(matchesLibraryFilters(bare, f, { ...ctx, hasDefaultPrice: false })).toBe(true);
     expect(matchesLibraryFilters(bare, f, { ...ctx, hasDefaultPrice: true })).toBe(false);
+  });
+});
+
+describe('shared Library matches', () => {
+  it('does not classify a missing scale as major', () => {
+    expect(pass({ scale: 'major' }, track({ scale: null }))).toBe(false);
+    expect(pass({ scale: 'major' }, track({ scale: 'major' }))).toBe(true);
+  });
+
+  it('searches title, key, minor shorthand, tempo and inline tags', () => {
+    const t = track({ title: 'Blue Noon' });
+    for (const q of ['', 'blue', 'f minor', 'fm', '140', 'trap']) {
+      expect(matchesLibrarySearch(t, q)).toBe(true);
+    }
+    expect(matchesLibrarySearch(t, 'drill')).toBe(false);
+    expect(matchesLibrarySearch(track({ scale: 'major' }), 'fm')).toBe(false);
   });
 });

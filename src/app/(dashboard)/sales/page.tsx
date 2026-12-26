@@ -64,8 +64,8 @@ interface Offer {
 
 const OFFER_STATUS_STYLES: Record<Offer['status'], string> = {
   pending: 'text-black bg-white font-semibold shadow-md hover:bg-white/90 border-white/20',
-  accepted: 'text-[#6DC6A4] bg-[#6DC6A4]/10 border-[#6DC6A4]/20',
-  countered: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+  accepted: 'text-[#dddddd] bg-[#dddddd]/10 border-[#dddddd]/20',
+  countered: 'text-neutral-400 bg-neutral-500/10 border-neutral-500/20',
   declined: 'text-white/80 bg-white/[0.04] border-white/[0.06]',
 };
 
@@ -80,10 +80,10 @@ function fmtMoney(n: number | null): string {
 }
 
 const STATUS_STYLES: Record<Sale['status'], string> = {
-  paid: 'text-[#6DC6A4] bg-[#6DC6A4]/10 border-[#6DC6A4]/20',
+  paid: 'text-[#dddddd] bg-[#dddddd]/10 border-[#dddddd]/20',
   refunded: 'text-white/80 bg-white/[0.04] border-white/[0.06]',
-  disputed: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  failed: 'text-red-400 bg-red-500/10 border-red-500/20',
+  disputed: 'text-neutral-400 bg-neutral-500/10 border-neutral-500/20',
+  failed: 'text-neutral-400 bg-neutral-500/10 border-neutral-500/20',
   expired: 'text-white/80 bg-white/[0.04] border-white/[0.06]',
 };
 
@@ -252,13 +252,14 @@ export default function SalesPage() {
                 variant="secondary"
                 size="sm"
                 leadingIcon={<Download size={11} aria-hidden="true" />}
+                className="workspace-pill"
                 title="Export visible sales as CSV"
               >
                 Export CSV
               </Button>
               <Link
                 href="/analytics"
-                className="ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="workspace-pill ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-readable)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 Plays
                 <span className="grid size-5 place-items-center rounded-full bg-white/[0.06]" aria-hidden="true">
@@ -273,14 +274,14 @@ export default function SalesPage() {
         {totals && (
           <div className="mb-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
-              <KpiCard label="All time" value={fmtMoney(totals.revenue_usd)} icon={<DollarSign size={13} />} accent="#6DC6A4" />
+              <KpiCard label="All time" value={fmtMoney(totals.revenue_usd)} icon={<DollarSign size={13} />} accent="#dddddd" />
               <KpiCard label="Last 30d" value={fmtMoney(kpis.rev30)} icon={<TrendingUp size={13} />} accent='#FFFFFF' />
               <KpiCard label="Orders" value={String(totals.count)} icon={<ShoppingBag size={13} />} accent='rgba(255,255,255,0.8)' />
               <KpiCard label="Avg sale" value={totals.count > 0 ? fmtMoney(kpis.avgSale) : '—'} icon={<Tag size={13} />} accent='rgba(255,255,255,0.8)' />
               <KpiCard label="Last 90d" value={fmtMoney(kpis.rev90)} icon={<TrendingUp size={13} />} accent='#FFFFFF' className={statsExpanded ? '' : 'hidden sm:block'} />
               <KpiCard label="Last 7d" value={fmtMoney(kpis.rev7)} icon={<ArrowUpRight size={13} />} accent='#FFFFFF' className={statsExpanded ? '' : 'hidden sm:block'} />
               <KpiCard label="Leases" value={String(kpis.leases)} icon={<Tag size={13} />} accent='rgba(255,255,255,0.8)' className={statsExpanded ? '' : 'hidden sm:block'} />
-              <KpiCard label="Exclusives" value={String(kpis.exclusives)} icon={<Crown size={13} />} accent="#e8a06a" className={statsExpanded ? '' : 'hidden sm:block'} />
+              <KpiCard label="Exclusives" value={String(kpis.exclusives)} icon={<Crown size={13} />} accent="#bbbbbb" className={statsExpanded ? '' : 'hidden sm:block'} />
             </div>
             <button
               type="button"
@@ -301,8 +302,8 @@ export default function SalesPage() {
               <svg viewBox={`0 0 400 52`} className="w-full" preserveAspectRatio="none" style={{ height: 52 }}>
                 <defs>
                   <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6DC6A4" stopOpacity="0.3" />
-                    <stop offset="100%" stopColor="#6DC6A4" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#dddddd" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#dddddd" stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {/* Fill area */}
@@ -315,7 +316,7 @@ export default function SalesPage() {
                 <polyline
                   points={sparkline.pts}
                   fill="none"
-                  stroke="#6DC6A4"
+                  stroke="#dddddd"
                   strokeWidth="1.5"
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -379,11 +380,11 @@ export default function SalesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search buyer, item, session…"
-                className="w-full rounded-full border border-white/10 bg-[#090907] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/30 focus:border-white/50 focus:outline-none"
+                className="w-full rounded-full border border-white/10 bg-[#090909] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/30 focus:border-white/50 focus:outline-none"
               />
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1 lg:pb-0">
-              <div className="flex shrink-0 rounded-full border border-white/10 bg-[#090907] p-1">
+              <div className="flex shrink-0 rounded-full border border-white/10 bg-[#090909] p-1">
                 {FILTERS.map((f) => (
                   <button
                     key={f}
@@ -399,7 +400,7 @@ export default function SalesPage() {
                   </button>
                 ))}
               </div>
-              <div className="flex shrink-0 rounded-full border border-white/10 bg-[#090907] p-1">
+              <div className="flex shrink-0 rounded-full border border-white/10 bg-[#090909] p-1">
                 {STATUS_FILTERS.map((f) => (
                   <button
                     key={f}
@@ -438,10 +439,10 @@ export default function SalesPage() {
         {loading ? (
           <SkeletonList rows={8} />
         ) : error ? (
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/5 px-5 py-6 flex items-start gap-3">
-            <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
+          <div className="rounded-2xl border border-neutral-500/20 bg-neutral-500/5 px-5 py-6 flex items-start gap-3">
+            <AlertCircle size={16} className="text-neutral-400 shrink-0 mt-0.5" />
             <div>
-              <p className="text-[11px] text-red-300 font-medium">Could not load sales</p>
+              <p className="text-[11px] text-neutral-300 font-medium">Could not load sales</p>
               <p className="text-[10px] text-white/80 mt-1 font-mono">{error}</p>
             </div>
           </div>
@@ -455,7 +456,7 @@ export default function SalesPage() {
             action={sales.length === 0 ? (
               <Link
                 href="/store-editor"
-                className="tap inline-flex min-h-9 items-center gap-2 rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090907] transition-colors hover:bg-[var(--accent-light)]"
+                className="tap inline-flex min-h-9 items-center gap-2 rounded-full border border-transparent bg-[var(--accent)] px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#090909] transition-colors hover:bg-[var(--accent-light)]"
               >
                 Open store editor
                 <ExternalLink size={11} aria-hidden="true" />
@@ -585,7 +586,7 @@ function OfferRow({ offer, onStatusChange }: { offer: Offer; onStatusChange: (id
       {isPending && (
         <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/10 flex-wrap">
           <button onClick={() => respond('accept')} disabled={!!busy}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#6DC6A4]/15 border border-[#6DC6A4]/30 text-[#6DC6A4] hover:bg-[#6DC6A4]/25 transition-colors disabled:opacity-40">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#dddddd]/15 border border-[#dddddd]/30 text-[#dddddd] hover:bg-[#dddddd]/25 transition-colors disabled:opacity-40">
             {busy === 'accept' ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}Accept
           </button>
           {!counterOpen ? (
@@ -598,7 +599,7 @@ function OfferRow({ offer, onStatusChange }: { offer: Offer; onStatusChange: (id
               <div className="relative">
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/60 text-[11px]">$</span>
                 <input type="number" min="1" value={counterPrice} onChange={(e) => setCounterPrice(e.target.value)} placeholder="price" autoFocus
-                  className="w-24 bg-[#090907] border border-white/10 rounded-full pl-6 pr-2 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20 tabular-nums" />
+                  className="w-24 bg-[#090909] border border-white/10 rounded-full pl-6 pr-2 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20 tabular-nums" />
               </div>
               <button onClick={() => respond('counter')} disabled={!!busy}
                 className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-white/90 transition-colors disabled:opacity-40">
@@ -608,7 +609,7 @@ function OfferRow({ offer, onStatusChange }: { offer: Offer; onStatusChange: (id
             </div>
           )}
           <button onClick={() => respond('decline')} disabled={!!busy}
-            className="ml-auto px-3 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wider border border-white/10 text-white/40 hover:text-red-300 hover:border-red-900/40 transition-colors disabled:opacity-40">
+            className="ml-auto px-3 py-1.5 rounded-full text-[10px] font-medium uppercase tracking-wider border border-white/10 text-white/40 hover:text-neutral-300 hover:border-neutral-900/40 transition-colors disabled:opacity-40">
             {busy === 'decline' ? <Loader2 size={11} className="animate-spin" /> : 'Decline'}
           </button>
         </div>
@@ -700,7 +701,7 @@ function SaleRow({ sale }: { sale: Sale }) {
       {sale.needs_stems_upload && !delivered && (
         <span className="shrink-0 inline-flex items-center gap-1.5">
           <span
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-amber-500/15 border border-amber-500/35 text-amber-300"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-neutral-500/15 border border-neutral-500/35 text-neutral-300"
             title="Buyer paid for exclusive — upload stems then deliver"
           >
             Awaiting stems
@@ -709,7 +710,7 @@ function SaleRow({ sale }: { sale: Sale }) {
             onClick={handleDeliverStems}
             disabled={delivering}
             title="Email the buyer that their stems are ready"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-[#6DC6A4]/15 border border-[#6DC6A4]/30 text-[#6DC6A4] hover:bg-[#6DC6A4]/25 transition-colors disabled:opacity-40"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-[#dddddd]/15 border border-[#dddddd]/30 text-[#dddddd] hover:bg-[#dddddd]/25 transition-colors disabled:opacity-40"
           >
             {delivering ? <Loader2 size={9} className="animate-spin" /> : <Send size={9} />}
             Deliver
@@ -717,14 +718,14 @@ function SaleRow({ sale }: { sale: Sale }) {
         </span>
       )}
       {delivered && (
-        <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-[#6DC6A4]/15 border border-[#6DC6A4]/30 text-[#6DC6A4]">
+        <span className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-[#dddddd]/15 border border-[#dddddd]/30 text-[#dddddd]">
           <Check size={9} /> Delivered
         </span>
       )}
       {sale.needs_refund_review && !refundReviewResolved && (
         <span className="shrink-0 inline-flex items-center gap-1.5">
           <span
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-red-500/15 border border-red-500/35 text-red-400"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-[0.15em] bg-neutral-500/15 border border-neutral-500/35 text-neutral-400"
             title="This exclusive was already sold to someone else when this payment landed — refund the buyer via Stripe. Their downloads are on hold until then."
           >
             Needs refund review
@@ -772,7 +773,7 @@ function SaleRow({ sale }: { sale: Sale }) {
   return (
     <>
       {/* Desktop: table grid row */}
-      <div className="hidden rounded-xl bg-white/[0.02] md:grid md:grid-cols-[110px_80px_1fr_1.2fr_90px_100px_24px] gap-3 px-3.5 py-3 transition-colors hover:bg-[#0D0D0A]">
+      <div className="hidden rounded-xl bg-white/[0.02] md:grid md:grid-cols-[110px_80px_1fr_1.2fr_90px_100px_24px] gap-3 px-3.5 py-3 transition-colors hover:bg-[#101010]">
         <span className="text-[11px] font-mono text-white/80 tabular-nums">{fmtDate(sale.created_at)}</span>
 
         <span className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-white/60">
@@ -827,7 +828,7 @@ function SaleRow({ sale }: { sale: Sale }) {
             {sale.kind}{sale.license_type ? ` · ${sale.license_type}` : ''}
           </span>
           {statusBadges}
-          <span className="ml-auto flex min-h-8 items-center gap-2.5 rounded-full border border-white/10 bg-[#090907] px-2.5">{actions}</span>
+          <span className="ml-auto flex min-h-8 items-center gap-2.5 rounded-full border border-white/10 bg-[#090909] px-2.5">{actions}</span>
         </div>
       </div>
     </>

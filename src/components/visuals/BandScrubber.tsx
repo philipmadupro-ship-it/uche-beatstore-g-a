@@ -63,6 +63,7 @@ interface Props {
   onSeek: (fraction: number) => void;
   label: string;
   durationSeconds: number;
+  overlay?: React.ReactNode;
   height?: number;
   visibleSeconds?: number;
   theme?: BandTheme;
@@ -116,7 +117,7 @@ function buildTiles(model: WaveformModel, theme: BandTheme, width: number, heigh
 
 export function BandScrubber({
   trackId, audioUrl, peaksUrl, publicAnalysisUrl, progress, isPlaying, canSeek, onSeek, label, durationSeconds: trackSeconds,
-  height: heightProp, visibleSeconds = DEFAULT_VISIBLE_SECONDS, theme: themeProp, className,
+  overlay, height: heightProp, visibleSeconds = DEFAULT_VISIBLE_SECONDS, theme: themeProp, className,
 }: Props) {
   const reduced = useReducedMotion();
   // min(18vh, 160px) unless the caller sets one (measured after mount so SSR matches).
@@ -403,6 +404,7 @@ export function BandScrubber({
       >
         <canvas ref={canvasRef} aria-hidden className="block h-full w-full" style={{ width: '100%', height: '100%' }} />
 
+        {overlay && <div className="pointer-events-none absolute inset-0">{overlay}</div>}
         {status === 'analyzing' && (
           <span className="pointer-events-none absolute bottom-1.5 left-3 font-mono text-[9px] uppercase tracking-[0.2em] text-white/30">
             Analysing…

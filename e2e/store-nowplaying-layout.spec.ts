@@ -5,7 +5,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-function wav(seconds = 8, rate = 22050): Buffer {
+function wav(seconds: number, rate = 22050): Buffer {
   const n = seconds * rate;
   const buf = Buffer.alloc(44 + n * 2);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVE', 8);
@@ -18,12 +18,14 @@ function wav(seconds = 8, rate = 22050): Buffer {
   }
   return buf;
 }
-const WAV = wav();
+// Leave enough audio for switching views on slower Chromium workers.
+const duration = 30;
+const WAV = wav(duration);
 
 const TRACK = {
   id: '00000000-0000-4000-8000-000000000001', title: 'Midnight Run', type: 'beat', bpm: 140, key: 'F', scale: 'minor',
   audio_url: '/api/store/preview/00000000-0000-4000-8000-000000000001', preview_url: null, cover_url: null,
-  duration_seconds: 8, store_listed: true, lease_price_usd: 30, exclusive_price_usd: 300, tags: [],
+  duration_seconds: duration, store_listed: true, lease_price_usd: 30, exclusive_price_usd: 300, tags: [],
   created_at: '2026-01-01T00:00:00Z',
 };
 
@@ -41,6 +43,9 @@ async function openNowPlaying(page: Page) {
   await page.locator('[role="dialog"]').getByRole('button', { name: 'Play', exact: true }).first().click();
   await page.waitForFunction(() => ((document.querySelector('audio') as HTMLAudioElement | null)?.currentTime ?? 0) > 0.3, null, { timeout: 10_000 });
   await page.keyboard.press('Escape');
+  // The expanded Next development badge can cover the phone's bottom-left artwork.
+  const badge = page.getByRole('button', { name: 'Collapse issues badge' });
+  if (await badge.isVisible()) await badge.click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
   await expect(page.getByRole('dialog', { name: 'Now playing' })).toBeVisible();
 }
@@ -67,7 +72,7 @@ for (const vp of [
         return {
           vh: window.innerHeight,
           dialog: r(dlg),
-          cover: r(dlg.querySelector('div.rounded-\\[12px\\]')),
+          cover: r(dlg.querySelector('[data-testid="now-playing-cover"]')),
           stage: r(dlg.querySelector('[data-testid="audio-visual-canvas"]')),
           scrubber: r(dlg.querySelector('[data-band-scrubber]')),
           volume: r(dlg.querySelector('input[aria-label="Volume"]')),
@@ -87,3 +92,37 @@ for (const vp of [
     });
   });
 }
+
+test('spectrum and waveform keep the same playing audio and support keyboard seeking', async ({ page }) => {
+  await openNowPlaying(page);
+  const dialog = page.getByRole('dialog', { name: 'Now playing' });
+  const audio = await page.locator('audio').elementHandle();
+  if (!audio) throw new Error('Missing audio element');
+  const before = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
+  const spectrum = dialog.getByTestId('audio-visual-canvas');
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
+  await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Imager' })).toHaveCount(0);
+  await expect.poll(() => audio.evaluate(el => {
+    const player = el as HTMLAudioElement;
+    return player.isConnected && !player.paused ? player.currentTime : -1;
+  })).toBeGreaterThan(before);
+  await dialog.getByRole('slider', { name: /Seek/ }).press('Home');
+  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeLessThan(0.5);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Now Playing' }).click();
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
+});
+
+test('the current queue row pauses and resumes the same track', async ({ page }) => {
+  await openNowPlaying(page);
+  const audio = page.locator('audio').first();
+  await page.getByRole('dialog', { name: 'Now playing' }).getByRole('button', { name: 'Queue' }).click();
+  await page.getByRole('button', { name: 'Pause Midnight Run', exact: true }).click();
+  await expect(audio).toHaveJSProperty('paused', true);
+  const position = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
+  expect(position).toBeGreaterThan(0.3);
+  await page.getByRole('button', { name: 'Play Midnight Run', exact: true }).click();
+  await expect(audio).toHaveJSProperty('paused', false);
+  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(position);
+});

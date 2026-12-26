@@ -1,3 +1,4 @@
+import { windowChrome } from './window-chrome.js';
 // THE LABORATORY v8 composition (ported from u2c-motion film/v8/film.js) driven by a cue sheet.
 // The v6 lab-OS bench (live windows, specimen tags, handwritten notes, stamps) per LOOK (exe | lab | scope), a camera
 // that holds the whole bench wide and pushes in to one window on the grid, the logo chain threading IN / running OUT,
@@ -105,15 +106,7 @@ export function createFilm({ D, assets, aspect = '916' }) {
   // grows over steps 4..6. No title bar, no window buttons: one hairline label in the UI voice, top left. The logo and
   // the pendant windows carry no label (the art is the label). The exe and lab looks share the glass; lab keeps faint
   // graph paper inside, scope adds a recessed CRT screen. API for content code: V11-SHELL-API.md.
-  const NO_LABEL = new Set(['logo', 'pendant', 'cover', 'hero', 'now']);
-  const PAD = 20, LABEL_H = port ? 46 : 40;
-  /** Content rect of window id for its rect r (also used by the camera framing and the API). */
-  function contentRect(id, r) {
-    const [x, y, w, h] = r, kind = contentOf(id), top = NO_LABEL.has(kind) ? PAD : LABEL_H;
-    if (LOOK === 'scope') { const sr = screenRect(id, r); return [sr[0] + 10, sr[1] + 10, sr[2] - 20, sr[3] - 20]; }
-    return [x + PAD, y + top, w - 2 * PAD, h - top - PAD];
-  }
-  const screenRect = (id, r) => { const [x, y, w, h] = r, top = NO_LABEL.has(contentOf(id)) ? 16 : LABEL_H - 4; return [x + 16, y + top, w - 32, h - top - 16]; };
+  const frame = () => windowChrome({ c, L, S, LOOK, port, PL, V, WIN, contentOf, lab });
   // v15.2 macOS window chrome: three traffic lights top-left (close x / minimise - / zoom +), real colours (chrome.lightsColor) pre-inverted when the
   // frame will be inverted (white stage XOR fx.invert) so they always read red / yellow / green
   const invHex = (h) => '#' + (0xffffff ^ parseInt(h.slice(1), 16)).toString(16).padStart(6, '0');
@@ -202,44 +195,6 @@ export function createFilm({ D, assets, aspect = '916' }) {
       if (I > 0.05) { c.fillStyle = rgba(G, 0.08 * I); c.fillRect(bx, by, bw, bh); } });
     c.restore();
   }
-  function lights(x, y, Sx, active) {
-    // v16: stage colours (Nigredo = black buttons with an ink hairline; colour stages = hot / sig2 / sig1); the white stage / negative invert them naturally
-    const col = V('chrome.lightsColor', true), r = port ? 8 : 7, gp = port ? 24 : 21, neg = false, P3 = Sx.grey ? ['#0a0a0a', '#0a0a0a', '#0a0a0a'] : [Sx.hot, Sx.sig2, Sx.sig1];
-    P3.forEach((h, i) => { const cx = x + i * gp, cc = col ? h : rgba(Sx.ink, 0.35);
-      c.beginPath(); c.arc(cx, y, r, 0, 2 * Math.PI); c.fillStyle = cc; c.globalAlpha = active || !col ? 1 : 0.85; c.fill(); c.globalAlpha = 1;
-      c.strokeStyle = Sx.grey ? rgba(Sx.ink, 0.55) : 'rgba(0,0,0,0.25)'; c.lineWidth = 0.8; c.stroke();
-      if (V('chrome.glyphs', true)) { const gcol = Sx.grey ? rgba(Sx.ink, 0.75) : 'rgba(0,0,0,0.55)', d = r * 0.45; c.strokeStyle = gcol; c.lineWidth = 1.3; c.beginPath();
-        if (i === 0) { c.moveTo(cx - d, y - d); c.lineTo(cx + d, y + d); c.moveTo(cx + d, y - d); c.lineTo(cx - d, y + d); } else { c.moveTo(cx - d * 1.2, y); c.lineTo(cx + d * 1.2, y); if (i === 2) { c.moveTo(cx, y - d * 1.2); c.lineTo(cx, y + d * 1.2); } }
-        c.stroke(); } });
-    return 3 * gp + 4;
-  }
-  function label(id, x, y, w, Sx, active) {
-    if (V('chrome.lights', LOOK === 'player') && contentOf(id) !== 'now') { const lw = lights(x + PAD + 8, y + (port ? 26 : 24), Sx, active); if (NO_LABEL.has(contentOf(id))) return; x += lw; }
-    if (NO_LABEL.has(contentOf(id))) return;
-    if (LOOK === 'player') { PL.icon(c, contentOf(id) === 'inserts' ? 'bars' : contentOf(id) === 'meta' ? 'meta' : 'bars', x + PAD + 10, y + (port ? 26 : 24), 22, rgba(Sx.ink, active ? 0.95 : 0.7), true); x += 30; }
-    text(c, String(WIN(id)).toUpperCase(), x + PAD + 2, y + (port ? 26 : 24), { size: 18, fam: UI, w: 500, ls: 2.4, col: rgba(Sx.ink, active ? 0.95 : 0.52), maxW: w - 2 * PAD });
-  }
-  function chrome(id, r, n, t, Sx, active) {
-    const [x, y, w, h] = r, rad = V('glass.radius', 22), lit = rgba(Sx.ink, 0.55);
-    if (n < 3) {   // hairline build: top edge, then the full outline
-      c.strokeStyle = lit; c.lineWidth = 1.2;
-      if (n === 1) { c.beginPath(); c.moveTo(x + rad, y); c.lineTo(x + w - rad, y); c.stroke(); } else c.stroke(L.rr(x, y, w, h, rad));
-      c.lineWidth = 1; return null;
-    }
-    // v12 depth (exe): the meter windows sit behind the hero: darker, calmer glass (lower edge light, softer shadow)
-    const back = LOOK === 'exe' || LOOK === 'player' ? V('glass.back', 1) : 0;
-    L.glass(c, x, y, w, h, Sx, { r: rad, tint: V('glass.tint', LOOK === 'scope' ? 0.5 : 0.36) + 0.2 * back, active: active && V('bracket.on', LOOK !== 'player'), edge: 1 - 0.4 * back, shadow: 1 - 0.25 * back });
-    // v14 player: double bezel, the glass is the tray and an inner core sits 6 px in (concentric radius, top-lit hairline) = machined hardware
-    if (LOOK === 'player' && V('glass.bezel', 1) > 0) { const bz = V('glass.bezel', 1), q = 6; c.save(); c.lineWidth = 1;
-      c.strokeStyle = rgba(S.ink, 0.07 * bz); c.stroke(L.rr(x + q + 0.5, y + q + 0.5, w - 2 * q - 1, h - 2 * q - 1, Math.max(4, rad - q)));
-      const g = c.createLinearGradient(0, y + q, 0, y + q + 40); g.addColorStop(0, rgba(S.ink, 0.10 * bz)); g.addColorStop(1, rgba(S.ink, 0));
-      c.strokeStyle = g; c.beginPath(); c.moveTo(x + q + rad, y + q + 1.5); c.lineTo(x + w - q - rad, y + q + 1.5); c.stroke(); c.restore(); }
-    if (LOOK === 'lab') { c.save(); c.clip(L.rr(x, y, w, h, rad)); lab.graphPaper(c, x, y, w, h, Sx, 10, 50, 0.45); c.restore(); }
-    if (LOOK === 'scope') { const sr = screenRect(id, r); c.fillStyle = rgba(Sx.bg, 0.62); c.fill(L.rr(sr[0], sr[1], sr[2], sr[3], 12)); c.strokeStyle = rgba(Sx.ink, 0.12); c.stroke(L.rr(sr[0] + 0.5, sr[1] + 0.5, sr[2] - 1, sr[3] - 1, 12)); }
-    if (n >= 5 || LOOK !== 'player') label(id, x, y, w, Sx, active);   // v17 (tip C): the label + buttons wait until the glass is mostly open
-    return contentRect(id, r);
-  }
-
   // ---------------------------------------------------------------- window contents
   function chainsBody(cr, t, k, Sx) {
     const [x, y, w, h] = cr; c.save(); c.beginPath(); c.rect(x - 4, y - 4, w + 8, (h + 8) * k); c.clip();
@@ -439,7 +394,7 @@ export function createFilm({ D, assets, aspect = '916' }) {
   function card(id, t, active) {
     const r = LY[id], n = openStep(id, t); if (n <= 0) return;
     const acc = V(`win.${id}.accent`, null), Sx = acc && acc !== S.hot ? Object.assign({}, S, { hot: acc }) : S;
-    const cr = chrome(id, r, n, t, Sx, active); if (!cr) return;
+    const cr = frame().chrome(id, r, n, t, Sx, active); if (!cr) return;
     const k = n >= 6 ? 1 : n === 5 ? 0.66 : n === 4 ? 0.33 : 0;
     c.save(); c.clip(L.rr(r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2, V('glass.radius', 22)));
     L.avoid = []; L.curWin = id; L.winRect = r; L.contentRect = cr;
@@ -511,7 +466,7 @@ export function createFilm({ D, assets, aspect = '916' }) {
     c.save(); c.translate(cx, cy); c.scale(sc, sc); c.translate(-cx, -cy);
     L.glass(c, x, y, wD, h, S, { r: 18, tint: 0.62, shadow: 1 });
     c.fillStyle = rgba(S.ink, 0.08); c.fillRect(x + 1, y + 1, wD - 2, 40); c.fillStyle = rgba(S.ink, 0.18); c.fillRect(x, y + 41, wD, 1);
-    lights(x + 26, y + 21, S, true);
+    frame().lights(x + 26, y + 21, S, true);
     const full3 = [String(title).toUpperCase(), String(body).toUpperCase(), sub ? String(sub).toUpperCase() : ''], totalN = full3.join('').length; [title, body, sub] = typed(full3, typeT, rate); const typing = typeT != null && (title.length + body.length + sub.length) < totalN;
     text(c, String(title).toUpperCase(), x + wD / 2, y + 21, { size: 18, fam: UI, w: 600, ls: 1.5, col: rgba(S.ink, 0.8), align: 'center', maxW: wD - 180 });
     text(c, String(body).toUpperCase(), x + wD / 2, y + 82 + big / 2, { size: port ? 56 : 32, fam: DISPLAY, w: 800, col: S.ink, align: 'center', maxW: wD - 48 });

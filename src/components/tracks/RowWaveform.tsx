@@ -143,7 +143,7 @@ function RowWaveformImpl({ trackId, peaksUrl, title, onPlay, controlled }: Props
       tabIndex={isCurrent ? 0 : -1}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className="relative h-8 w-full cursor-pointer rounded-lg text-white outline-none focus-visible:ring-1 focus-visible:ring-white/30"
+      className="relative h-8 w-full cursor-pointer rounded-xl border border-white/10 bg-transparent hover:border-white/30 transition-colors text-white outline-none focus-visible:ring-1 focus-visible:ring-white/30"
     >
       {d ? (
         <svg

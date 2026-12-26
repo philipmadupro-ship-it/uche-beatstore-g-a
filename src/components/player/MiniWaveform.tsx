@@ -136,7 +136,7 @@ export function MiniWaveform({
       onKeyDown={handleKeyDown}
       tabIndex={isActive ? 0 : undefined}
       style={{ height }}
-      className={`relative w-full overflow-hidden rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${isActive ? 'cursor-col-resize' : onPlay ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`relative w-full overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_#ffffff18] hover:bg-white/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${isActive ? 'cursor-col-resize' : onPlay ? 'cursor-pointer' : 'cursor-default'}`}
       role={isActive ? 'slider' : undefined}
       aria-label={isActive ? `Seek ${label ?? currentTrack?.title ?? 'current track'}` : undefined}
       aria-valuenow={isActive ? Math.round(progress * 100) : undefined}
@@ -182,7 +182,7 @@ export function MiniWaveform({
       {/* Playhead on the active track — a slim warm line with a soft glow. */}
       {isActive && (
         <div
-          className="absolute top-0 bottom-0 w-[1.5px] bg-[#F0E6D2] rounded-full pointer-events-none shadow-[0_0_6px_rgba(240,230,210,0.7)]"
+          className="absolute top-0 bottom-0 w-[1.5px] bg-[#ffffff] rounded-full pointer-events-none shadow-[0_0_6px_rgba(255,255,255,0.7)]"
           style={{ left: `${fillPct}%`, transform: 'translateX(-50%)' }}
         />
       )}

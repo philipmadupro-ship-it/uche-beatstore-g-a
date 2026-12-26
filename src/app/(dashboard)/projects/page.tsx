@@ -1,5 +1,7 @@
 'use client';
 
+import { StudioMark } from '@/components/ui/StudioMark';
+
 /**
  * /projects = PRODUCTION WORKSPACES
  * DAW-style containers. Each project holds track versions, stems,
@@ -10,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionFolderStrip } from '@/components/ui/CollectionFolderStrip';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader, PageContainer } from '@/components/layout/PageHeader';
-import { Loader2, Music, Layers, Plus, Clock } from 'lucide-react';
+import { Loader2, Layers, Plus, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
@@ -190,7 +192,6 @@ export default function ProjectsPage() {
           eyebrow="Work in progress"
           title="Projects"
           description="Active production — tracks you're still working on, with stems, versions, and references."
-          meta={`${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
           actions={(
             <LiquidGlassButton
               size="md"
@@ -293,19 +294,19 @@ export default function ProjectsPage() {
                     className="shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.05] transition-colors min-w-[180px] max-w-[240px]">
                     {/* `relative` contains the next/image `fill` cover; without it the
                         cover escaped this 32px chip and spread over the whole row. */}
-                    <div data-testid="recent-cover" className="relative w-8 h-8 rounded-md overflow-hidden bg-[#090907] shrink-0">
-                      <ArtworkFallback src={p.cover_url ?? p.preview_covers?.[0] ?? null} seed={p.id} kind="project" sizes="32px" className="object-cover">
-                        <Music size={12} aria-hidden="true" />
+                    <div data-testid="recent-cover" className="relative w-11 h-11 rounded-xl overflow-hidden bg-[#090907] shrink-0">
+                      <ArtworkFallback src={p.cover_url ?? p.preview_covers?.[0] ?? null} seed={p.id} kind="project" sizes="44px" className="object-cover">
+                        <StudioMark name="sun" />
                       </ArtworkFallback>
                     </div>
-                    <span className="text-[11px] font-medium text-white truncate">{p.name}</span>
+                    <span className="font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={p.name}>{p.name}</span>
                   </Link>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((project) => {
               const updatedAt = project.updated_at ? new Date(project.updated_at) : null;
               const relativeTime = updatedAt ? relativeDate(updatedAt) : null;
@@ -319,11 +320,12 @@ export default function ProjectsPage() {
                   kind="project"
                   key={project.id}
                   title={project.name}
+                  description={project.description}
                   href={`/projects/${project.id}`}
                   onOpen={() => trackRecentOpen(project.id)}
                   coverUrl={project.cover_url}
                   previewCovers={project.preview_covers}
-                  fallbackIcon={<Music size={28} />}
+                  fallbackIcon={<StudioMark name="sun" size={46} />}
                   pinned={project.pinned}
                   onTogglePin={(e) => togglePin(project, e)}
                   pinBusy={togglingPin === project.id}

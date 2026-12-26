@@ -28,9 +28,9 @@ export function ContactTagPicker({ contactId, onChanged }: { contactId: string; 
         {tags.length === 0 && <span className="text-[11px] text-white/40 italic">No tags yet</span>}
         {tags.map((tag) => (
           <button key={tag} onClick={() => remove(tag)}
-            className="group flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/10 border border-white/30 text-white hover:border-red-400/40 transition-colors">
+            className="group flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/10 border border-white/30 text-white hover:border-white/50 transition-colors">
             {tag}
-            <span className="text-white/60 group-hover:text-red-400">×</span>
+            <span className="text-white/60 group-hover:text-white">×</span>
           </button>
         ))}
       </div>
@@ -39,7 +39,7 @@ export function ContactTagPicker({ contactId, onChanged }: { contactId: string; 
       <form onSubmit={(e) => { e.preventDefault(); add(custom); setCustom(''); }} className="relative">
         <Plus size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
         <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Add a tag…"
-          className="w-full bg-[#090907] border border-white/20 rounded-lg pl-8 pr-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40" />
+          className="w-full bg-[#0b0b0b] border border-white/20 rounded-lg pl-8 pr-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40" />
       </form>
 
       {/* Starter suggestions */}

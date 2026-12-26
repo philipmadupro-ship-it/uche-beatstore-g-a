@@ -520,6 +520,7 @@ body {
    while only `color` picked up the accent. An opacity layer needs no colour
    maths at all, so there is nothing to drop. */
 .glass-play-surface {
+  --play-ink: #e2e2e2;
   position: relative;
   isolation: isolate;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -544,7 +545,7 @@ body {
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--play-ink);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-fast) var(--ease-spring);
@@ -562,8 +563,8 @@ body {
 }
 
 .glass-play-surface[data-playing='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--play-ink);
+  color: var(--play-ink);
 }
 
 .glass-play-surface[data-playing='true']::before {
@@ -1067,3 +1068,14 @@ input[type=range]::-webkit-slider-thumb {
 [data-theme="de-roche-archive"] .labelos-shell [class*="text-[#6DC6A4]"] { color: var(--labelos-ok); }
 [data-theme="de-roche-archive"] .labelos-shell [class*="text-[#c8a47a]"] { color: var(--labelos-accent); }
 [data-theme="de-roche-archive"] .labelos-shell :is([class*="text-[#ffb7a8]"], [class*="text-[#ff8b73]"], .text-red-400) { color: var(--labelos-bad); }
+
+.album-depth {
+  box-shadow: 0 2px 4px #0006, 0 12px 22px -10px #000e;
+}
+.group:is(:hover, :focus-within) .album-depth {
+  box-shadow: 0 3px 6px #0008, 0 16px 26px -9px #000f, 0 0 0 1px #ffffff12;
+}
+.glass-play-surface:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}

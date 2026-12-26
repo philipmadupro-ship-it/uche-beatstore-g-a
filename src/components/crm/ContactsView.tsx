@@ -537,7 +537,7 @@ export function ContactsView({
         meta={`${contacts.length} contact${contacts.length === 1 ? '' : 's'}${artists && artists.length ? ` · ${artists.length} workspace${artists.length === 1 ? '' : 's'}` : ''}`}
         actions={
           <button onClick={() => setShowImportModal(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border)] bg-[var(--bg-card)] text-white hover:border-[var(--border-hover)] text-[11px] font-medium transition-colors">
+            className="workspace-pill inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[var(--border)] bg-[var(--bg-card)] text-white hover:border-[var(--border-hover)] text-[11px] font-medium transition-colors">
             <Upload size={13} /> Import
           </button>
         }
@@ -546,10 +546,10 @@ export function ContactsView({
       {/* The tabs get a row of their own: inside the header's actions they
           squeezed the description into a one-word column and ran off the edge. */}
       <nav aria-label="Contact groups" className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D0A] p-0.5">
+        <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#101010] p-1 font-mono">
           {CONTACTS_TABS.map((t) => (
             <button key={t} onClick={() => setActiveTab(t)} aria-pressed={activeTab === t}
-              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors ${activeTab === t ? 'bg-white/[0.14] text-white font-semibold' : 'text-white/60 hover:text-white'}`}>
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[11px] font-medium transition-colors ${activeTab === t ? 'bg-white/[0.14] text-white font-semibold' : 'text-white/60 hover:text-white'}`}>
               {TAB_LABEL[t]}
               {t === 'artists' && artists !== null && <span className="ml-1.5 text-white/40">{(workspaceCards.artist?.length ?? 0) + artistsWithoutWorkspace.length}</span>}
               {t === 'producers' && <span className="ml-1.5 text-white/40">{byRole.producer.length}</span>}
@@ -607,7 +607,7 @@ export function ContactsView({
                 type="button"
                 aria-pressed={tagFilter.size === 0}
                 onClick={() => setTagFilter(new Set())}
-                className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
+                className={`workspace-pill inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
                   tagFilter.size === 0 ? 'border-white/30 bg-white/[0.14] text-white' : 'border-white/10 bg-white/[0.06] text-white/60 hover:border-white/20 hover:bg-white/[0.10] hover:text-white/90'
                 }`}
               >
@@ -623,7 +623,7 @@ export function ContactsView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setTagFilter(active ? new Set() : new Set([tag]))}
-                    className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
+                    className={`workspace-pill inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
                       active ? 'border-white/30 bg-white/[0.14] text-white' : 'border-white/10 bg-white/[0.06] text-white/60 hover:border-white/20 hover:bg-white/[0.10] hover:text-white/90'
                     }`}
                   >
@@ -725,7 +725,7 @@ export function ContactsView({
               <h2 id="artists-no-ws" className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
                 Artists without a workspace yet · {artistsWithoutWorkspace.length}
               </h2>
-              <ListContainer className="bg-[#0D0D0A]">
+              <ListContainer className="bg-[#101010]">
                 {artistsWithoutWorkspace.map((c) => {
                   const roleText = roleLine(c) ?? 'Artist';
                   return (
@@ -734,7 +734,7 @@ export function ContactsView({
                       href={`/contacts/${c.id}`}
                       label={`Open ${c.name}`}
                       media={<ContactAvatar name={c.name} />}
-                      title={<span className="text-[13px] font-semibold text-white/90">{c.name}</span>}
+                      title={<span className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>}
                       meta={<span className="text-[11px] text-white/60">{roleText}{c.email ? ` · ${c.email}` : ''}</span>}
                       trailing={(
                         <button type="button" onClick={() => { setSendPreset(ROLE_SENDS.artist[0]); setSendQueue([c]); }} disabled={!c.email}

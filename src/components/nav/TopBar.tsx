@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import {
   ChevronDown,
   Search,
@@ -46,7 +46,13 @@ interface Notification {
 }
 
 export function TopBar() {
+  return <Suspense fallback={null}><WorkspaceNavigation /></Suspense>;
+}
+
+function WorkspaceNavigation() {
   const pathname = usePathname();
+  const query = useSearchParams();
+  const onHome = pathname === '/library' && query.get('view') !== 'all';
   const router = useRouter();
   const openPalette = useCommandPalette((s) => s.setOpen);
   const { logoUrl } = useBrandArtwork();
@@ -76,6 +82,15 @@ export function TopBar() {
     : navGroupsFor('producer', null);
   const drawerGroups = !shell ? ALL_GROUPS : producerChrome ? [...hubs, ACCOUNT_GROUP] : hubs;
   const group = shell ? activeGroupIn(hubs, pathname) : activeGroupFor(pathname);
+  // Same-page Home visits should update the view immediately, even while
+  // the router is still processing the grid's replaceState.
+  const openHome = (event: { preventDefault(): void }) => {
+    if (pathname !== '/library' || !producerChrome) return;
+    event.preventDefault();
+    if (window.location.search) window.history.pushState(null, '', '/library');
+    window.dispatchEvent(new Event('library:home'));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const homeHref = producerChrome ? '/library' : `/o/${shell.org.slug}`;
 
   // ── Notifications ──────────────────────────────────────────────
@@ -244,7 +259,7 @@ export function TopBar() {
               rather than covered: a wide wordmark cropped to fill loses its
               ends, and this is the one place the mark has to stay legible at
               24px. */}
-          <Link href={homeHref} aria-label={shell ? `${shell.org.name} home` : 'U2C Beatstore home'} className="flex items-center gap-2.5 group shrink-0 -m-2.5 p-2.5">
+          <Link href={homeHref} onNavigate={openHome} aria-label={shell ? `${shell.org.name} home` : 'U2C Beatstore home'} className="flex items-center gap-2.5 group shrink-0 -m-2.5 p-2.5">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -274,9 +289,12 @@ export function TopBar() {
           {/* Primary hubs — each opens its surfaces as a dropdown, so every
               destination is one click from a single row. This is what replaced
               the permanent second row of sub-tabs. */}
-          <nav className="hidden md:flex items-center gap-1 flex-1">
+          <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
+            {producerChrome && <Link href="/library" onNavigate={openHome} aria-current={onHome ? 'page' : undefined}
+              className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[12px] lg:text-sm',
+                onHome ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white')}>Home</Link>}
             {hubs.map((g) => (
-              <HubMenu key={g.key} group={g} active={group?.key === g.key} pathname={pathname} />
+              <HubMenu key={g.key} group={g} active={!onHome && group?.key === g.key} pathname={pathname} />
             ))}
           </nav>
 
@@ -286,7 +304,7 @@ export function TopBar() {
           {/* Search (⌘K) — desktop. /api/search is producer-only. */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
+            className="workspace-field hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
             title="Search (⌘K)"
             aria-label="Search"
           >
@@ -428,7 +446,7 @@ export function TopBar() {
                   aria-current={isItemActive('/profile', pathname) ? 'page' : undefined}
                   className={cn(
                     'tap flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium tracking-tight transition-colors',
-                    isItemActive('/profile', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
+                    isItemActive('/profile', pathname) ? 'bg-[#101010] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
                   <User size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
@@ -440,7 +458,7 @@ export function TopBar() {
                   aria-current={isItemActive('/settings', pathname) ? 'page' : undefined}
                   className={cn(
                     'tap flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium tracking-tight transition-colors',
-                    isItemActive('/settings', pathname) ? 'bg-[#0D0D0A] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
+                    isItemActive('/settings', pathname) ? 'bg-[#101010] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
                   <ICONS.settings size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden className="shrink-0" />
@@ -489,6 +507,9 @@ export function TopBar() {
               </button>
             </div>
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
+              {producerChrome && <Link href="/library" onNavigate={openHome} onClick={() => setMobileOpen(false)}
+                aria-current={onHome ? 'page' : undefined}
+                className="mb-3 block rounded-lg px-3 py-3 text-sm text-white/75 aria-[current=page]:bg-white/10">Home</Link>}
               {drawerGroups.map((g) => (
                 <div key={g.key} className="mb-4 last:mb-0">
                   <p className="px-3 mb-1.5 text-[9px] font-mono uppercase tracking-[0.2em] text-white/50 flex items-center gap-1.5">
@@ -497,12 +518,12 @@ export function TopBar() {
                   </p>
                   <div className="space-y-0.5">
                     {g.items.map((it) => {
-                      const active = isItemActive(it.href, pathname, it.exact);
+                      const active = !onHome && isItemActive(it.href, pathname, it.exact);
                       const Icon = it.icon;
                       return (
                         <Link
                           key={it.href}
-                          href={it.href}
+                          href={it.href === '/library' ? '/library?view=all' : it.href}
                           onClick={() => setMobileOpen(false)}
                           aria-current={active ? 'page' : undefined}
                           className={cn(
@@ -548,7 +569,6 @@ export function TopBar() {
  * is still a single click and does not require aiming at a menu item.
  */
 function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean; pathname: string }) {
-  const Icon = group.icon;
 
   return (
     <Popover
@@ -561,13 +581,12 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
           aria-haspopup="dialog"
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex h-9 items-center gap-2 rounded-lg px-3 text-[11px] font-medium tracking-tight transition-colors',
+            'workspace-pill workspace-hub flex items-center justify-center gap-2 px-3 lg:px-5 xl:px-6',
             active || open
               ? 'bg-[var(--surface-primary)] text-white'
               : 'text-white/60 hover:bg-[#101010] hover:text-white',
           )}
         >
-          <Icon size={ICON_SIZE.md} strokeWidth={ICON_STROKE.thin} aria-hidden />
           <span>{group.label}</span>
           <ChevronDown
             size={ICON_SIZE.xs}
@@ -590,7 +609,7 @@ function HubMenu({ group, active, pathname }: { group: NavGroup; active: boolean
             return (
               <Link
                 key={it.href}
-                href={it.href}
+                href={it.href === '/library' ? '/library?view=all' : it.href}
                 onClick={close}
                 aria-current={itemActive ? 'page' : undefined}
                 className={cn(
