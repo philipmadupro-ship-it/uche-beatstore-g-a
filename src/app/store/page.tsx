@@ -68,7 +68,7 @@ import { trackStoreEvent } from '@/lib/store/track-event';
 
 export default function StorePageWrapper() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#090907]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#111111]" />}>
       <StorePage />
     </Suspense>
   );
@@ -123,7 +123,7 @@ function StoreTrustRail({ accentColor }: { accentColor: string }) {
 
   return (
     <section className="mx-auto mt-8 max-w-[1400px] px-4 md:px-8">
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.06] bg-[#14110D]/70 p-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.06] bg-[#191919]/70 p-2 sm:grid-cols-4">
         {items.map(({ icon: Icon, label, detail }) => (
           <div key={label} className="flex min-w-0 items-center gap-2 rounded-xl px-2.5 py-2.5">
             <span
@@ -188,13 +188,13 @@ function StoreSalesSpotlight({
           // next to it and tinting the whole card with whatever hue the cover
           // happened to be (this is what produced an off-palette purple panel
           // whenever a purple-toned cover was featured).
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#14110D] p-3">
+          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#191919] p-3">
             <div className="grid gap-3 sm:grid-cols-[104px_minmax(0,1fr)] sm:items-center">
               <button
                 type="button"
                 onClick={() => onPreview(track)}
                 aria-label={`Preview ${track.title}`}
-                className="group relative aspect-square overflow-hidden rounded-xl bg-[#090907] text-left"
+                className="group relative aspect-square overflow-hidden rounded-xl bg-[#111111] text-left"
               >
                 <ArtworkFallback
                   src={track.cover_url}
@@ -252,9 +252,9 @@ function StoreSalesSpotlight({
         )}
 
         {project && (
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#14110D]/80 p-3">
+          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#191919]/80 p-3">
             <div className="flex h-full gap-3">
-              <Link href={`/store/projects/${project.id}`} className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#090907] sm:size-24">
+              <Link href={`/store/projects/${project.id}`} className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#111111] sm:size-24">
                 <ArtworkFallback src={projectCover} seed={project.id} kind="project" sizes="96px" className="h-full w-full object-cover">
                   <Music size={22} aria-hidden="true" />
                 </ArtworkFallback>
@@ -1259,7 +1259,7 @@ function StorePage() {
     // the dashboard.
     <ArtworkThemeProvider theme={artworkTheme}>
     <div
-      className="store-ui min-h-screen bg-[#090a0c] pb-28"
+      className="store-ui min-h-screen bg-[#111111] pb-28"
       style={themeStyle}
     >
       {/* ── Purchase return banner ─────────────────────────────── */}
@@ -1471,7 +1471,7 @@ function StorePage() {
             aria-pressed={djActive}
             className="tap hidden sm:flex w-9 h-9 items-center justify-center rounded-full transition-colors"
             style={djActive
-              ? { backgroundColor: accentColor, color: '#090907' }
+              ? { backgroundColor: accentColor, color: '#111111' }
               : { color: 'rgba(255,255,255,0.6)' }}
           >
             <Disc3 size={15} className={djActive ? 'animate-[spin_3s_linear_infinite]' : ''} />

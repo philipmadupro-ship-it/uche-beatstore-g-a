@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 
 interface Props {
+  compact?: boolean;
   search: string;
   onSearch: (value: string) => void;
   showFilters: boolean;
@@ -16,19 +17,19 @@ interface Props {
 }
 
 /**
- * The secondary toolbar of the Library: a pill search, the Filters button and
+ * The secondary toolbar of the Library: search, the Filters button and
  * the trailing controls. Shared with the share pages so a recipient's list is
  * searched and filtered with the same controls as the producer's own.
  */
-export function LibraryToolbar({ search, onSearch, showFilters, onToggleFilters, filtersActive, filterCount, children }: Props) {
+export function LibraryToolbar({ compact = false, search, onSearch, showFilters, onToggleFilters, filtersActive, filterCount, children }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 mb-3">
-      <div className="relative w-full sm:flex-1 sm:min-w-[160px] sm:max-w-sm">
+      <div className={compact ? "relative min-w-0 flex-1" : "relative w-full sm:flex-1 sm:min-w-[160px] sm:max-w-sm"}>
         <Search size={13} className="z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
         <input
           type="search"
           aria-label="Search tracks"
-          placeholder="Search tracks"
+          placeholder={compact ? "Search" : "Search tracks"}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           className="workspace-field max-sm:min-h-9! max-sm:text-[10px] w-full bg-white/[0.03] border border-white/[0.06] rounded-full pl-8 pr-3 py-2 text-[11px] text-white placeholder-white/40 focus:outline-none focus:border-white/[0.12] transition-colors"
@@ -37,7 +38,9 @@ export function LibraryToolbar({ search, onSearch, showFilters, onToggleFilters,
       {/* Wraps below sm: an `ml-auto` group with nowrap keeps its full
           intrinsic width inside a wrapping parent, so trailing controls fall
           outside the viewport with nothing to scroll. */}
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 sm:ml-auto max-sm:w-full max-sm:[&>.workspace-pill]:min-h-9! max-sm:[&>.workspace-pill]:text-[10px]! max-sm:[&>.workspace-pill]:px-2 max-sm:[&>.workspace-pill:last-child]:min-w-0 max-sm:[&>.workspace-pill:last-child]:flex-1 max-[360px]:[&>.workspace-pill:not(:last-child)>svg]:hidden">
+      <div className={compact
+        ? "flex items-center gap-1.5 [&>.workspace-pill]:min-h-9! [&>.workspace-pill]:text-[10px]! [&>.workspace-pill]:px-2 [&>.workspace-pill:last-child]:w-[78px] max-[360px]:[&>.workspace-pill:first-child>svg]:hidden"
+        : "flex flex-wrap items-center gap-1.5 sm:gap-2 sm:ml-auto max-sm:w-full max-sm:[&>.workspace-pill]:min-h-9! max-sm:[&>.workspace-pill]:text-[10px]! max-sm:[&>.workspace-pill]:px-2 max-sm:[&>.workspace-pill:last-child]:min-w-0 max-sm:[&>.workspace-pill:last-child]:flex-1"}>
         <button
           onClick={onToggleFilters}
           aria-expanded={showFilters}

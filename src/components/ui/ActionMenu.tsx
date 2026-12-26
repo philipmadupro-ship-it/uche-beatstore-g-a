@@ -311,7 +311,7 @@ export function ActionMenu({
                         )}
                       </span>
                       {action.shortcut && (
-                        <span className="shrink-0 font-mono text-[10px] text-white/30">{action.shortcut}</span>
+                        <span className="hidden sm:inline shrink-0 font-mono text-[10px] text-white/30">{action.shortcut}</span>
                       )}
                     </button>
                   );

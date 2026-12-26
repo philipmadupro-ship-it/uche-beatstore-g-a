@@ -85,7 +85,7 @@ export function PlayerPill({
           </div>}
         </div>
         <div className="min-w-0 flex-1 md:flex-auto md:w-[160px]">
-          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[12px] font-semibold text-white leading-tight" />
+          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[11px] font-semibold text-white leading-tight" />
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span className="text-[10px] font-mono text-white/65 truncate">
               {metaLabel}

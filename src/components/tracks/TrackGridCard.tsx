@@ -8,7 +8,7 @@ import { StudioMark } from '@/components/ui/StudioMark';
 import { memo, useMemo } from 'react';
 import { Track } from '@/lib/types';
 import { Star } from 'lucide-react';
-import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
+import { TrackSummary } from './TrackSummary';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { usePlayer } from '@/hooks/usePlayer';
 import { useRating } from '@/hooks/useRating';
@@ -18,6 +18,7 @@ import { SessionFitMarkers } from './SessionFitMarkers';
 
 interface TrackGridCardProps {
   track: Track;
+  compact?: boolean;
   columns?: LibraryColumn[];
   columnStats?: TrackStatsMap;
   onClickDetails?: (track: Track) => void;
@@ -41,6 +42,7 @@ const defaultColumns = resolveColumns(undefined);
  *  parent (library page) hands it stable callback props. */
 function TrackGridCardImpl({
   track,
+  compact = false,
   columns = defaultColumns,
   columnStats,
   onClickDetails,
@@ -72,8 +74,7 @@ function TrackGridCardImpl({
   const { rate: rateTrack } = useRating(track.id, track.rating || 0);
 
 
-  const handlePlay = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const playTrack = () => {
     if (isCurrent) togglePlay();
     else if (onPlayClick) onPlayClick();
     else setTrack(track);
@@ -101,7 +102,7 @@ function TrackGridCardImpl({
         // The star rating buttons and the ⋯ menu trigger live inside this
         // draggable card; a press-and-drag starting on one of them would
         // otherwise still be picked up by this ancestor's `draggable`.
-        if (isInteractiveDragStartTarget(e.target)) {
+        if (isInteractiveDragStartTarget(e.target) && !(e.target instanceof Element && e.target.hasAttribute('data-cover-play'))) {
           e.preventDefault();
           return;
         }
@@ -130,25 +131,19 @@ function TrackGridCardImpl({
           seed={track.id}
           tags={artworkTags}
           sizes="(max-width: 640px) 50vw, 320px"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.025]"
         >
           <StudioMark name="star" size={40} />
         </ArtworkFallback>
 
         {!selectable && (
-          <div className="absolute bottom-2.5 right-2.5">
-            <button
-              aria-label={`${isActive ? 'Pause' : 'Play'} ${track.title}`}
-              onClick={handlePlay}
-              className="glass-play glass-play-surface size-10 sm:size-11 shadow-lg bg-neutral-900/55! hover:bg-neutral-700/70! backdrop-grayscale! rounded-full flex items-center justify-center"
-            >
-              {isActive ? (
-                <PauseGlyph size={20} />
-              ) : (
-                <PlayGlyph size={20} className="ml-0.5" />
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            data-cover-play
+            aria-label={`${isActive ? 'Pause' : 'Play'} ${track.title}`}
+            onClick={e => { e.stopPropagation(); playTrack(); }}
+            className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+          />
         )}
 
         {/* Selection checkbox */}
@@ -160,28 +155,26 @@ function TrackGridCardImpl({
           </div>
         )}
 
-        <div className="absolute bottom-2 left-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="pointer-events-none absolute bottom-2 left-2 hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <SessionFitMarkers track={track} />
         </div>
 
-        {/* More button — top right on hover. Portaled via Popover so the menu
-            escapes the artwork's overflow-hidden clip (was invisible before).
-            `focus-within` too: hover-only meant a keyboard user tabbed onto a
-            trigger they could not see. */}
+        {/* Keep actions reachable without covering the artwork with a second play icon. */}
         {!selectable && (
           <div
-            className="absolute top-2 right-2 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+            className="absolute top-1.5 right-1.5"
             onClick={(e) => e.stopPropagation()}
           >
             <ActionMenu
               align="right"
               width={248}
               label="Track actions"
-              triggerClassName="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white/70 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white"
+              triggerClassName="flex size-8 pointer-coarse:size-10 items-center justify-center rounded-md border border-white/10 bg-black/60 text-white/70 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white"
               sections={[
                 {
                   id: 'edit',
                   items: [
+                    { id: 'play', label: isActive ? 'Pause' : 'Play', onSelect: playTrack },
                     {
                       id: 'details', label: 'View details', shortcut: 'I', shortcutKey: 'i',
                       hidden: !onClickDetails, onSelect: () => onClickDetails?.(track),
@@ -220,11 +213,12 @@ function TrackGridCardImpl({
 
       {/* Meta below art */}
       <div className="flex flex-1 flex-col px-0.5">
-        <h4 title={track.title} className={`font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
+        <h4 title={track.title} className={`font-heading text-[14px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] mb-1 transition-colors ${
           isCurrent ? 'text-white' : 'text-white group-hover:text-white'
         }`}>
           {track.title}
         </h4>
+        {compact ? <TrackSummary track={track} columns={columns} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /> : <>
         {track.description?.trim() && <p className="mb-1.5 line-clamp-1 sm:line-clamp-2 break-words font-mono text-[10px] sm:text-[11px] leading-snug text-white/70">{track.description}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] leading-relaxed text-white/65">
           {columns.map(column => {
@@ -263,6 +257,7 @@ function TrackGridCardImpl({
             );
           })}
         </div>
+        </>}
       </div>
     </div>
   );

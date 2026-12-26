@@ -100,7 +100,7 @@ export function CollectionFolderStrip({ resource, folders, items, value, onChang
   });
 
   const chip = (active: boolean, dropping = false) => cn(
-    'group inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors',
+    'group inline-flex h-9 shrink-0 items-center gap-1 sm:gap-2 rounded-lg border px-2 sm:px-3 text-[10px] sm:text-[11px] transition-colors',
     dropping
       ? 'border-white/40 bg-white/[0.14] text-white'
       : active
@@ -112,31 +112,33 @@ export function CollectionFolderStrip({ resource, folders, items, value, onChang
   );
 
   return (
-    <nav aria-label={`${noun} folders`} className="-mx-1 mb-4 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
-      <button type="button" aria-pressed={value === 'all'} onClick={() => onChange('all')} className={chip(value === 'all')}>
-        <Layers size={12} aria-hidden /> All {count(items.length)}
-      </button>
-      <button type="button" aria-pressed={value === 'unfiled'} onClick={() => onChange('unfiled')} className={chip(value === 'unfiled')}>
-        <Inbox size={12} aria-hidden /> Unfiled {count(unfiled)}
-      </button>
-      {folders.length > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />}
-      {folders.map((folder) => (
-        <button
-          key={folder.id}
-          type="button"
-          aria-pressed={value === folder.id}
-          onClick={() => onChange(value === folder.id ? 'all' : folder.id)}
-          title={`Drop a ${noun} here to file it`}
-          className={chip(value === folder.id, dropTarget === folder.id)}
-          {...dropHandlers(folder)}
-        >
-          {filing === folder.id
-            ? <Loader2 size={12} className="animate-spin" aria-hidden />
-            : <Folder size={12} aria-hidden style={folder.color ? { color: folder.color } : undefined} />}
-          <span className="max-w-[160px] truncate">{folder.name}</span>
-          {count(byFolder.get(folder.id) ?? 0)}
+    <nav aria-label={`${noun} folders`} className="-mx-1 mb-4 flex items-center gap-1.5 px-1 pb-1">
+      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" aria-pressed={value === 'all'} onClick={() => onChange('all')} className={chip(value === 'all')}>
+          <Layers size={12} aria-hidden /> All {count(items.length)}
         </button>
-      ))}
+        <button type="button" aria-pressed={value === 'unfiled'} onClick={() => onChange('unfiled')} className={chip(value === 'unfiled')}>
+          <Inbox size={12} aria-hidden /> Unfiled {count(unfiled)}
+        </button>
+        {folders.length > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-white/10" />}
+        {folders.map((folder) => (
+          <button
+            key={folder.id}
+            type="button"
+            aria-pressed={value === folder.id}
+            onClick={() => onChange(value === folder.id ? 'all' : folder.id)}
+            title={`Drop a ${noun} here to file it`}
+            className={chip(value === folder.id, dropTarget === folder.id)}
+            {...dropHandlers(folder)}
+          >
+            {filing === folder.id
+              ? <Loader2 size={12} className="animate-spin" aria-hidden />
+              : <Folder size={12} aria-hidden style={folder.color ? { color: folder.color } : undefined} />}
+            <span className="max-w-[160px] truncate">{folder.name}</span>
+            {count(byFolder.get(folder.id) ?? 0)}
+          </button>
+        ))}
+      </div>
       {creating ? (
         <input
           autoFocus
@@ -155,10 +157,11 @@ export function CollectionFolderStrip({ resource, folders, items, value, onChang
       ) : (
         <button
           type="button"
+          aria-label="New folder"
           onClick={() => setCreating(true)}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[11px] text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/80"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 sm:px-3 text-[10px] sm:text-[11px] text-white/65 transition-colors hover:bg-white/[0.06] hover:text-white/80"
         >
-          <FolderPlus size={12} aria-hidden /> New folder
+          <FolderPlus size={14} aria-hidden /> <span className="hidden min-[380px]:inline">New folder</span>
         </button>
       )}
     </nav>

@@ -29,7 +29,7 @@ export function TrackListHeader<S extends string>({ columns, sortMode, onSort, l
       {columns.map((col) => {
         const alignCls = col.align === 'right' ? 'flex justify-end' : 'block';
         if (!col.sort) {
-          return <span key={col.id} className={`${alignCls} truncate text-white/40`}>{col.label}</span>;
+          return <span key={col.id} className={`${alignCls} truncate text-white/65`}>{col.label}</span>;
         }
         const isActive = (sortMode as string) === col.sort;
         return (
@@ -39,7 +39,7 @@ export function TrackListHeader<S extends string>({ columns, sortMode, onSort, l
             aria-label={`Sort by ${col.label}`}
             className={`flex items-center gap-1 truncate transition-colors hover:text-white ${
               col.align === 'right' ? 'justify-end' : ''
-            } ${isActive ? 'text-white' : 'text-white/40'}`}
+            } ${isActive ? 'text-white' : 'text-white/65'}`}
           >
             {col.label}
             <span className="text-[9px]">{isActive ? ((sortMode as string) === 'bpm-desc' ? '↓' : '↑') : ''}</span>

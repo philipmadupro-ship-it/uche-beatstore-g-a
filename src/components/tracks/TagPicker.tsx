@@ -104,7 +104,7 @@ export function TagPicker({ trackId, features }: TagPickerProps) {
                 key={`${s.category}:${s.tag}`}
                 onClick={() => handleToggle(s.tag, s.category)}
                 title={s.reason}
-                className="group px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all duration-300 border bg-[#090907] border-dashed border-white/20 text-white/80 hover:bg-white/10 hover:border-white/50 hover:text-white"
+                className="group px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all duration-300 border bg-black border-dashed border-white/20 text-white/80 hover:bg-white/10 hover:border-white/50 hover:text-white"
               >
                 {s.tag}
                 <span className="ml-1.5 opacity-50 group-hover:opacity-80">+</span>
@@ -183,7 +183,7 @@ export function TagPicker({ trackId, features }: TagPickerProps) {
               value={customTag}
               onChange={(e) => setCustomTag(e.target.value)}
               placeholder="ADD CUSTOM TAG..."
-              className="w-full bg-[#090907] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-[10px] font-bold uppercase tracking-widest text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-all"
+              className="w-full bg-black border border-white/10 rounded-xl py-3 pl-10 pr-4 text-[10px] font-bold uppercase tracking-widest text-white placeholder-white/30 focus:outline-none focus:border-white/30 transition-all"
             />
             <Plus size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-white transition-colors" />
           </div>

@@ -1,16 +1,16 @@
 /* Shared dashboard surfaces. Leave layout and density to the host component. */
 .workspace-pill, .workspace-field, .workspace-tile {
-  background-color: rgb(160 160 160 / 7%);
-  background-image: linear-gradient(165deg, #ffffff0a, transparent 70%);
-  border: 1px solid #ffffff20;
-  box-shadow: inset 0 1px #ffffff0b, 0 3px 12px #0001;
+  background-color: rgb(255 255 255 / 6%);
+  background-image: linear-gradient(155deg, #ffffff18, #ffffff03 55%, #ffffff0b);
+  border: 1px solid #ffffff30;
+  box-shadow: inset 0 1px 1px #ffffff20, inset 0 -1px 1px #ffffff08, 0 4px 12px #0002;
   backdrop-filter: blur(16px);
   color: #e8e8e8;
-  transition: background-color .18s, border-color .18s, box-shadow .22s, scale .15s;
+  transition: background-color .18s, border-color .18s, box-shadow .22s, scale .13s, translate .13s;
 }
 .workspace-pill, .workspace-field {
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: var(--workspace-radius, 6px);
 }
 .workspace-pill {
   font: 600 11px/1.3 var(--font-mono, monospace);
@@ -20,12 +20,12 @@
 .workspace-pill:is([aria-pressed=true],[aria-expanded=true],[aria-current=page],[data-active=true]) {
   color: white;
   border-color: #ffffff52;
-  background-color: #ffffff20;
+  background-color: #ffffff27;
 }
 @media (hover: hover) {
   .workspace-pill:not(:disabled):hover, a.workspace-tile:hover {
     color: white;
-    background-image: linear-gradient(115deg,#ffffff23,#ffffff09 52%,#ffffff18);
+    background-color: #ffffff22;
     border-color: #ffffff50;
     box-shadow: inset 0 1px #fff3, -5px 2px 18px #ffffff0a, 5px 2px 18px #ffffff0a;
   }
@@ -48,7 +48,8 @@
 /* Apply the neutral palette to dashboard portals as well as the page.
    Public store themes keep their own producer-selected colours. */
 body:has(.beat-workspace) {
-  --background-primary: #090909;
+  --workspace-radius: 6px;
+  --background-primary: #000;
   --background-secondary: #111;
   --background-elevated: #191919;
   --surface-primary: #101010;
@@ -81,11 +82,108 @@ body:has(.beat-workspace) {
   --error-strong: #eee;
   --error-text: #fff;
 }
-.workspace-hub {
+/* Recessed navigation keys with a brighter lower bevel. */
+.workspace-pill.workspace-hub {
+  background: linear-gradient(#0b0b0b, #202020);
+  border-color: #ffffff21;
+  box-shadow: inset 0 2px 5px #000b, 0 1px #ffffff20;
+  text-shadow: 0 -1px 1px #000;
+  color: #ccc;
   min-height: 40px;
   min-width: clamp(90px, 9vw, 144px);
   font-size: clamp(11px, .95vw, 14px);
 }
+.workspace-pill.workspace-hub:is(:hover, :focus-visible, [aria-current=page], [aria-expanded=true]) {
+  color: #fff;
+  background: linear-gradient(#1b1b1b, #333);
+  border-color: #ffffff45;
+  box-shadow: inset 0 2px 6px #000b, 0 1px #ffffff40;
+}
 @media (min-width: 1024px) {
-  .workspace-hub { min-height: 44px; }
+  .workspace-pill.workspace-hub { min-height: 44px; }
+}
+
+/* Keep the shape local to producer controls. Artwork, status dots and sliders
+   keep their own geometry, as do the public store and share pages. */
+.beat-workspace :is(button, a, input[type="search"]).rounded-full {
+  border-radius: var(--workspace-radius);
+}
+
+body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
+  border-radius: var(--workspace-radius);
+  animation-duration: 150ms;
+}
+@keyframes library-results-in {
+  from { opacity: .65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library-results { animation: library-results-in 180ms ease-out; }
+  @media (hover: hover) {
+    .beat-workspace .workspace-pill:not(.workspace-hub):not(:disabled):hover { translate: 0 -1px; }
+  }
+  .beat-workspace .workspace-pill:not(:disabled):active { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beat-workspace :is(.workspace-pill, .workspace-field, .workspace-tile) { transition: none; }
+}
+
+/* A neutral light source keeps the hero legible even with black artwork. */
+.vault-hero {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 18% 0%, #535353, transparent 75%),
+              linear-gradient(115deg, #292929, #141414);
+  box-shadow: inset 0 1px 1px #ffffff26, inset 0 -1px 2px #ffffff0c, 0 12px 30px #0003;
+}
+.vault-hero h1 { text-shadow: 0 1px 12px #ffffff30; }
+.vault-filters {
+  background-image: linear-gradient(125deg, #ffffff0e, transparent 80%);
+}
+.beat-workspace .project-tag,
+.vault-chip { border-radius: var(--workspace-radius); }
+.project-actions .workspace-pill,
+.vault-actions .workspace-pill,
+.vault-filters .workspace-pill {
+  font: 500 11px/1.3 'Akira Expanded', sans-serif;
+}
+.vault-chip {
+  padding: 5px 9px;
+  background: #ffffff15;
+  border-color: #ffffff45;
+}
+.beat-workspace .workspace-track {
+  box-shadow: inset 0 1px #ffffff09;
+}
+.beat-workspace .workspace-track h4 {
+  font: 500 13px/1.4 'Akira Expanded', sans-serif;
+}
+@media (min-width: 1024px) {
+  .vault { max-width: min(1400px, 88vw); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vault-chip { animation: vault-reveal 180ms ease-out; }
+  .vault-filters { animation: vault-reveal 220ms cubic-bezier(.2,.8,.25,1); }
+  .beat-workspace .workspace-track {
+    transition: background-color 160ms, border-color 160ms, box-shadow 180ms;
+  }
+}
+@keyframes vault-reveal {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (pointer: coarse) {
+  .vault-filters .workspace-pill { min-height: 44px; }
+}
+
+/* Move the reflected light across the control without animating blur. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.vault-actions, .vault-hero, .vault-filters, .project-actions) .workspace-pill {
+    background-image: linear-gradient(115deg, #ffffff18, #ffffff04 36%, #ffffff29 51%, #ffffff04 65%, #ffffff10);
+    background-size: 300% 100%;
+    transition: background-position 420ms ease-out, background-color 180ms,
+                border-color 180ms, box-shadow 220ms, scale 130ms, translate 130ms;
+  }
+  :is(.vault-actions, .vault-hero, .vault-filters, .project-actions) .workspace-pill:is(:hover, :focus-visible):not(:disabled) {
+    background-position: 100% 0;
+  }
 }

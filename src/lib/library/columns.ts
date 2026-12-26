@@ -123,6 +123,7 @@ const BY_ID = new Map(LIBRARY_COLUMNS.map((c) => [c.id, c]));
 export const REQUIRED_COLUMN_IDS = LIBRARY_COLUMNS.filter((c) => c.required).map((c) => c.id);
 
 /** What the library showed before it was configurable. */
+export const MOBILE_COLUMN_IDS = ['title', 'bpm', 'key', 'duration'];
 export const DEFAULT_COLUMN_IDS = ['title', 'tags', 'duration', 'added', 'rating'];
 
 export function getColumn(id: string): LibraryColumn | undefined {

@@ -1,8 +1,8 @@
 /**
  * Store audio visuals: play a beat, the canvas draws, audio still plays (not
  * muted/silent), reduced motion shows a static frame. The preview stream is
- * stubbed with a real 12 s WAV on the SAME origin (/api/store/preview/<id>) —
- * the analysable path. Screenshots of every mode go to e2e-artifacts/ (not
+ * stubbed with a real 30 s WAV on the SAME origin (/api/store/preview/<id>) —
+ * the analysable path. Screenshots of both meters go to e2e-artifacts/ (not
  * committed).
  */
 import { test, expect, type Page } from '@playwright/test';
@@ -59,8 +59,18 @@ async function stubAudio(page: Page) {
 }
 
 const canvas = (page: Page) => page.locator('[data-testid="audio-visual-canvas"]:visible').first();
+// Studio draws spectrum and waveform from the decoded preview. The
+// underlying scrubber reads live energy when the audio can be captured.
+const energy = (page: Page) => page.locator('[role="dialog"] [data-band-scrubber] > canvas').first();
 const frame = (page: Page) => canvas(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
 const audioTime = (page: Page) => page.evaluate(() => (document.querySelector('audio') as HTMLAudioElement | null)?.currentTime ?? -1);
+
+async function expandPlayer(page: Page) {
+  await page.keyboard.press('Escape');
+  const badge = page.getByRole('button', { name: 'Collapse issues badge' });
+  if (await badge.isVisible()) await badge.click();
+  await page.getByRole('button', { name: 'Open Now Playing' }).click();
+}
 
 async function openAndPlay(page: Page) {
   await stubAudio(page);
@@ -75,11 +85,12 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', wid
   test.describe(`store visuals @${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test('plays, canvas animates from live analysis, audio advances, all modes drawn', async ({ page }) => {
+    test('plays with live analysis and renders Spectrum and waveform in both player views', async ({ page }) => {
       await openAndPlay(page);
       await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.5);
       const t1 = await audioTime(page);
       await expect(canvas(page)).toBeVisible();
+      await expect(canvas(page)).toHaveAttribute('data-rendered', 'Spectrum');
       const a = await frame(page);
       await page.waitForTimeout(700);
       const b = await frame(page);
@@ -88,24 +99,16 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', wid
       const muted = await page.evaluate(() => { const e = document.querySelector('audio')!; return e.muted || e.volume === 0 || e.paused; });
       expect(muted).toBe(false);
       // same-origin source: the shared analyser must be live.
-      await expect(canvas(page)).toHaveAttribute('data-source', 'live', { timeout: 5_000 });
-      await page.screenshot({ path: `e2e-artifacts/store-visuals/drawer-terrain-${vp.name}.png` });
+      await expect(energy(page)).toHaveAttribute('data-energy-source', 'live', { timeout: 5_000 });
+      await page.screenshot({ path: `e2e-artifacts/store-visuals/drawer-spectrum-${vp.name}.png` });
 
-      // Expanded player: every mode.
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Open Now Playing' }).click();
-      const group = page.getByRole('radiogroup', { name: 'Visual style' });
-      await expect(group).toBeVisible();
-      for (const mode of ['Orbit', 'Terrain', 'Curve']) {
-        await group.getByRole('radio', { name: mode }).click();
-        await page.waitForTimeout(500);
-        await expect(group.getByRole('radio', { name: mode })).toHaveAttribute('aria-checked', 'true');
-        const dialog = page.getByRole('dialog', { name: 'Now playing' });
-        await dialog.screenshot({ path: `e2e-artifacts/store-visuals/player-${mode.toLowerCase()}-${vp.name}.png` });
-      }
-      // Choice is remembered.
-      await page.reload();
-      expect(await page.evaluate(() => localStorage.getItem('antigravity-visual-mode'))).toBe('curve');
+      await expandPlayer(page);
+      const dialog = page.getByRole('dialog', { name: 'Now playing' });
+      await expect(dialog.getByTestId('audio-visual-canvas')).toHaveAttribute('data-rendered', 'Spectrum');
+      await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
+      await expect(dialog.getByRole('slider', { name: /Seek/ })).toBeVisible();
+      await expect(energy(page)).toHaveAttribute('data-energy-source', 'live');
+      await dialog.screenshot({ path: `e2e-artifacts/store-visuals/player-spectrum-${vp.name}.png` });
     });
 
     test('reduced motion draws a static frame and playback still works', async ({ page }) => {
@@ -113,7 +116,12 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', wid
       await openAndPlay(page);
       await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.5);
       await expect(canvas(page)).toBeVisible();
-      await expect(canvas(page)).toHaveAttribute('data-source', 'peaks');
+      await expect(energy(page)).toHaveAttribute('data-energy-source', 'static');
+      await expect(canvas(page)).toHaveAttribute('data-rendered', 'Spectrum');
+      const first = await frame(page);
+      const start = await audioTime(page);
+      await expect.poll(() => audioTime(page)).toBeGreaterThan(start + 1.1);
+      expect(await frame(page)).toBe(first);
       // Not blank: some non-background pixel exists.
       const painted = await canvas(page).evaluate((c: HTMLCanvasElement) => {
         const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
@@ -138,7 +146,8 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', wid
       await expect(slider).toBeVisible();
       await expect(slider).toHaveAttribute('role', 'slider');
       // Painted (non-background pixels) and moving while playing.
-      const cv = slider.locator('canvas');
+      const cv = slider.getByTestId('studio-waveform');
+      await expect(cv).toBeVisible();
       const snap = () => cv.evaluate((c: HTMLCanvasElement) => c.toDataURL());
       const a = await snap();
       await page.waitForTimeout(500);
@@ -207,7 +216,7 @@ test('element swap: a captured player moving to an uncapturable source keeps pla
   await cards.nth(0).click();
   await page.locator('[role="dialog"]').getByRole('button', { name: 'Play', exact: true }).first().click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.5);
-  await expect(canvas(page)).toHaveAttribute('data-source', 'live', { timeout: 5_000 });
+  await expect(energy(page)).toHaveAttribute('data-energy-source', 'live', { timeout: 5_000 });
   await page.evaluate(() => { (window as unknown as { __first: Element | null }).__first = document.querySelector('audio'); });
   await page.keyboard.press('Escape');
 
@@ -223,7 +232,7 @@ test('element swap: a captured player moving to an uncapturable source keeps pla
   expect(await audioTime(page)).toBeGreaterThan(t); // audio advancing
   expect(await page.evaluate(() => { const e = document.querySelector('audio')!; return e.muted || e.paused || e.volume === 0; })).toBe(false);
   // The visual falls back to the track's peaks.
-  await expect(canvas(page)).toHaveAttribute('data-source', 'peaks', { timeout: 5_000 });
+  await expect(energy(page)).toHaveAttribute('data-energy-source', 'peaks', { timeout: 5_000 });
 });
 
 test.describe('scrubber close-up @2x', () => {
@@ -255,8 +264,7 @@ for (const vp of [{ name: '1440', width: 1440, height: 900 }, { name: '390', wid
     test('where the scrubber sits when Now Playing opens, and scrolled into view', async ({ page }) => {
       await openAndPlay(page);
       await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.5);
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Open Now Playing' }).click();
+      await expandPlayer(page);
       const dialog = page.getByRole('dialog', { name: 'Now playing' });
       await expect(dialog).toBeVisible();
       await page.waitForTimeout(600);

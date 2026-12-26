@@ -5,17 +5,15 @@ import { Music } from 'lucide-react';
 import type { Track } from '@/lib/types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { ActionMenu } from '@/components/ui/ActionMenu';
-import { PauseGlyph, PlayGlyph } from '@/components/player/TransportIcons';
+import { TrackSummary } from '@/components/tracks/TrackSummary';
 
 type TrackWithInlineTags = Track & { track_tags?: Array<{ tag: string; category?: string | null }> };
 
 /**
  * Compact card for the Library's Sections (browse) rows.
  *
- * Moved out of `app/(dashboard)/library/page.tsx` unchanged so it can be
- * tested; the ⋯ menu is the only addition. Like the list, grid and portfolio
- * menus, each item appears only when the caller wires it, so a menu with
- * nothing wired renders no trigger at all (ActionMenu's own rule).
+ * The cover plays directly. The menu exposes playback and details, then
+ * any studio actions supplied by the owning view.
  */
 export function MiniTrackCard({
   track,
@@ -53,45 +51,26 @@ export function MiniTrackCard({
         <ArtworkFallback src={track.cover_url} seed={track.id} alt={track.title} kind="track" tags={artworkTags} className="object-cover">
           <Music size={24} aria-hidden />
         </ArtworkFallback>
-        {/* State badge */}
-        {track.status && track.status !== 'archived' && (
-          <span className={`absolute top-1.5 left-1.5 text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded border ${
-            track.status === 'maq'        ? 'bg-[#222222] text-[#e0e0e0] border-[#505050]/40' :
-            track.status === 'finished'   ? 'bg-[#282828] text-[#ffffff] border-[#777777]'   :
-            track.status === 'needs_work' ? 'bg-[#191919] text-white border-[#555555]'   : ''
-          }`}>
-            {track.status === 'maq' ? 'MAQ' : track.status === 'finished' ? '✓' : 'WIP'}
-          </span>
-        )}
-        {/* Play overlay */}
         <button
+          type="button"
           onClick={(e) => { e.stopPropagation(); onPlay(); }}
-          className={`absolute inset-0 flex items-center justify-center transition-all ${isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}`}
+          className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
           aria-label={isPlaying ? 'Pause' : 'Play'}
-        >
-          <div className="w-10 h-10 rounded-full bg-neutral-800/65 border border-white/30 backdrop-blur-md backdrop-grayscale flex items-center justify-center">
-            {isPlaying
-              ? <PauseGlyph size={15} />
-              : <PlayGlyph size={15} className="text-white ml-0.5" />}
-          </div>
-        </button>
-        {/* ⋯ menu — above the full-cover play overlay (z-10), revealed on
-            hover like the grid card, on focus-within so a keyboard user
-            never tabs onto an invisible trigger, and always on touch screens,
-            which have no hover to reveal it. The wrapper swallows the
-            click so opening the menu neither plays nor opens the card. */}
+        />
         <div
-          className="absolute top-1.5 right-1.5 z-10 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+          className="absolute top-1.5 right-1.5 z-10"
           onClick={(e) => e.stopPropagation()}
         >
           <ActionMenu
             align="right"
             width={248}
             label={`Actions for ${track.title}`}
-            triggerClassName="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-black/60 text-white/70 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white"
+            triggerClassName="flex size-8 pointer-coarse:size-10 items-center justify-center rounded-md border border-white/10 bg-black/60 text-white/70 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white"
             sections={[{
               id: 'open',
               items: [
+                { id: 'play', label: isPlaying ? 'Pause' : 'Play', onSelect: onPlay },
+                { id: 'details', label: 'View details', onSelect: onOpen },
                 {
                   id: 'lyrics', label: 'Lyrics Studio', shortcut: 'L', shortcutKey: 'l',
                   hidden: !onOpenLyrics, onSelect: () => onOpenLyrics?.(track),
@@ -107,9 +86,7 @@ export function MiniTrackCard({
       </div>
       {/* Meta */}
       <p className={`font-heading text-sm font-medium line-clamp-2 break-words leading-snug ${isCurrent ? 'text-white' : 'text-white'}`}>{track.title}</p>
-      <p className="text-[9px] font-mono text-white/50 mt-0.5 truncate">
-        {[track.bpm && `${track.bpm}`, track.key && `${track.key}${track.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ') || track.type || '—'}
-      </p>
+      <TrackSummary track={track} />
     </div>
   );
 }

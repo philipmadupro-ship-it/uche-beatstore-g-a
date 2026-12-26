@@ -60,7 +60,7 @@ export function DeliveryPackButton({ projectId, projectName }: Props) {
       <button
         onClick={() => (open ? setOpen(false) : files ? setOpen(true) : fetchManifest())}
         disabled={loading}
-        className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.06] bg-transparent text-white/80 text-[11px] font-medium hover:text-white hover:border-white/[0.1] transition-all disabled:opacity-50"
+        className="workspace-pill inline-flex items-center gap-1.5 px-2.5 py-2 disabled:opacity-50 sm:px-3"
         title="Export delivery pack (WAVs + stems)"
       >
         {loading ? <Loader2 size={13} className="animate-spin" /> : <PackageOpen size={13} />}

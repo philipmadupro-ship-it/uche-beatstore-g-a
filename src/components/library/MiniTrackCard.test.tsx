@@ -42,8 +42,10 @@ describe('MiniTrackCard ⋯ menu', () => {
     renderCard({ onOpenLyrics: () => {}, onOpenStudio: () => {} });
     fireEvent.click(trigger());
     const labels = screen.getAllByRole('menuitem').map((el) => el.textContent ?? '');
-    expect(labels[0]).toMatch(/^Lyrics Studio/);
-    expect(labels[1]).toMatch(/^Send to studio/);
+    expect(labels[0]).toBe('Play');
+    expect(labels[1]).toBe('View details');
+    expect(labels[2]).toMatch(/^Lyrics Studio/);
+    expect(labels[3]).toMatch(/^Send to studio/);
   });
 
   it('opens Lyrics Studio without playing or opening the card', () => {
@@ -64,16 +66,19 @@ describe('MiniTrackCard ⋯ menu', () => {
     expect(onOpenStudio).toHaveBeenCalledWith(track);
   });
 
-  it('reveals the hover-only trigger on keyboard focus, above the play overlay', () => {
+  it('keeps the trigger visible above the play overlay', () => {
     renderCard({ onOpenLyrics: () => {} });
     const wrapper = trigger().parentElement!;
-    expect(wrapper.className).toContain('focus-within:opacity-100');
+    expect(wrapper.className).not.toContain('opacity-0');
     expect(wrapper.className).toContain('z-10');
   });
 
-  it('renders no trigger when nothing is wired', () => {
-    renderCard();
-    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
+  it('opens details from the menu without starting playback', () => {
+    const { onOpen, onPlay } = renderCard();
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View details' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onPlay).not.toHaveBeenCalled();
   });
 
   it('still plays and opens as before', () => {

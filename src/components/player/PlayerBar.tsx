@@ -485,7 +485,7 @@ export function PlayerBar({
             </div>
             <div className="min-w-0">
               <SignalView src={publicAnalysisUrl ?? currentTrack.audio_url} bpm={currentTrack.bpm}
-                time={currentSeconds} height={stageHeight}
+                height={stageHeight}
                 scrubber={{ trackId: currentTrack.id, audioUrl: currentTrack.audio_url, peaksUrl: currentTrack.peaks_url,
                   publicAnalysisUrl, progress, isPlaying, canSeek: streamStatus.canSeek && totalSeconds > 0,
                   onSeek: seekTo, label: currentTrack.title || 'current track', durationSeconds: totalSeconds }} />

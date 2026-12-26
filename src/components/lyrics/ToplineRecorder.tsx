@@ -168,7 +168,7 @@ export function ToplineRecorder({ trackId }: { trackId: string }) {
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3">
+    <div className="rounded-lg border border-white/15 bg-black p-3">
       <div className="flex items-center gap-2 mb-2.5">
         <AudioLines size={11} className="text-white/80" />
         <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/60">Topline</span>
@@ -187,7 +187,7 @@ export function ToplineRecorder({ trackId }: { trackId: string }) {
           <button
             onClick={start}
             disabled={uploading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/10 border border-white/20 text-white text-[10px] font-medium hover:bg-[#332b1d] transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/10 border border-white/20 text-white text-[10px] font-medium hover:bg-white/20 transition-colors disabled:opacity-50"
           >
             {uploading ? <Loader2 size={11} className="animate-spin" /> : <Mic size={11} />}
             {uploading ? 'Saving…' : 'Record topline'}
@@ -205,7 +205,7 @@ export function ToplineRecorder({ trackId }: { trackId: string }) {
             <div key={t.id} className="flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-white/[0.04] border border-white/10">
               <button
                 onClick={() => togglePlay(t)}
-                className={cn('w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors',
+                className={cn('w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors',
                   playingId === t.id ? 'glass-play-surface' : 'bg-white/[0.05] text-white/80 hover:text-white')}
                 aria-label={playingId === t.id ? 'Pause' : 'Play'}
               >

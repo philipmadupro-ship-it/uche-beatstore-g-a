@@ -11,7 +11,7 @@ import { capabilitiesFor, type Capability, type Role } from '@/lib/labelos/capab
 import { OrgShellProvider, type OrgShellValue } from '@/components/labelos/OrgShellContext';
 import { TopBar } from './TopBar';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/o/night-shift', useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => '/o/night-shift', useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useRealtimeTable', () => ({ useRealtimeTable: () => {} }));
 vi.mock('@/components/activity/ActivityPanel', () => ({ ActivityPanel: () => null }));
 vi.mock('./SessionContextControl', () => ({ SessionContextControl: () => null }));

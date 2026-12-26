@@ -187,6 +187,7 @@ interface FilterBarProps {
    * just without counts or the producer's own tags.
    */
   tagOptions?: TagFacetOptions | null;
+  genreOptions?: string[];
   /**
    * Recipient mode, for the share pages: the same bar without the facets that
    * only mean something to the owner (State, Stage, Rating, Offline). Type,
@@ -204,7 +205,7 @@ const TYPE_OPTIONS: Array<{ value: LibraryTrackType; label: string }> = [
   { value: 'topline', label: 'Toplines' },
 ];
 
-export function FilterBar({ filters, onChange, embedded = false, triageCounts = null, tagOptions = null, recipient = false }: FilterBarProps) {
+export function FilterBar({ filters, onChange, embedded = false, triageCounts = null, tagOptions = null, genreOptions = [], recipient = false }: FilterBarProps) {
   const set = (partial: Partial<LibraryFilters>) => onChange({ ...filters, ...partial });
 
   const toggleIn = (key: 'genres' | 'tags' | 'statuses' | 'keys', value: string) => {
@@ -261,7 +262,8 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
       <FacetMenu label="Genre" count={filters.genres.size}>
         {() => (
           <MenuList>
-            {TAG_TAXONOMY.genre.map((g) => (
+            <MenuItem label="All genres" selected={filters.genres.size === 0} onClick={() => set({ genres: new Set() })} />
+            {Array.from(new Set([...genreOptions, ...TAG_TAXONOMY.genre])).map((g) => (
               <MenuItem key={g} label={g} selected={filters.genres.has(g)} onClick={() => toggleGenre(g)} />
             ))}
           </MenuList>
@@ -356,7 +358,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
                     key={sc}
                     onClick={() => set({ scale: sc })}
                     aria-pressed={filters.scale === sc}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-medium capitalize transition-colors ${
+                    className={`rounded-md px-3 py-1.5 text-[11px] font-medium capitalize transition-colors ${
                       filters.scale === sc
                         ? 'border border-[#505050]/60 bg-[#222222] text-[#e0e0e0]'
                         : 'border border-white/10 bg-white/[0.04] text-white/60 hover:text-white/80'
@@ -442,7 +444,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
       {!recipient && <button
         onClick={() => set({ offlineOnly: !filters.offlineOnly })}
         aria-pressed={filters.offlineOnly}
-        className={`tap min-h-8 rounded-full border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
+        className={`workspace-pill tap min-h-8 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
           filters.offlineOnly
             ? 'border-white/25 bg-white/[0.13] text-white'
             : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80'
@@ -453,7 +455,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
 
   return (
     <div className={cn(
-'ui-pop duration-200',
+      'vault-filters ui-pop duration-200',
       embedded ? 'space-y-3 pb-2' : 'mb-4 rounded-xl border border-white/10 bg-white/[0.02] p-3',
     )}>
       <div className="flex flex-wrap items-center gap-1.5">{facets}</div>
@@ -507,9 +509,10 @@ function FacetMenu({
         <button
           ref={ref as (el: HTMLButtonElement | null) => void}
           onClick={toggle}
+          data-active={active}
           aria-expanded={open}
           aria-haspopup="true"
-          className={`tap inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
+          className={`workspace-pill tap inline-flex min-h-8 items-center gap-1.5 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
             active || open
               ? 'border-white/25 bg-white/[0.13] text-white'
               : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80'
@@ -518,7 +521,7 @@ function FacetMenu({
           {label}
           {value && <span className="text-white/70">· {value}</span>}
           {!value && (count ?? 0) > 0 && (
-            <span className="grid size-4 place-items-center rounded-full bg-white/20 text-[9px] font-bold tabular-nums text-white">
+            <span className="grid size-4 place-items-center rounded-md bg-white/20 text-[9px] font-bold tabular-nums text-white">
               {count}
             </span>
           )}
@@ -555,9 +558,9 @@ function FacetLabel({ children }: { children: React.ReactNode }) {
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 bg-white/[0.05] border border-white/20 rounded-full pl-2.5 pr-1.5 py-1 text-[10px] text-white font-mono">
+    <span className="vault-chip inline-flex items-center gap-1 bg-white/[0.05] border border-white/20 rounded-md pl-2.5 pr-1.5 py-1 text-[10px] text-white font-mono">
       {label}
-      <button onClick={onRemove} className="text-white/60 hover:text-white transition-colors leading-none">
+      <button aria-label={`Remove ${label}`} onClick={onRemove} className="text-white/60 hover:text-white transition-colors leading-none">
         <X size={9} />
       </button>
     </span>

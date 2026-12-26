@@ -734,7 +734,7 @@ export function ContactsView({
                       href={`/contacts/${c.id}`}
                       label={`Open ${c.name}`}
                       media={<ContactAvatar name={c.name} />}
-                      title={<span className="[font-family:system-ui,sans-serif] text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>}
+                      title={<span className="[font-family:system-ui,sans-serif] text-[14px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] text-white" title={c.name}>{c.name}</span>}
                       meta={<span className="text-[11px] text-white/60">{roleText}{c.email ? ` · ${c.email}` : ''}</span>}
                       trailing={(
                         <button type="button" onClick={() => { setSendPreset(ROLE_SENDS.artist[0]); setSendQueue([c]); }} disabled={!c.email}

@@ -47,7 +47,7 @@ export function StudioTransport({ time, bpm, playing, canPlay, buffering, title,
     drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.8 : 1);
   }, [width, height, compact, mobile, time, bpm, playing, reduced, shuffle, repeating]);
 
-  const target = 'relative grid h-full flex-1 place-items-center rounded-full hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-white';
+  const target = 'relative grid h-full flex-1 place-items-center rounded-md hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-white';
   return <div className={compact ? 'relative flex h-11 w-[132px] shrink-0' : 'relative mx-auto my-1 flex h-[52px] w-full max-w-[320px]'}>
     <canvas aria-hidden ref={canvas} width={width * 2} height={height * 2}
       className="pointer-events-none absolute inset-0 size-full object-contain" />

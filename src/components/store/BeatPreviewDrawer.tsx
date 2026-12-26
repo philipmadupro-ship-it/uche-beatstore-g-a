@@ -130,13 +130,13 @@ export function BeatPreviewDrawer({
       icon={<Music size={16} aria-hidden="true" />}
       side="right"
       size="lg"
-      className="sm:!w-[480px] bg-[#090907]"
+      className="sm:!w-[480px] bg-[#111111]"
       contentClassName="p-0"
       footer={buyBar}
       showHeader={false}
     >
         {/* Full-bleed cover hero */}
-        <div className="relative h-[260px] shrink-0 overflow-hidden bg-[#090907]">
+        <div className="relative h-[260px] shrink-0 overflow-hidden bg-[#111111]">
           {/* The hero is the biggest artwork on the storefront, so a coverless
               beat showing an accent wash was the most visible place the brand
               went missing. */}
@@ -162,7 +162,7 @@ export function BeatPreviewDrawer({
             className="absolute inset-0 h-full w-full mix-blend-screen opacity-80"
           />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/20 to-[#090907]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/20 to-[#111111]" />
 
           <div className="absolute top-0 inset-x-0 z-20 flex items-start justify-between p-4">
             <span />
@@ -217,7 +217,7 @@ export function BeatPreviewDrawer({
               sit before committing to a licence. Interaction is unchanged —
               seeking on the current track, starting playback on any other. */}
           <div className="px-5 pt-4 pb-3 border-b border-white/[0.05]">
-            <SignalView src={publicAnalysisUrl} bpm={track.bpm} time={isCurrent ? progress * dur : 0} height={152}
+            <SignalView src={publicAnalysisUrl} bpm={track.bpm} height={152}
                 scrubber={{ trackId: track.id, audioUrl: track.audio_url, peaksUrl: track.peaks_url, publicAnalysisUrl,
                 progress: isCurrent ? progress : 0, isPlaying: isCurrent && isPlaying, canSeek: dur > 0,
                 onSeek: f => { if (isCurrent) seekTo(f); else onPlay(); }, label: track.title, durationSeconds: dur }} />
@@ -278,7 +278,7 @@ export function BeatPreviewDrawer({
                     onClick={() => onSelectTrack(s)}
                     className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/[0.03]"
                   >
-                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-[#090907]">
+                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-[#111111]">
                       {s.cover_url
                         ? <CoverImage src={s.cover_url} sizes="32px" className="object-cover" />
                         : <div className="w-full h-full flex items-center justify-center text-white/40"><Music size={12} /></div>}

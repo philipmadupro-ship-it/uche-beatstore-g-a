@@ -26,7 +26,7 @@ function Metric({ color, value, label, className = 'inline-flex' }: { color: str
     <span className={`shrink-0 items-center gap-1.5 whitespace-nowrap ${className}`}>
       <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
       <span className="text-[11px] text-white font-medium tabular-nums">{value}</span>
-      <span className="text-[12px] text-white/65">{label}</span>
+      <span className="text-[11px] text-white/65">{label}</span>
     </span>
   );
 }
@@ -65,7 +65,7 @@ export function ContactsStatsBar({ stats }: { stats: ContactsStats }) {
         <div className="p-3 space-y-2">
           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/40 mb-1">Send pipeline</p>
           {stats.sends === 0 ? (
-            <p className="text-[12px] text-white/65">No sends yet</p>
+            <p className="text-[11px] text-white/65">No sends yet</p>
           ) : (
             PIPELINE_ROWS.map(([stage, color]) => {
               const n = stats.pipeline[stage] ?? 0;

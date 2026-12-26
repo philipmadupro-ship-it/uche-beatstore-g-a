@@ -107,7 +107,7 @@ export function StoreListView({
               <div
                 data-row-action
                 onClick={(e) => { e.stopPropagation(); onPlay(t); }}
-                className="relative size-12 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#090907] ring-1 ring-inset ring-white/[0.06]"
+                className="relative size-12 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#111111] ring-1 ring-inset ring-white/[0.06]"
               >
                 <ArtworkFallback
                   src={t.cover_url}

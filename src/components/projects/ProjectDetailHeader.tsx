@@ -107,13 +107,13 @@ export function ProjectDetailHeader(props: Props) {
   const { tags, toggleTag } = useProjectTags(project?.id ?? '');
 
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:mb-10">
+    <div className="mb-6 flex min-w-0 flex-col gap-3 md:mb-10 md:gap-4">
       {/* Kicker + status. Status is a first-class segmented control rather
           than a menu item: it is the property that changes most often and it
           also has to be readable at a glance. */}
-      <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+      <div className="flex flex-wrap items-center gap-2">
         <p className="shrink-0 text-[10px] font-mono uppercase tracking-[0.2em] text-white/50">Project</p>
-        <div className="flex shrink-0 items-center gap-1 rounded-full bg-white/[0.02] p-1">
+        <div className="flex max-w-full items-center gap-0.5 rounded-md border border-white/10 bg-white/[0.035] p-0.5">
           {STATUSES.map((s) => {
             const active = (project?.status || 'in_progress') === s;
             return (
@@ -121,10 +121,10 @@ export function ProjectDetailHeader(props: Props) {
                 key={s}
                 onClick={() => onSetStatus(s)}
                 aria-pressed={active}
-                className={`rounded-full border px-2 py-0.5 text-[8px] font-mono uppercase tracking-wider transition-colors sm:text-[9px] ${
+                className={`tap min-h-8 whitespace-nowrap rounded border px-1.5 text-[8px] font-mono uppercase tracking-wide transition-colors sm:px-2.5 sm:text-[9px] ${
                   active
-                    ? 'border-white/30 bg-white/10 text-white'
-                    : 'border-white/10 text-white/40 hover:border-white/20 hover:text-white'
+                    ? 'border-white/25 bg-white/15 text-white'
+                    : 'border-transparent text-white/60 hover:bg-white/5 hover:text-white'
                 }`}
               >
                 {s.replace('_', ' ')}
@@ -143,8 +143,8 @@ export function ProjectDetailHeader(props: Props) {
         onSave={onRename}
         maxLength={200}
         placeholder="Untitled project"
-        className="-mx-2 px-2 py-1 text-2xl font-black uppercase leading-none tracking-tight text-white sm:text-4xl"
-        inputClassName="text-2xl sm:text-4xl font-black tracking-tight uppercase"
+        className="-mx-2 px-2 py-1 text-[24px] font-bold leading-[1.05] tracking-tight text-white [overflow-wrap:anywhere] md:text-[32px] xl:text-[36px]"
+        inputClassName="font-heading text-2xl sm:text-4xl font-bold tracking-tight"
       />
 
       {/* Facts row — counts are read-only, targets are click-to-edit.
@@ -179,6 +179,7 @@ export function ProjectDetailHeader(props: Props) {
       {project && (
         <InlineTagStrip
           subject="project"
+          className="[&>span]:rounded-md [&>span]:bg-white/[0.055]"
           tags={tags}
           groups={PROJECT_TAG_GROUPS}
           open={tagsOpen}
@@ -201,16 +202,17 @@ export function ProjectDetailHeader(props: Props) {
         maxLength={10000}
         placeholder="Describe this project…"
         emptyLabel="Add a description"
-        className="-mx-2 max-w-2xl px-2 py-1 text-[11px] leading-relaxed text-white/60"
+        className="-mx-2 max-w-2xl px-2 py-1 text-[11px] leading-relaxed text-white/65 [overflow-wrap:anywhere]"
         inputClassName="text-[11px] max-w-2xl"
       />
 
       {/* Action buttons — the four things that are not property edits. */}
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div className="project-actions mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           onClick={onPlay}
           disabled={playDisabled}
-          className="glass-play grid size-9 place-items-center rounded-full border border-white/[0.14] bg-white/[0.07] text-white backdrop-blur-md shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_2px_10px_rgba(0,0,0,0.28)] transition-[transform,background-color,border-color] duration-[var(--dur-fast)] ease-[var(--ease-spring)] hover:border-white/25 hover:bg-white/[0.13] disabled:opacity-30 sm:inline-flex sm:size-auto sm:gap-2 sm:px-4 sm:py-2 sm:text-[11px] sm:font-medium"
+          className="workspace-pill inline-flex min-w-10 items-center justify-center gap-1.5 px-3 py-2 disabled:opacity-30 sm:px-4"
+          data-active="true"
           title="Play project"
         >
           <Play size={ICON_SIZE.xs} fill="currentColor" className="ml-0.5" aria-hidden />
@@ -219,21 +221,21 @@ export function ProjectDetailHeader(props: Props) {
         <button
           onClick={onShare}
           disabled={shareDisabled}
-          className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-[11px] font-medium text-white transition-all hover:border-white/[0.12] hover:bg-white/[0.08] disabled:opacity-30 sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[11px]"
+          className="workspace-pill inline-flex items-center gap-1.5 px-2.5 py-2 disabled:opacity-30 sm:px-3"
         >
           <ICONS.share size={ICON_SIZE.xs} aria-hidden />
           Share
         </button>
         <button
           onClick={onAddFromLibrary}
-          className="flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-transparent px-3 py-2 text-[11px] font-medium text-white/60 transition-all hover:border-white/[0.1] hover:text-white sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[11px]"
+          className="workspace-pill inline-flex items-center gap-1.5 px-2.5 py-2 disabled:opacity-30 sm:px-3"
         >
           <ICONS.library size={ICON_SIZE.xs} aria-hidden />
           Library
         </button>
         <button
           onClick={onToggleUpload}
-          className="flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-transparent px-3 py-2 text-[11px] font-medium text-white/60 transition-all hover:border-white/[0.1] hover:text-white sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[11px]"
+          className="workspace-pill inline-flex items-center gap-1.5 px-2.5 py-2 disabled:opacity-30 sm:px-3"
         >
           <ICONS.upload size={ICON_SIZE.xs} aria-hidden />
           Upload
@@ -260,7 +262,7 @@ export function ProjectDetailHeader(props: Props) {
 
 export function Fact({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-white/[0.02] px-2 py-1 text-[9px] font-mono tabular-nums text-white/60 sm:text-[10px]">
+    <span className="rounded-md border border-white/10 bg-white/[0.045] px-2 py-1 text-[9px] font-mono tabular-nums text-white/60 sm:text-[10px]">
       {children}
     </span>
   );
@@ -283,7 +285,7 @@ function EditableFact({
   onSave: (next: string) => Promise<boolean>;
 }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-white/[0.02] px-1 py-0.5">
+    <span className="inline-flex items-center rounded-md border border-white/10 bg-white/[0.045] px-1 py-0.5">
       <InlineText
         label={label}
         value={value}
@@ -295,7 +297,7 @@ function EditableFact({
         hideAffordance
       />
       {value && suffix && (
-        <span className="pr-1.5 text-[9px] font-mono text-white/30 sm:text-[10px]">{suffix}</span>
+        <span className="pr-1.5 text-[9px] font-mono text-white/60 sm:text-[10px]">{suffix}</span>
       )}
     </span>
   );

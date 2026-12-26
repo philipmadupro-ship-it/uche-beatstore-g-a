@@ -1,6 +1,8 @@
 'use client';
 
 import { memo, useMemo, useState, type ReactNode } from 'react';
+import { libraryGenre } from '@/lib/library/tag-filter';
+import { cn } from '@/lib/utils';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
@@ -12,6 +14,7 @@ import { usePlayer } from '@/hooks/usePlayer';
 import { useRating } from '@/hooks/useRating';
 import { isInteractiveDragStartTarget, setTrackDragData } from '@/lib/dnd';
 import { SessionFitMarkers } from './SessionFitMarkers';
+import { TrackSummary } from './TrackSummary';
 import { RowWaveform } from './RowWaveform';
 import { useOfflineTrack } from '@/hooks/useOfflineCache';
 import { assetContentKey } from '@/lib/assets';
@@ -295,16 +298,16 @@ function TrackCardImpl({
   // correct for React Query parents and plain-fetch parents alike.
   const { rate: rateTrack, rating: currentRating } = useRating(track.id, track.rating || 0);
   const durationLabel = formatDuration(track.duration_seconds ?? null);
-  const genreMoodTags = trackTags.filter((tt) => tt.category === 'genre' || tt.category === 'mood');
+  // Bulk-tagged genres must match the facet even when stored as custom.
+  const genreTags = [...new Set(trackTags.map(libraryGenre).filter((tag): tag is string => !!tag))];
+  const moodTags = trackTags.filter(tt => tt.category === 'mood').map(tt => tt.tag);
+  const genreMoodTags = [...new Set([...genreTags, ...moodTags])];
   const rowTags = splitTags(genreMoodTags, { limit: TAG_LIMIT_ROW, strict: true });
   const rowTagsMore = rowTags.hiddenCount > 0
-    ? <TagOverflowChip count={rowTags.hiddenCount} title={hiddenTagsTitle(rowTags.hidden.map((t) => t.tag))} />
+    ? <TagOverflowChip count={rowTags.hiddenCount} title={hiddenTagsTitle(rowTags.hidden)} />
     : null;
   // Genre first, then mood — the gradient leads on the first entry, and genre
   // is the axis a producer actually browses by.
-  const tagsForCategory = (category: string) =>
-    trackTags.filter((tt) => tt.category === category).map((tt) => tt.tag);
-
   const artworkTags = useMemo(
     () => [
       ...trackTags.filter((tt) => tt.category === 'genre').map((tt) => tt.tag),
@@ -451,14 +454,14 @@ function TrackCardImpl({
         );
       }}
       style={columns ? ({ '--track-row-cols': gridTemplate(columns, trailingWidth) } as React.CSSProperties) : undefined}
-      className={`group relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
+      className={`workspace-track group relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
         isCurrent
           // Playing is STATE, and state is white-at-alpha (design-direction
           // principle 3) — the old #D4BFA0 wash was the retired amber palette.
           ? 'border-white/30 bg-white/[0.08]'
           : selected
             ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
+            : 'border-white/10 bg-black hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
       }`}
     >
       {/* Offline save/remove status, announced on transitions only — see
@@ -544,12 +547,12 @@ function TrackCardImpl({
             inputClassName="text-[14px] font-semibold"
           />
         ) : (
-          <h4 title={displayTitle} className={`font-heading truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] transition-colors ${
-            isCurrent ? 'text-white' : 'text-white/95 group-hover:text-white'
-          }`}>
+          <h4 title={displayTitle} className="font-heading truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-white">
             {displayTitle}
           </h4>
         )}
+        {columns && <div className="md:hidden"><TrackSummary track={track} columns={columns.filter(col => col.id !== 'waveform')} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /></div>}
+        <div className={columns ? 'hidden md:block' : undefined}>
         {/* Metadata as discrete cells rather than a ' · ' string: BPM and key
             are the two values a producer scans for, and a run-on line makes
             them hunt. Separators are rendered, not typed, so a missing value
@@ -575,6 +578,8 @@ function TrackCardImpl({
           {!track.bpm && !track.key && !track.type ? <span>—</span> : null}
         </div>
 
+        </div>
+        {!columns && <>
         {/* Mobile-only continuation of the row.
             Below `md` the tags, time and rating columns are all hidden, which
             left a phone showing a title and nothing else — while the project's
@@ -611,6 +616,7 @@ function TrackCardImpl({
             </>
           ) : null}
         </div>
+        </>}
       </div>
 
       {columns ? (
@@ -671,9 +677,9 @@ function TrackCardImpl({
                     {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
                   </span>
                 ) : null}
-                {rowTags.visible.map((tt) => (
-                  <span key={`${tt.category}-${tt.tag}`} className="truncate text-[11px] text-white/50">
-                    #{tt.tag}
+                {rowTags.visible.map((tag) => (
+                  <span key={tag} className="truncate text-[11px] text-white/65">
+                    #{tag}
                   </span>
                 ))}
                 {rowTagsMore}
@@ -684,8 +690,12 @@ function TrackCardImpl({
             );
           }
           if (col.id === 'waveform') {
+            // Keep one slider bound to the row's playback engine at every width.
             return (
-              <div key={col.id} className="relative z-10 hidden min-w-0 items-center md:flex">
+              <div key={col.id} className={cn(
+                'relative z-10 min-w-0 items-center md:flex',
+                selectable || !track.peaks_url ? 'hidden' : 'flex max-md:order-last max-md:col-span-full',
+              )}>
                 <RowWaveform
                   trackId={track.id}
                   peaksUrl={track.peaks_url}
@@ -698,12 +708,12 @@ function TrackCardImpl({
           }
           if (col.id === 'genre' || col.id === 'mood') {
             // Same reasoning, for the single-category variants.
-            const items = tagsForCategory(col.id);
+            const items = col.id === 'genre' ? genreTags : moodTags;
             return (
               <div key={col.id} className="relative z-10 hidden min-w-0 items-center gap-2 md:flex">
                 {items.length > 0
                   ? items.slice(0, 2).map((tag) => (
-                      <span key={tag} className="truncate text-[11px] text-white/50">#{tag}</span>
+                      <span key={tag} className="truncate text-[11px] text-white/65">#{tag}</span>
                     ))
                   : <span className="text-[11px] text-white/20">—</span>}
               </div>
@@ -742,12 +752,12 @@ function TrackCardImpl({
             {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
           </span>
         ) : null}
-        {rowTags.visible.map((tt) => (
+        {rowTags.visible.map((tag) => (
           <span
-            key={`${tt.category}-${tt.tag}`}
-            className="truncate text-[11px] text-white/50"
+            key={tag}
+            className="truncate text-[11px] text-white/65"
           >
-            #{tt.tag}
+            #{tag}
           </span>
         ))}
         {rowTagsMore}
@@ -811,7 +821,7 @@ function TrackCardImpl({
             align="right"
             label="Track actions"
             width={248}
-            triggerClassName="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-[#8B8273] transition-colors hover:bg-white/[0.06] hover:text-white"
+            triggerClassName="flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
           />
         )}
       </div>

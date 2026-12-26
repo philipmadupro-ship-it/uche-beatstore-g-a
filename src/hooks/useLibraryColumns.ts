@@ -1,8 +1,8 @@
 'use client';
 
-import { create } from 'zustand';
+import { create, useStore } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DEFAULT_COLUMN_IDS, reorderColumns, toggleColumn } from '@/lib/library/columns';
+import { DEFAULT_COLUMN_IDS, MOBILE_COLUMN_IDS, reorderColumns, toggleColumn } from '@/lib/library/columns';
 
 export interface SavedLayout {
   name: string;
@@ -32,15 +32,15 @@ interface LibraryColumnsState {
   deleteLayout: (name: string) => void;
 }
 
-export const useLibraryColumns = create<LibraryColumnsState>()(
+const createLayoutStore = (name: string, defaults: string[]) => create<LibraryColumnsState>()(
   persist(
     (set, get) => ({
-      columnIds: DEFAULT_COLUMN_IDS,
+      columnIds: defaults,
       layouts: [],
 
       toggle: (id) => set({ columnIds: toggleColumn(get().columnIds, id) }),
       move: (from, to) => set({ columnIds: reorderColumns(get().columnIds, from, to) }),
-      reset: () => set({ columnIds: DEFAULT_COLUMN_IDS }),
+      reset: () => set({ columnIds: defaults }),
 
       saveLayout: (name) => {
         const trimmed = name.trim();
@@ -59,6 +59,14 @@ export const useLibraryColumns = create<LibraryColumnsState>()(
 
       deleteLayout: (name) => set({ layouts: get().layouts.filter((l) => l.name !== name) }),
     }),
-    { name: 'antigravity-library-columns' },
+    { name },
   ),
 );
+
+// Keep compact layouts and saved presets independent of the desktop table.
+export const useLibraryColumns = createLayoutStore('antigravity-library-columns', DEFAULT_COLUMN_IDS);
+const mobileColumns = createLayoutStore('antigravity-library-columns-mobile', MOBILE_COLUMN_IDS);
+
+export function useColumnLayout(mobile: boolean) {
+  return useStore(mobile ? mobileColumns : useLibraryColumns);
+}
