@@ -6,6 +6,7 @@
  * NOT a project (projects live under /projects/[id]).
  */
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import React, { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageContainer } from '@/components/layout/PageHeader';
@@ -313,7 +314,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full">
-          <Loader2 size={18} className="animate-spin text-white/40" />
+          <ChainLoader />
         </div>
       </DashboardLayout>
     );

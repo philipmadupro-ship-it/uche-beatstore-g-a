@@ -75,8 +75,6 @@ export function licenseLabelOf(track: TrackWithTags): string {
   if (track.exclusive_sold) return 'Exclusive sold';
   if (!track.store_listed) return 'Unlisted';
   if (track.free_download_enabled) return 'Free';
-  const lease = track.lease_price_usd;
-  if (lease != null && Number.isFinite(lease)) return `$${lease}`;
   return 'Listed';
 }
 

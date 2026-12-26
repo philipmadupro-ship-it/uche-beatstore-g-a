@@ -102,8 +102,8 @@ describe('licenseLabelOf', () => {
     expect(licenseLabelOf(track({ store_listed: false, lease_price_usd: 30 }))).toBe('Unlisted');
   });
 
-  it('shows the lease price when listed', () => {
-    expect(licenseLabelOf(track({ store_listed: true, lease_price_usd: 30 }))).toBe('$30');
+  it('keeps the catalog status independent of lease price', () => {
+    expect(licenseLabelOf(track({ store_listed: true, lease_price_usd: 30 }))).toBe('Listed');
   });
 
   it('says Listed when priced only by the profile default', () => {

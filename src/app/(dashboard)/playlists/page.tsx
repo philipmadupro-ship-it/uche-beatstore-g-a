@@ -1,9 +1,10 @@
 'use client';
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionFolderStrip } from '@/components/ui/CollectionFolderStrip';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Loader2, ListMusic, Plus, Clock } from 'lucide-react';
+import { ListMusic, Plus, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast, confirmToast } from '@/hooks/useToast';
@@ -160,7 +161,7 @@ export default function PlaylistsPage() {
         <PlaylistFilterBar value={filters} onChange={setFilters} folders={foldersWithCovers} onFoldersChanged={fetchFolders} resultCount={filtered.length} />
 
         {loading ? (
-          <div className="flex items-center justify-center py-32"><Loader2 size={18} className="animate-spin text-white/40" /></div>
+          <div className="flex items-center justify-center py-32"><ChainLoader /></div>
         ) : playlists.length === 0 ? (
           <EmptyState
             icon={<ListMusic size={22} aria-hidden="true" />}

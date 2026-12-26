@@ -30,7 +30,7 @@ export function TrackSummary({ track, columns = defaults, stats, onPlay, selecta
           );
         }
         return (
-          <span key={column.id} className="max-w-full truncate" title={column.label + ' ' + value}>
+          <span key={column.id} className={column.id === 'key' || column.id === 'bpm' ? 'track-fact' : 'max-w-full truncate'} title={column.label + ' ' + value}>
             {labelled.has(column.id) && column.label + ' '}{value}{column.id === 'bpm' && ' BPM'}
           </span>
         );

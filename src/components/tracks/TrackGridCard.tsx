@@ -1,7 +1,7 @@
 'use client';
 
 import { RowWaveform } from './RowWaveform';
-import { resolveColumns, type LibraryColumn } from '@/lib/library/columns';
+import { DEFAULT_COLUMN_IDS, resolveColumns, type LibraryColumn } from '@/lib/library/columns';
 import type { TrackStatsMap } from '@/lib/library/track-stats';
 import { StudioMark } from '@/components/ui/StudioMark';
 
@@ -37,6 +37,9 @@ interface TrackGridCardProps {
 }
 
 const defaultColumns = resolveColumns(undefined);
+// The list already shows tempo and key below the title. Give the default
+// grid the same context and keep custom column choices in their saved order.
+const defaultGridColumns = resolveColumns(['title', 'bpm', 'key', ...DEFAULT_COLUMN_IDS]);
 
 /** See the same note on `TrackCard` — memoised, but only effective when the
  *  parent (library page) hands it stable callback props. */
@@ -59,6 +62,9 @@ function TrackGridCardImpl({
 }: TrackGridCardProps) {
   // Genre first, then mood: the gradient leads on the first entry, and genre
   // is what a producer browses by.
+  const gridColumns = columns.length === DEFAULT_COLUMN_IDS.length
+    && columns.every((column, i) => column.id === DEFAULT_COLUMN_IDS[i])
+    ? defaultGridColumns : columns;
   const artworkTags = useMemo(() => {
     const tags = (track as { track_tags?: Array<{ tag: string; category?: string | null }> }).track_tags ?? [];
     return [
@@ -219,9 +225,8 @@ function TrackGridCardImpl({
           {track.title}
         </h4>
         {compact ? <TrackSummary track={track} columns={columns} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /> : <>
-        {track.description?.trim() && <p className="mb-1.5 line-clamp-1 sm:line-clamp-2 break-words font-mono text-[10px] sm:text-[11px] leading-snug text-white/70">{track.description}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] leading-relaxed text-white/65">
-          {columns.map(column => {
+          {gridColumns.map(column => {
             const { id, label } = column;
             if (id === 'title') return null;
             if (id === 'waveform') {
@@ -249,6 +254,9 @@ function TrackGridCardImpl({
             }
             const value = column.value(track, columnStats);
             if (!value) return null;
+            if (id === 'bpm' || id === 'key') {
+              return <span key={id} className="track-fact">{label} {value}</span>;
+            }
             const tags = id === 'tags' || id === 'genre' || id === 'mood';
             return (
               <span key={id} title={`${label}: ${value}`} className={tags ? 'w-full truncate text-white/80' : 'max-w-full truncate'}>

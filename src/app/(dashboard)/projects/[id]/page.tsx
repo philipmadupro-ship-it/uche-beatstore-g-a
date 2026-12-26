@@ -5,6 +5,7 @@
  * Holds a project's tracks, references, stems, and version history.
  */
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { lyricsStudioHref } from '@/lib/library/lyrics-link';
@@ -22,7 +23,7 @@ import { ProjectTrackList } from '@/components/projects/ProjectTrackList';
 import { ProjectChecklist, type ChecklistItem } from '@/components/projects/ProjectChecklist';
 import { ToplineRecorder } from '@/components/lyrics/ToplineRecorder';
 import { ProjectAnalyticsPanel } from '@/components/projects/ProjectAnalyticsPanel';
-import { Loader2, ListPlus } from 'lucide-react';
+import { ListPlus } from 'lucide-react';
 import { Track } from '@/lib/types';
 import { usePlayer } from '@/hooks/usePlayer';
 import { toast, confirmToast } from '@/hooks/useToast';
@@ -372,7 +373,7 @@ export default function ProjectWorkspacePage({ params: paramsPromise }: { params
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full">
-          <Loader2 size={18} className="animate-spin text-white/40" />
+          <ChainLoader />
         </div>
       </DashboardLayout>
     );

@@ -83,7 +83,7 @@ interface TrackCardProps {
   /**
    * Recipient mode, for a row on a share page. The same row, minus everything
    * that belongs to the owner: no rating stars (the producer's private score),
-   * no ⋯ owner menu, no store price marker, no drag-out, no offline badge.
+   * no ⋯ owner menu, no drag-out, no offline badge.
    * What the recipient may do (a per-row Download) comes in as `rowTrailing`.
    */
   readOnly?: boolean;
@@ -585,7 +585,7 @@ function TrackCardImpl({
             left a phone showing a title and nothing else — while the project's
             stated direction is that mobile mirrors web. Rather than cram five
             columns into 375px, the same information continues on a second line:
-            duration and date (the Time column), the store/price marker, and the
+            duration and date (the Time column), and the
             rating as a single numeral instead of five tap targets too small to
             hit accurately anyway. */}
         <div className="mt-1 flex items-center gap-2 text-[9px] font-mono uppercase tracking-[0.12em] text-white/35 md:hidden">
@@ -598,14 +598,6 @@ function TrackCardImpl({
               <span className="flex items-center gap-0.5 text-[#e0e0e0]">
                 <Star size={8} fill="#e0e0e0" strokeWidth={0} aria-hidden />
                 <span className="tabular-nums">{currentRating}</span>
-              </span>
-            </>
-          ) : null}
-          {track.store_listed && !readOnly ? (
-            <>
-              <span aria-hidden className="h-2 w-px bg-white/15" />
-              <span className="text-[#e0e0e0]">
-                {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
               </span>
             </>
           ) : null}
@@ -661,29 +653,16 @@ function TrackCardImpl({
             );
           }
           if (col.id === 'tags') {
-            /* Tags keep the presentation they had before the table became
-               configurable: the store/price marker, then genre and mood as
-               hashed pills. Flattening them to comma-joined text made the
-               busiest column in the table the hardest to scan, and lost the
-               listed/price signal entirely. Making columns configurable was
-               supposed to change WHICH data shows, not how it reads. */
+            /* Keep the tag column independent of store listing status. */
             return (
               <div key={col.id} className="relative z-10 hidden min-w-0 items-center gap-2 md:flex">
-                {track.store_listed && !readOnly ? (
-                  <span
-                    title={track.lease_price_usd != null ? `Listed from $${track.lease_price_usd}` : 'Listed on the store'}
-                    className="shrink-0 rounded border border-[#e0e0e0]/25 bg-[#e0e0e0]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#e0e0e0]"
-                  >
-                    {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
-                  </span>
-                ) : null}
                 {rowTags.visible.map((tag) => (
                   <span key={tag} className="truncate text-[11px] text-white/65">
                     #{tag}
                   </span>
                 ))}
                 {rowTagsMore}
-                {genreMoodTags.length === 0 && !track.store_listed ? (
+                {genreMoodTags.length === 0 ? (
                   <span className="text-[11px] text-white/20">—</span>
                 ) : null}
               </div>
@@ -739,19 +718,8 @@ function TrackCardImpl({
         })
       ) : (
         <>
-      {/* Tags + commerce state — secondary support, same hierarchy as Store list.
-          The store/price markers are here because they were previously only
-          visible by opening each track one at a time, which is the wrong way to
-          answer "what have I actually listed?" across a 50-track library. */}
+      {/* Genre and mood tags */}
       <div className="relative z-10 hidden min-w-0 items-center gap-2 md:flex">
-        {track.store_listed ? (
-          <span
-            title={track.lease_price_usd != null ? `Listed from $${track.lease_price_usd}` : 'Listed on the store'}
-            className="shrink-0 rounded border border-[#e0e0e0]/25 bg-[#e0e0e0]/10 px-1.5 py-0.5 text-[8px] font-mono uppercase tracking-wider text-[#e0e0e0]"
-          >
-            {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
-          </span>
-        ) : null}
         {rowTags.visible.map((tag) => (
           <span
             key={tag}

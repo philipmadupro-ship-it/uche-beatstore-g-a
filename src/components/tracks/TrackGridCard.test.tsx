@@ -67,3 +67,10 @@ it('renders custom phone columns without displaying descriptions', () => {
   const { container } = renderCard({ ...baseTrack, description: 'Muted piano', rating: 5 }, ['key', 'rating'], true);
   expect(container.textContent).toBe('Night ShiftFmRating 5');
 });
+
+it('uses key and tempo chips instead of a description or price on the default grid', () => {
+  const { container } = renderCard({ ...baseTrack, description: 'Muted piano', store_listed: true, lease_price_usd: 30 });
+  expect(Array.from(container.querySelectorAll('.track-fact'), el => el.textContent)).toEqual(['BPM 140', 'Key Fm']);
+  expect(container.textContent).not.toContain('Muted piano');
+  expect(container.textContent).not.toContain('$30');
+});

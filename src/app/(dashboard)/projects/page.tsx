@@ -1,5 +1,6 @@
 'use client';
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import { StudioMark } from '@/components/ui/StudioMark';
 
 /**
@@ -12,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CollectionFolderStrip } from '@/components/ui/CollectionFolderStrip';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader, PageContainer } from '@/components/layout/PageHeader';
-import { Loader2, Layers, Plus, Clock } from 'lucide-react';
+import { Layers, Plus, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
@@ -222,7 +223,7 @@ export default function ProjectsPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-32">
-            <Loader2 size={18} className="animate-spin text-white/40" />
+            <ChainLoader />
           </div>
         ) : fetchError ? (
           // Fetch errored — surface the real reason + retry button so the

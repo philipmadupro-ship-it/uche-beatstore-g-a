@@ -187,3 +187,35 @@ body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
     background-position: 100% 0;
   }
 }
+
+/* Menus are portaled to body, outside the workspace token scope. */
+body:has(.beat-workspace) .overlay-surface {
+  background: linear-gradient(145deg, #ffffff14, transparent 76%), rgb(19 19 19 / 76%);
+  backdrop-filter: blur(26px) grayscale(1);
+  -webkit-backdrop-filter: blur(26px) grayscale(1);
+  border: 1px solid #ffffff29;
+  box-shadow: inset 0 1px 0 #ffffff20, inset 0 -1px 0 #ffffff08, 0 12px 32px #0009;
+  --surface-primary: #ffffff19;
+  --background-primary: #111;
+}
+.vault-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, #0007 .65px, transparent 1px) 0 0 / 3px 3px,
+              radial-gradient(circle, #fff3 .5px, transparent 1px) 1px 1px / 3px 3px;
+  mask-image: linear-gradient(105deg, #000a, #000 45%, #0005);
+}
+.track-fact {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px solid #ffffff21;
+  border-radius: 5px;
+  background: linear-gradient(#ffffff16, #ffffff0c);
+  color: #eee;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

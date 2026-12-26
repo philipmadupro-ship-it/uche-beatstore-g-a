@@ -5,6 +5,7 @@
  * Not a workspace — just a curated list for listening / sharing.
  */
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { lyricsStudioHref } from '@/lib/library/lyrics-link';
@@ -15,7 +16,7 @@ import { TrackCard, TRACK_ROW_GRID } from '@/components/tracks/TrackCard';
 import { TrackDetailsDrawer } from '@/components/tracks/TrackDetailsDrawer';
 import { ContentShareModal } from '@/components/share/ContentShareModal';
 import { PlaylistOfflineSync } from '@/components/offline/PlaylistOfflineSync';
-import { Loader2, Check, X, Pencil, Play, Share2, Music, Plus, Search, Tag, ListMusic, CheckSquare, ListPlus, UploadCloud } from 'lucide-react';
+import { Check, X, Pencil, Play, Share2, Music, Plus, Search, Tag, ListMusic, CheckSquare, ListPlus, UploadCloud } from 'lucide-react';
 import { PlaylistSuggestions } from '@/components/playlists/PlaylistSuggestions';
 import { AddFromLibraryModal } from '@/components/projects/AddFromLibraryModal';
 import { Track } from '@/lib/types';
@@ -332,7 +333,7 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full">
-          <Loader2 size={18} className="animate-spin text-white/40" />
+          <ChainLoader />
         </div>
       </DashboardLayout>
     );

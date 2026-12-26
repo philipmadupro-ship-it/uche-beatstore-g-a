@@ -1,5 +1,6 @@
 'use client';
 
+import { ChainLoader } from '@/components/ui/ChainLoader';
 import { ProjectPreviewLink } from '@/components/projects/ProjectPreviewLink';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { StudioMark } from '@/components/ui/StudioMark';
@@ -1338,7 +1339,7 @@ function LibraryWorkspace() {
                 <div className="fixed inset-0 z-30" onClick={() => setReleaseDropdownOpen(false)} />
  <div
                   ref={releaseMenuRef}
-                  className="absolute left-0 top-full mt-1.5 z-40 w-48 bg-white/[0.04] border border-white/10 rounded-xl overflow-hidden ui-pop duration-150"
+                  className="overlay-surface absolute left-0 top-full mt-1.5 z-40 w-48 border border-white/10 rounded-xl overflow-hidden ui-pop duration-150"
                 >
                   {[
                     { mode: 'both' as const, label: 'Project + Playlist', sub: 'Full release flow' },
@@ -1368,6 +1369,7 @@ function LibraryWorkspace() {
         {showHomeContent && (
         <div className="mb-6 space-y-4">
 
+          {loading && <div className="flex justify-center py-8"><ChainLoader /></div>}
           {!loading && tracks.length === 0 ? (
             <EmptyHome onUpload={() => uploadOpenRef.current?.()} />
           ) : null}
@@ -1579,7 +1581,7 @@ function LibraryWorkspace() {
 
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 size={18} className="animate-spin text-white/40" />
+            <ChainLoader />
           </div>
         ) : fetchError ? (
           <div className="text-center py-16">
