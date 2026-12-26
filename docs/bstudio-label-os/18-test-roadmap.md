@@ -15,6 +15,12 @@ How to use it:
 - **Gate** = a check a release must pass before it can be delivered (tracklist, masters, credits & splits, legal, artwork, metadata, marketing).
 - Task ids look like `LABEL-24`. PR numbers (`#83`) are the code changes on GitHub.
 
+## Automated run, 22 Dec 2026
+
+The Label OS browser specs (`e2e/label-*.spec.ts`, plus the gateway cleanup spec) ran against the local database stack, on main with #252: **298 of 299 passed**. The failure was a real bug: removing a member at 390px, the open menu covered the confirm button. It is fixed by raising `--z-toast`, and `label-org-members.spec.ts` then passed 6 of 6. Type check, lint and 12,762 unit tests passed too.
+
+This does not tick the boxes below. They are the owner's manual pass (listening, real phones, wording), and none has been recorded yet.
+
 ## What is in this build (so you know what to expect)
 
 | Part | Status |

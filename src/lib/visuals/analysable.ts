@@ -21,11 +21,21 @@ export function originOf(src: string, base: string): string | null {
   }
 }
 
+/**
+ * `/api/audio?…&redirect=1` (dashboard playback of a private `r2://` file) has our
+ * own origin but answers 302 to a presigned storage URL. The bytes are then
+ * cross-origin without CORS, so capturing it plays SILENT while the bar moves.
+ */
+function redirectsAway(src: string, base: string): boolean {
+  return new URL(src, base).searchParams.get('redirect') === '1';
+}
+
 export type SourceClass = 'same-origin' | 'cors-ok' | 'unknown' | 'cors-bad';
 
 export function classifySource(src: string, pageOrigin: string, known: CorsKnowledge): SourceClass {
   const o = originOf(src, pageOrigin);
   if (o === null) return 'cors-bad';
+  if (o === pageOrigin && redirectsAway(src, pageOrigin)) return 'cors-bad';
   if (o === 'self' || o === pageOrigin) return 'same-origin';
   const k = known.get(o);
   return k === true ? 'cors-ok' : k === false ? 'cors-bad' : 'unknown';

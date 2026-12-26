@@ -231,8 +231,9 @@
   /* Above --z-modal on purpose. `confirmToast` is called from inside
    * modals, and a confirm dialog rendered *behind* the surface that
    * triggered it is unreachable. A transient notification is always
-   * the topmost thing on screen. */
-  --z-toast: 260;
+   * the topmost thing on screen, so it also clears the menus, dropdowns and
+   * popovers at 260: a menu stays open while its confirm is asked. */
+  --z-toast: 280;
   --dur-fast: 160ms;
   --dur-med: 260ms;
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
