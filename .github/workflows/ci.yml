@@ -113,6 +113,11 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Keep one worker per dev server and isolate each fixture database.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
@@ -130,7 +135,7 @@ jobs:
         run: cp e2e/fixtures/store-db.json data/db.json
 
       - name: Playwright
-        run: npm run e2e
+        run: npm run e2e -- --shard=${{ matrix.shard }}/3
         env:
           CI: 'true'
           ENABLE_LOCAL_STORE: 'true'
@@ -146,7 +151,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 
