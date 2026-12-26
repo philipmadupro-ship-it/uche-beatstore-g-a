@@ -69,16 +69,14 @@ async function stub(page: Page, makeResult: { status: number; body: unknown }) {
 }
 
 async function openDrawer(page: Page) {
-  await page.goto('/library');
+  // Follow the Catalog → Library destination on both viewport sizes.
+  await page.goto('/library?view=all');
   test.skip(
     new URL(page.url()).pathname.startsWith('/login'),
     '/library is auth-gated here; run against the stub Supabase URL',
   );
-  // Phones always show All tracks and have no toggle; larger screens open on Browse.
-  const toggle = page.getByRole('button', { name: /all tracks/i });
-  const row = page.getByText('DELIVERY FIXTURE', { exact: true }).first();
-  await expect(toggle.or(row).first()).toBeVisible();
-  if (await toggle.isVisible()) await toggle.click();
+  const row = page.locator('.workspace-track').getByText('DELIVERY FIXTURE', { exact: true });
+  await expect(row).toBeVisible();
   await row.scrollIntoViewIfNeeded();
   await row.click();
   const section = page.getByTestId('track-delivery');
