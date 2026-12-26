@@ -51,7 +51,8 @@ export default defineConfig({
     ...(realDb ? { extraHTTPHeaders: { 'x-e2e-org-cleanup': '1' } } : {}),
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // CI keeps the first failure screenshot and records the retry alongside its trace.
+    video: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
     // Lets a machine with a pre-installed Chromium of a different build run
     // the suite without `playwright install`. Unset = Playwright's own browser.
     ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
