@@ -50,3 +50,12 @@ describe('FilterBar — Tags facet', () => {
     expect(screen.getByRole('menuitemcheckbox', { name: 'Dark' })).toBeTruthy();
   });
 });
+
+it('keeps custom catalogue genres inside the shared filter menu', () => {
+  const onChange = vi.fn();
+  render(<FilterBar genreOptions={['Local genre', 'Trap']} filters={fresh()} onChange={onChange} />);
+  fireEvent.click(screen.getByRole('button', { name: /^Genre/ }));
+  expect(screen.getAllByRole('menuitemcheckbox', { name: 'Trap' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Local genre' }));
+  expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ genres: new Set(['Local genre']) }));
+});

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Columns3, GripVertical, Check, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { Popover } from '@/components/ui/Popover';
 import { LIBRARY_COLUMNS, REQUIRED_COLUMN_IDS, getColumn } from '@/lib/library/columns';
-import { useLibraryColumns } from '@/hooks/useLibraryColumns';
+import { useColumnLayout } from '@/hooks/useLibraryColumns';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 
@@ -16,15 +16,8 @@ import { cn } from '@/lib/utils';
  * is not a niche enough action to justify locking anyone out of it — the
  * arrow buttons are the accessible path and cost one icon each.
  */
-export function ColumnPicker() {
-  const columnIds = useLibraryColumns((s) => s.columnIds);
-  const toggle = useLibraryColumns((s) => s.toggle);
-  const move = useLibraryColumns((s) => s.move);
-  const reset = useLibraryColumns((s) => s.reset);
-  const layouts = useLibraryColumns((s) => s.layouts);
-  const saveLayout = useLibraryColumns((s) => s.saveLayout);
-  const applyLayout = useLibraryColumns((s) => s.applyLayout);
-  const deleteLayout = useLibraryColumns((s) => s.deleteLayout);
+export function ColumnPicker({ compact = false }: { compact?: boolean }) {
+  const { columnIds, toggle, move, reset, layouts, saveLayout, applyLayout, deleteLayout } = useColumnLayout(compact);
 
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [layoutName, setLayoutName] = useState('');
@@ -51,6 +44,7 @@ export function ColumnPicker() {
           aria-expanded={open}
           aria-haspopup="true"
           title="Columns"
+          aria-label="Columns"
           className={cn(
             'workspace-pill tap inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors',
             open
@@ -59,7 +53,7 @@ export function ColumnPicker() {
           )}
         >
           <Columns3 size={13} />
-          Columns
+          {!compact && 'Columns'}
         </button>
       )}
     >

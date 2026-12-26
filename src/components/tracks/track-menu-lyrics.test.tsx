@@ -100,17 +100,18 @@ describe('grid mode — TrackGridCard ⋯ menu', () => {
     expect(onClickDetails).not.toHaveBeenCalled();
   });
 
-  // The trigger is hidden until hover; without focus-within a keyboard user
-  // tabbed onto a button they could not see.
-  it('reveals the hover-only trigger on keyboard focus', () => {
+  it('keeps the menu visible without hover', () => {
     wrap(<TrackGridCard track={track} onOpenLyrics={() => {}} />);
     const wrapper = screen.getByRole('button', { name: 'Track actions' }).parentElement!;
-    expect(wrapper.className).toContain('focus-within:opacity-100');
+    expect(wrapper.className).not.toContain('opacity-0');
   });
 
-  it('renders no trigger when every item is unwired', () => {
-    wrap(<TrackGridCard track={track} />);
-    expect(screen.queryByRole('button', { name: 'Track actions' })).toBeNull();
+  it('offers playback even when there are no editing actions', () => {
+    const onPlayClick = vi.fn();
+    wrap(<TrackGridCard track={track} onPlayClick={onPlayClick} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Track actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Play' }));
+    expect(onPlayClick).toHaveBeenCalledOnce();
   });
 });
 

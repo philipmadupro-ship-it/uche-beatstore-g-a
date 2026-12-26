@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { ProjectPreviewLink } from '@/components/projects/ProjectPreviewLink';
+import type { ProjectListItem } from '@/lib/projects/filters';
 import { COLLECTION_DRAG_MIME } from '@/lib/collections/folders';
 import { useState } from 'react';
 import { Check, Pin } from 'lucide-react';
@@ -21,6 +22,7 @@ import type { ArtworkKind } from '@/lib/artwork/gradient';
  */
 interface MediaCardProps {
   title: string;
+  project?: ProjectListItem;
   description?: string | null;
   href?: string;
   /** Fired when the card link is followed (e.g. record "recently opened"). */
@@ -59,6 +61,7 @@ interface MediaCardProps {
 
 export function MediaCard({
   title,
+  project,
   description,
   href,
   onOpen,
@@ -165,7 +168,7 @@ export function MediaCard({
           inputClassName="text-[13px] sm:text-[14px] font-bold"
         />
       ) : (
-      <h3 title={title}
+      <h3 title={project ? undefined : title}
         className={cn(
           'font-heading text-[15px] sm:text-base font-semibold leading-snug tracking-tight line-clamp-2 [overflow-wrap:anywhere] transition-colors',
           selected ? 'text-white' : 'text-white group-hover:text-white',
@@ -204,10 +207,10 @@ export function MediaCard({
 
   if (href && !renaming) {
     return (
-      <Link href={href} onClick={onOpen} className="group block min-w-0" {...dragProps}>
+      <ProjectPreviewLink project={project} href={href} onClick={onOpen} className="group block min-w-0" {...dragProps}>
         {coverBlock}
         {textBlock}
-      </Link>
+      </ProjectPreviewLink>
     );
   }
 

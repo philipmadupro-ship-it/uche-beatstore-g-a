@@ -315,6 +315,7 @@ export default function ProjectsPage() {
 
               return (
                 <MediaCard
+                  project={project}
                   artworkSeed={project.id}
                   dragId={project.id}
                   kind="project"

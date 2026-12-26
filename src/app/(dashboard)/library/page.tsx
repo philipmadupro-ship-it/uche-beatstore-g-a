@@ -1,5 +1,6 @@
 'use client';
 
+import { ProjectPreviewLink } from '@/components/projects/ProjectPreviewLink';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { StudioMark } from '@/components/ui/StudioMark';
 
@@ -63,7 +64,7 @@ import { PickUpStrip } from '@/components/dashboard/PickUpStrip';
 import { EmptyHome } from '@/components/dashboard/EmptyHome';
 import { ContentShareModal } from '@/components/share/ContentShareModal';
 import { resolveColumns } from '@/lib/library/columns';
-import { useLibraryColumns } from '@/hooks/useLibraryColumns';
+import { useColumnLayout } from '@/hooks/useLibraryColumns';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { ColumnPicker } from '@/components/library/ColumnPicker';
 import { keyRank } from '@/lib/library/key-rank';
@@ -186,7 +187,7 @@ function LibraryWorkspace() {
 
   // Configured library columns, validated on the way out of storage — a saved
   // layout from an older build must not be able to render an unusable table.
-  const columnIds = useLibraryColumns((s) => s.columnIds);
+  const { columnIds } = useColumnLayout(isMobileViewport);
   const activeColumns = useMemo(() => resolveColumns(columnIds), [columnIds]);
 
   /* Plays, downloads and revenue live on three other tables, so they are
@@ -648,6 +649,10 @@ function LibraryWorkspace() {
   }, [tracks, filters.genres]);
   const tagOptions = useMemo(() => buildTagFacetOptions(tracks as TrackWithInlineTags[]), [tracks]);
 
+  const changeFilters = (next: LibraryFilters) => {
+    setFilters(next);
+    setActiveSmartId(null);
+  };
   const currentHeroTrack = currentTrack || filtered[0] || null;
   const heroCoverUrl = currentHeroTrack?.cover_url || null;
   const heroArtworkTags = useMemo(() => {
@@ -1201,9 +1206,45 @@ function LibraryWorkspace() {
     />
   );
 
+  const trackActions = (
+    <div className={compactTools && !selectMode ? 'hidden' : 'flex items-center gap-2 flex-wrap'}>
+      <LiquidGlassButton onClick={playAll} disabled={!filtered.length}>
+        <PlayGlyph size={12} className="mr-1.5" /> Play all
+      </LiquidGlassButton>
+      <LiquidGlassButton onClick={shuffleAll} disabled={!filtered.length}>
+        <Shuffle size={12} className="mr-1.5" /> Shuffle
+      </LiquidGlassButton>
+      {stale.length > 0 && (
+        <LiquidGlassButton onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
+          {bulkAnalyzing ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>{bulkAnalyzing.done}/{bulkAnalyzing.total}</span></> : <><Sparkles size={12} className="mr-1.5" /><span>Analyze {stale.length}</span></>}
+        </LiquidGlassButton>
+      )}
+      {autoTagPlan && autoTagPlan.tracksAffected > 0 && (
+        <LiquidGlassButton onClick={runAutoTag} disabled={autoTagging}>
+          {autoTagging
+            ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>Tagging…</span></>
+            : <><Tag size={12} className="mr-1.5" /><span>Auto-tag {autoTagPlan.tracksAffected}</span></>}
+        </LiquidGlassButton>
+      )}
+      <LiquidGlassButton
+        onClick={() => {
+          // Only the All tracks list has checkboxes. Pressing Select on
+          // Browse used to flip the button to "Done" and show nothing to select.
+          if (!selectMode && effectiveBrowseMode === 'sections') setBrowseMode('all');
+          setSelectMode((v) => !v);
+          setSelectedIds(new Set());
+        }}
+        active={selectMode}
+        className="ml-auto"
+      >
+        {selectMode ? 'Done' : 'Select'}
+      </LiquidGlassButton>
+    </div>
+  );
+
   return (
     <DashboardLayout>
-      <PageContainer className="md:pt-10">
+      <PageContainer className={showHomeContent ? 'md:pt-10' : 'md:pt-5'}>
         {/* Hero — gradient panel with the library "cover" tile, title,
             stats, and the two primary actions (Play / Shuffle). Builds on
             the same gradient + glass language as the project detail
@@ -1211,7 +1252,7 @@ function LibraryWorkspace() {
             toolbar sit underneath, outside the hero, so the hero only
             owns identity + primary intent. */}
         {/* ── Hero — Spotify-style: large cover + blurred backdrop ── */}
-        <div hidden={compactTools && !showHomeContent && !selectMode} className="relative mb-3 rounded-[20px] overflow-hidden border border-white/[0.06] transition-all duration-700">
+        <div className="relative mb-3 rounded-[20px] overflow-hidden border border-white/[0.06] transition-all duration-700">
           {/* Full-bleed blurred backdrop from cover art */}
           <div
             className="absolute inset-0 z-0 bg-cover bg-center scale-110 transition-all duration-700"
@@ -1262,39 +1303,7 @@ function LibraryWorkspace() {
                   ? [currentTrack.bpm && `${currentTrack.bpm} BPM`, currentTrack.key && `${currentTrack.key}${currentTrack.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ')
                   : `${tracks.length} track${tracks.length !== 1 ? 's' : ''}${totalDurationLabel ? ` · ${totalDurationLabel}` : ''}`}
               </p>
-              <div className={compactTools && !selectMode ? 'hidden' : 'flex items-center gap-2 flex-wrap'}>
-                <LiquidGlassButton onClick={playAll} disabled={!filtered.length}>
-                  <PlayGlyph size={12} className="mr-1.5" /> Play all
-                </LiquidGlassButton>
-                <LiquidGlassButton onClick={shuffleAll} disabled={!filtered.length}>
-                  <Shuffle size={12} className="mr-1.5" /> Shuffle
-                </LiquidGlassButton>
-                {stale.length > 0 && (
-                  <LiquidGlassButton onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
-                    {bulkAnalyzing ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>{bulkAnalyzing.done}/{bulkAnalyzing.total}</span></> : <><Sparkles size={12} className="mr-1.5" /><span>Analyze {stale.length}</span></>}
-                  </LiquidGlassButton>
-                )}
-                {autoTagPlan && autoTagPlan.tracksAffected > 0 && (
-                  <LiquidGlassButton onClick={runAutoTag} disabled={autoTagging}>
-                    {autoTagging
-                      ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>Tagging…</span></>
-                      : <><Tag size={12} className="mr-1.5" /><span>Auto-tag {autoTagPlan.tracksAffected}</span></>}
-                  </LiquidGlassButton>
-                )}
-                <LiquidGlassButton
-                  onClick={() => {
-                    // Only the All tracks list has checkboxes. Pressing Select on
-                    // Browse used to flip the button to "Done" and show nothing to select.
-                    if (!selectMode && effectiveBrowseMode === 'sections') setBrowseMode('all');
-                    setSelectMode((v) => !v);
-                    setSelectedIds(new Set());
-                  }}
-                  active={selectMode}
-                  className="ml-auto"
-                >
-                  {selectMode ? 'Done' : 'Select'}
-                </LiquidGlassButton>
-              </div>
+              {trackActions}
             </div>
           </div>
         </div>
@@ -1304,6 +1313,7 @@ function LibraryWorkspace() {
           <LiquidGlassButton active size="sm" className="min-h-8 px-3" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
             <Upload size={12} aria-hidden /> Upload
           </LiquidGlassButton>
+          {isMobileViewport && !showHomeContent && <ColumnPicker compact />}
           <button type="button" className="workspace-pill ml-auto inline-flex h-9 items-center gap-1 px-3 text-[11px] text-white/80 sm:hidden"
             aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>
             Tools <ChevronDown size={12} className={toolsOpen ? 'rotate-180' : ''} />
@@ -1315,11 +1325,11 @@ function LibraryWorkspace() {
 
           {/* New Release — split button with dropdown */}
           <div className="relative">
-            <div className="workspace-pill flex h-9 items-center rounded-full bg-white/[0.06] border border-white/[0.10] backdrop-blur-md hover:bg-white/[0.12] hover:border-white/[0.18] text-white transition-colors">
+            <div className="workspace-pill flex h-9 items-center rounded-md bg-white/[0.06] border border-white/[0.10] backdrop-blur-md hover:bg-white/[0.12] hover:border-white/[0.18] text-white transition-colors">
               <button
                 onClick={() => handleNewRelease('both')}
                 disabled={creatingRelease}
-                className="ctl-tap [--tap-y:5px] flex h-full items-center gap-1.5 rounded-l-full pl-3.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:opacity-60"
+                className="ctl-tap [--tap-y:5px] flex h-full items-center gap-1.5 rounded-l-md pl-3.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:opacity-60"
               >
                 {creatingRelease ? <Loader2 size={13} className="animate-spin" /> : <Rocket size={13} />}
                 New release
@@ -1327,7 +1337,7 @@ function LibraryWorkspace() {
               <div className="h-4 w-px bg-white/[0.12]" />
               <button
                 onClick={() => setReleaseDropdownOpen((v) => !v)}
-                className="ctl-tap [--tap-y:5px] flex h-full items-center rounded-r-full px-2.5 transition-colors hover:bg-white/[0.08]"
+                className="ctl-tap [--tap-y:5px] flex h-full items-center rounded-r-md px-2.5 transition-colors hover:bg-white/[0.08]"
                 aria-label="Release options"
               >
                 <ChevronDown size={12} />
@@ -1443,17 +1453,17 @@ function LibraryWorkspace() {
           </div>
           <div className="flex items-center gap-3">
           {/* Browse mode toggle */}
-          <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/[0.06] rounded-full p-0.5">
+          <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/[0.06] rounded-md p-0.5">
             <button
               onClick={() => setBrowseMode('sections')}
               aria-pressed={effectiveBrowseMode === 'sections'}
-              className={`px-3 py-1 rounded-full text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'sections' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
+              className={`px-3 py-1 rounded-md text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'sections' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
             >Browse</button>
             <button
               ref={allTracksToggleRef}
               onClick={() => setBrowseMode('all')}
               aria-pressed={effectiveBrowseMode === 'all'}
-              className={`px-3 py-1 rounded-full text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'all' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
+              className={`px-3 py-1 rounded-md text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'all' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
             >All tracks</button>
           </div>
           <GlassTabs label="Library layout" className="flex w-[128px] min-[360px]:w-[146px] sm:w-[300px]"
@@ -1491,6 +1501,7 @@ function LibraryWorkspace() {
             a hardcoded subset of the vocabulary. One toolbar, both views, so
             the filter you set in one is the filter that applies in the other. */}
         <LibraryToolbar
+          compact={isMobileViewport}
           search={search}
           onSearch={setSearch}
           showFilters={showFilters}
@@ -1498,41 +1509,21 @@ function LibraryWorkspace() {
           filtersActive={hasActiveFilters(filters)}
           filterCount={activeFilterCount(filters)}
         >
-            <ColumnPicker />
+            {!showHomeContent && !isMobileViewport && <ColumnPicker />}
             <Dropdown
               className="workspace-pill"
               value={sortMode}
               onChange={(v) => setSortMode(v as SortMode)}
               options={SORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
               label={isMobileViewport ? undefined : "Sort"}
+              triggerLabel={isMobileViewport ? 'Sort' : undefined}
+              align="right"
+              menuWidth={208}
               aria-label="Sort tracks"
             />
         </LibraryToolbar>
-        {effectiveBrowseMode === 'all' && genreOptions.length > 0 && (
-          <div role="group" aria-label="Filter by genre" className="mb-3 flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-hide">
-            {['', ...genreOptions].map((genre) => (
-              <button
-                key={genre}
-                type="button"
-                aria-pressed={genre ? filters.genres.has(genre) : filters.genres.size === 0}
-                onClick={() => {
-                  const genres = new Set(filters.genres);
-                  if (!genre) genres.clear();
-                  else if (genres.has(genre)) genres.delete(genre);
-                  else genres.add(genre);
-                  setFilters({ ...filters, genres });
-                  setActiveSmartId(null);
-                }}
-                className="shrink-0 rounded-full border border-white/10 px-3 py-2 font-mono text-[10px] text-white/65 transition-colors hover:bg-white/10 focus-visible:outline-white aria-pressed:border-white/30 aria-pressed:bg-white/15 aria-pressed:text-white"
-              >
-                {genre || 'All genres'}
-              </button>
-            ))}
-          </div>
-        )}
-
         {showFilters && !isMobileViewport && (
-          <FilterBar filters={filters} onChange={setFilters} triageCounts={triageCounts} tagOptions={tagOptions} />
+          <FilterBar filters={filters} onChange={changeFilters} triageCounts={triageCounts} tagOptions={tagOptions} genreOptions={genreOptions} />
         )}
         <Drawer
           open={showFilters && isMobileViewport}
@@ -1542,7 +1533,7 @@ function LibraryWorkspace() {
           description={`${filtered.length} track${filtered.length === 1 ? '' : 's'} shown`}
           contentClassName="pb-8"
         >
-          <FilterBar filters={filters} onChange={setFilters} embedded triageCounts={triageCounts} tagOptions={tagOptions} />
+          <FilterBar filters={filters} onChange={changeFilters} embedded triageCounts={triageCounts} tagOptions={tagOptions} genreOptions={genreOptions} />
         </Drawer>
 
         {effectiveBrowseMode === 'all' && (
@@ -1553,7 +1544,7 @@ function LibraryWorkspace() {
           <div className="flex items-center gap-2 flex-wrap mb-4">
             <span className="hidden sm:inline text-[9px] font-mono uppercase tracking-wider text-white/40 shrink-0">Smart playlists:</span>
             {smartPlaylists.map((sp) => (
-              <span key={sp.id} className={`group inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-[10px] font-medium border transition-all ${
+              <span key={sp.id} className={`group inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-md text-[10px] font-medium border transition-all ${
                 activeSmartId === sp.id ? 'bg-white/[0.14] text-white border-white/30' : 'border-white/10 text-white/60 hover:text-white hover:border-white/20'
               }`}>
                 <button onClick={() => applySmartPlaylist(sp)} className="flex items-center gap-1.5">
@@ -1565,7 +1556,7 @@ function LibraryWorkspace() {
               </span>
             ))}
             {hasActiveFilters(filters) && (
-              <button onClick={saveSmartPlaylist} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium border border-dashed border-white/20 text-white/60 hover:text-white hover:border-white/30 transition-all">
+              <button onClick={saveSmartPlaylist} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-medium border border-dashed border-white/20 text-white/60 hover:text-white hover:border-white/30 transition-all">
                 <Sparkles size={9} />Save current filter
               </button>
             )}
@@ -1719,9 +1710,10 @@ function LibraryWorkspace() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-4 mb-8">
+          <div key={JSON.stringify(serializeFilters(filters))} className="library-results grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-4 mb-8">
             {pageTracks.map((t) => (
               <TrackGridCard
+                compact={isMobileViewport}
                 columns={activeColumns}
                 columnStats={columnStats}
                 key={t.id}
@@ -1746,7 +1738,7 @@ function LibraryWorkspace() {
             <button
               onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
               disabled={currentPage === 0}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-white/[0.04] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/10 bg-white/[0.04] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
               <ChevronLeft size={13} /> Previous
             </button>
@@ -1759,7 +1751,7 @@ function LibraryWorkspace() {
                   <button
                     key={page}
                     onClick={() => setCurrentPage(page)}
-                    className={`w-7 h-7 rounded-full text-[11px] font-mono tabular-nums transition-colors ${
+                    className={`w-7 h-7 rounded-md text-[11px] font-mono tabular-nums transition-colors ${
                       page === currentPage
                         ? 'bg-white/[0.14] text-white font-bold'
                         : 'text-white/60 hover:text-white hover:bg-white/[0.06]'
@@ -1771,7 +1763,7 @@ function LibraryWorkspace() {
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={currentPage >= totalPages - 1}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-white/[0.04] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/10 bg-white/[0.04] text-[11px] font-medium text-white/60 hover:text-white hover:border-white/20 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
             >
               Next <ChevronRight size={13} />
             </button>
@@ -1925,7 +1917,7 @@ function LibraryWorkspace() {
                       await fetchTracks();
                       toast.success(`Set ${ids.length} tracks to ${l}`);
                     }}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-medium border transition-all disabled:opacity-40 ${cls}`}
+                    className={`px-2.5 py-1 rounded-md text-[10px] font-medium border transition-all disabled:opacity-40 ${cls}`}
                   >{l}</button>
                 ))}
               </div>
@@ -2043,16 +2035,16 @@ function CollectionCover({ item, kind }: {
 }) {
   const count = item.track_count ?? 0;
   return (
-    <Link href={`/${kind}s/${item.id}`} className="group block w-[38vw] max-w-[190px] shrink-0 snap-start rounded-lg focus-visible:outline-white">
+    <ProjectPreviewLink project={kind === 'project' ? item as HomeProject : undefined} href={`/${kind}s/${item.id}`} className="group block w-[38vw] max-w-[190px] shrink-0 snap-start rounded-lg focus-visible:outline-white">
       <div className="relative mb-2 aspect-square overflow-hidden rounded-[9px] shadow-[0_6px_14px_-5px_#000c] bg-white/5 ring-1 ring-inset ring-white/10">
         <CollectionArtwork item={item} kind={kind} />
         <span className="absolute bottom-2 right-2 grid size-8 place-items-center rounded-xl border border-white/20 bg-black/35 opacity-0 backdrop-blur-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
           <ArrowRight size={15} aria-hidden />
         </span>
       </div>
-      <p title={item.name} className="truncate font-mono text-[13px] font-semibold text-white">{item.name}</p>
+      <p title={kind === 'project' ? undefined : item.name} className="truncate font-mono text-[13px] font-semibold text-white">{item.name}</p>
       <p className="mt-1 font-mono text-[10px] text-white/60">{count} {count === 1 ? 'track' : 'tracks'}</p>
-    </Link>
+    </ProjectPreviewLink>
   );
 }
 

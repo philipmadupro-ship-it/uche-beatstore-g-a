@@ -21,6 +21,8 @@ interface Props<T extends string = string> {
   options: DropdownOption<T>[];
   /** Static label shown before the value (e.g. "Sort:"). */
   label?: string;
+  /** Compact trigger caption. The open list still exposes the full value. */
+  triggerLabel?: string;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -57,6 +59,7 @@ export function Dropdown<T extends string = string>({
   onChange,
   options,
   label,
+  triggerLabel,
   placeholder = 'Select',
   disabled,
   className,
@@ -190,7 +193,7 @@ export function Dropdown<T extends string = string>({
         )}
       >
         {label && <span className="text-white/60 font-mono uppercase tracking-wider text-[10px]">{label}</span>}
-        <span className="flex-1 text-left truncate">{display}</span>
+        <span className="flex-1 text-left truncate">{triggerLabel ?? display}</span>
         <ChevronDown size={ICON_SIZE.xs} aria-hidden className={cn('text-white/60 transition-transform shrink-0', open && 'rotate-180')} />
       </button>
 

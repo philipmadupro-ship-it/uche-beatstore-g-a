@@ -6,11 +6,11 @@
   box-shadow: inset 0 1px #ffffff0b, 0 3px 12px #0001;
   backdrop-filter: blur(16px);
   color: #e8e8e8;
-  transition: background-color .18s, border-color .18s, box-shadow .22s, scale .15s;
+  transition: background-color .18s, border-color .18s, box-shadow .22s, scale .13s, translate .13s;
 }
 .workspace-pill, .workspace-field {
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: var(--workspace-radius, 999px);
 }
 .workspace-pill {
   font: 600 11px/1.3 var(--font-mono, monospace);
@@ -48,6 +48,7 @@
 /* Apply the neutral palette to dashboard portals as well as the page.
    Public store themes keep their own producer-selected colours. */
 body:has(.beat-workspace) {
+  --workspace-radius: 6px;
   --background-primary: #090909;
   --background-secondary: #111;
   --background-elevated: #191919;
@@ -88,4 +89,29 @@ body:has(.beat-workspace) {
 }
 @media (min-width: 1024px) {
   .workspace-hub { min-height: 44px; }
+}
+
+/* Keep the shape local to producer controls. Artwork, status dots and sliders
+   keep their own geometry, as do the public store and share pages. */
+.beat-workspace :is(button, a, input[type="search"]).rounded-full {
+  border-radius: var(--workspace-radius);
+}
+
+body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
+  border-radius: var(--workspace-radius);
+  animation-duration: 150ms;
+}
+@keyframes library-results-in {
+  from { opacity: .65; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library-results { animation: library-results-in 180ms ease-out; }
+  @media (hover: hover) {
+    .beat-workspace .workspace-pill:not(:disabled):hover { translate: 0 -1px; }
+  }
+  .beat-workspace .workspace-pill:not(:disabled):active { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beat-workspace :is(.workspace-pill, .workspace-field, .workspace-tile) { transition: none; }
 }

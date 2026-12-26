@@ -12,6 +12,7 @@ import { usePlayer } from '@/hooks/usePlayer';
 import { useRating } from '@/hooks/useRating';
 import { isInteractiveDragStartTarget, setTrackDragData } from '@/lib/dnd';
 import { SessionFitMarkers } from './SessionFitMarkers';
+import { TrackSummary } from './TrackSummary';
 import { RowWaveform } from './RowWaveform';
 import { useOfflineTrack } from '@/hooks/useOfflineCache';
 import { assetContentKey } from '@/lib/assets';
@@ -550,6 +551,8 @@ function TrackCardImpl({
             {displayTitle}
           </h4>
         )}
+        {columns && <div className="md:hidden"><TrackSummary track={track} columns={columns} stats={columnStats} onPlay={onPlayClick} selectable={selectable} /></div>}
+        <div className={columns ? 'hidden md:block' : undefined}>
         {/* Metadata as discrete cells rather than a ' · ' string: BPM and key
             are the two values a producer scans for, and a run-on line makes
             them hunt. Separators are rendered, not typed, so a missing value
@@ -575,6 +578,8 @@ function TrackCardImpl({
           {!track.bpm && !track.key && !track.type ? <span>—</span> : null}
         </div>
 
+        </div>
+        {!columns && <>
         {/* Mobile-only continuation of the row.
             Below `md` the tags, time and rating columns are all hidden, which
             left a phone showing a title and nothing else — while the project's
@@ -611,6 +616,7 @@ function TrackCardImpl({
             </>
           ) : null}
         </div>
+        </>}
       </div>
 
       {columns ? (
@@ -811,7 +817,7 @@ function TrackCardImpl({
             align="right"
             label="Track actions"
             width={248}
-            triggerClassName="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-[#8B8273] transition-colors hover:bg-white/[0.06] hover:text-white"
+            triggerClassName="flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-white/60 transition-colors hover:bg-white/[0.06] hover:text-white"
           />
         )}
       </div>

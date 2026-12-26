@@ -4,15 +4,15 @@ import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useSessionContext } from '@/hooks/useSessionContext';
-import { resolveColumns } from '@/lib/library/columns';
+import { MOBILE_COLUMN_IDS, resolveColumns } from '@/lib/library/columns';
 import { TrackGridCard } from './TrackGridCard';
 import type { Track } from '@/lib/types';
 
-function renderCard(track: Track, ids?: string[]) {
+function renderCard(track: Track, ids?: string[], compact = false) {
   const qc = new QueryClient();
   return render(
     <QueryClientProvider client={qc}>
-      <TrackGridCard track={track} columns={resolveColumns(ids)} />
+      <TrackGridCard compact={compact} track={track} columns={resolveColumns(ids)} />
     </QueryClientProvider>,
   );
 }
@@ -55,4 +55,15 @@ it('renders chosen grid fields in order and omits hidden metadata', () => {
   expect(container.textContent).toContain('Key FmBPM 140');
   expect(container.textContent).not.toContain('2:00');
   expect(container.querySelector('[aria-label^="Rate "]')).toBeNull();
+});
+
+it('keeps only essential metadata on compact cards by default', () => {
+  const { container } = renderCard({ ...baseTrack, description: 'Muted piano', rating: 5 }, MOBILE_COLUMN_IDS, true);
+  expect(container.textContent).toBe('Night Shift140 BPMFm2:00');
+  expect(container.querySelector('[aria-label^="Rate "]')).toBeNull();
+});
+
+it('renders custom phone columns without displaying descriptions', () => {
+  const { container } = renderCard({ ...baseTrack, description: 'Muted piano', rating: 5 }, ['key', 'rating'], true);
+  expect(container.textContent).toBe('Night ShiftFmRating 5');
 });
