@@ -62,7 +62,7 @@ function readCollapsed(): boolean {
 }
 
 /** Height of everything in the Now Playing card that is not the cover or the visual stage, plus the outer margin. Measured by e2e/store-nowplaying-layout. */
-const NOW_PLAYING_CHROME_PX = 425;
+const NOW_PLAYING_CHROME_PX = 385;
 
 export function PlayerBar({
   publicStore = false,
@@ -116,10 +116,7 @@ export function PlayerBar({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  // Cover min(28vh, 240px) and stage min(22vh, 200px). Everything else in the card
-  // (header, title, chips, scrubber, transport, volume) is fixed chrome; when the
-  // viewport cannot hold both ideals the stage gives way first (floor 110), then the
-  // cover (floor 160) — never the scrubber.
+  // Preserve the square cover and keep the waveform and controls in reach.
   const idealCover = Math.min(viewportH * 0.385, 328);
   const idealStage = Math.min(viewportH * 0.155, 150);
   const budget = viewportH - NOW_PLAYING_CHROME_PX;

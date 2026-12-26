@@ -2,13 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { StudioMark } from '@/components/ui/StudioMark';
 import { BandScrubber } from '@/components/visuals/BandScrubber';
-import { GlassTabs } from '@/components/ui/GlassTabs';
-
-const modes = ['Spectrum', 'Imager'] as const;
-type Mode = typeof modes[number];
-const key = 'u2c-player-module';
 
 export function SignalView({ src, bpm, time, height, scrubber }: {
   scrubber: React.ComponentProps<typeof BandScrubber>;
@@ -17,12 +11,6 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
   time: number;
   height: number;
 }) {
-  const [mode, setMode] = useState<Mode>(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      return modes.find(item => item === saved) ?? 'Spectrum';
-    } catch { return 'Spectrum'; }
-  });
   const canvas = useRef<HTMLCanvasElement>(null);
   const wave = useRef<HTMLCanvasElement>(null);
   const [waveHeight, setWaveHeight] = useState(94);
@@ -39,8 +27,8 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
   }, []);
   const worker = useRef<Worker | null>(null);
   const reduced = useReducedMotion();
-  const position = useRef({ mode, time, reduced });
-  useEffect(() => { position.current = { mode, time, reduced }; }, [mode, time, reduced]);
+  const position = useRef({ time, reduced });
+  useEffect(() => { position.current = { time, reduced }; }, [time, reduced]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -78,14 +66,14 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
       const L = audio.getChannelData(0).slice();
       const R = audio.numberOfChannels > 1 ? audio.getChannelData(1).slice() : L;
       const engine = new Worker('/addons/u2c-studio/player-meter.js', { type: 'module' });
-      let busy: Mode | null = null;
+      let busy = false;
       let interval = 0;
       engine.onerror = () => { clearInterval(interval); fail(); };
       worker.current = engine;
       engine.postMessage({ L, R, sr: audio.sampleRate, beat: 60 / Math.max(50, bpm || 120) },
         L === R ? [L.buffer] : [L.buffer, R.buffer]);
       engine.onmessage = ({ data }: MessageEvent<{ bitmap: ImageBitmap; waveform: ImageBitmap }>) => {
-        if (!signal.aborted && busy === position.current.mode) {
+        if (!signal.aborted) {
           ctx.clearRect(0, 0, 960, 440);
           ctx.drawImage(data.bitmap, 0, 0, 960, 440);
           if (lower && waveCtx) {
@@ -97,23 +85,23 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
             waveCtx.drawImage(data.waveform, 0, 0);
             lower.hidden = false;
           }
-          el?.setAttribute('data-rendered', busy);
+          el?.setAttribute('data-rendered', 'Spectrum');
         }
         data.bitmap.close();
         data.waveform.close();
-        busy = null;
+        busy = false;
       };
       let last = '';
       interval = window.setInterval(() => {
-        const { time, mode, reduced } = position.current;
+        const { time, reduced } = position.current;
         if (busy || document.hidden || !el?.clientWidth) return;
         const height = Math.round(960 * el.clientHeight / el.clientWidth);
         const wide = el.clientWidth >= 480;
-        const frame = mode + ':' + wide + ':' + height + ':' + Math.floor(time * (reduced ? 1 : 30));
+        const frame = String(wide) + ':' + height + ':' + Math.floor(time * (reduced ? 1 : 30));
         if (frame === last) return;
-        busy = mode;
+        busy = true;
         last = frame;
-        engine.postMessage({ time, height, wide, mode: mode.toLowerCase() });
+        engine.postMessage({ time, height, wide });
       }, 33);
       signal.addEventListener('abort', () => clearInterval(interval));
     }
@@ -126,13 +114,8 @@ export function SignalView({ src, bpm, time, height, scrubber }: {
   }, [src, bpm]);
 
   return <div className="min-w-0">
-    <canvas ref={canvas} width={960} height={440} style={{ height }} aria-label={mode}
-      data-testid="audio-visual-canvas" className="my-2 w-full rounded-xl bg-black/40" />
-    <GlassTabs label="Studio module" className="flex" options={modes} value={mode}
-      onChange={next => {
-        setMode(next);
-        try { localStorage.setItem(key, next); } catch { /* Session only. */ }
-      }} render={name => <><StudioMark name={name === 'Spectrum' ? 'waves' : 'orb'} size={24} />{name}</>} />
+    <canvas ref={canvas} width={960} height={440} style={{ height }} aria-label="Spectrum"
+      data-testid="audio-visual-canvas" className="mt-2 w-full rounded-xl bg-black/40" />
     <BandScrubber {...scrubber} className="mt-2" height={waveHeight}
       visibleSeconds={4 * 60 / Math.max(50, bpm || 120)}
       overlay={<canvas hidden ref={wave} width={984} height={280} aria-hidden

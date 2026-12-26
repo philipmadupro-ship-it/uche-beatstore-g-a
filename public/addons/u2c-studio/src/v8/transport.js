@@ -29,11 +29,11 @@ export function icon(c, name, cx, cy, s, col, fill = false) {
   c.restore();
 }
 
-export function drawTransport(c, ink, trX, trY, compact, beatE, playing = true, shuffle = false, repeat = false) {
+export function drawTransport(c, ink, trX, trY, compact, beatE, playing = true, shuffle = false, repeat = false, playScale = 1) {
   const sp = compact ? 54 : 76, dim = rgba(ink, 0.55);
   if (compact) { icon(c, 'prev', trX - sp, trY, 22, ink); icon(c, 'next', trX + sp, trY, 22, ink); }
   else { icon(c, 'shuffle', trX - 2 * sp, trY, 24, shuffle ? ink : dim); icon(c, 'prev', trX - sp, trY, 24, ink); icon(c, 'next', trX + sp, trY, 24, ink); icon(c, 'repeat', trX + 2 * sp, trY, 24, repeat ? ink : dim); }
-  const pr = compact ? 26 : 32, ps = 1 + 0.07 * beatE;   // pause pill: outline + two bars, a subtle pulse
+  const pr = (compact ? 26 : 32) * playScale, ps = 1 + 0.07 * beatE;   // pause pill: outline + two bars, a subtle pulse
   c.save(); c.translate(trX, trY); c.scale(ps, ps); c.strokeStyle = rgba(ink, 0.85); c.lineWidth = 1.6; c.stroke(rr(-pr * 1.55, -pr * 0.78, pr * 3.1, pr * 1.56, pr * 0.78)); c.fillStyle = rgba(ink, 0.06); c.fill(rr(-pr * 1.55, -pr * 0.78, pr * 3.1, pr * 1.56, pr * 0.78)); c.restore();
-  icon(c, playing ? 'pause' : 'play', trX, trY, compact ? 22 : 26, ink, true);
+  icon(c, playing ? 'pause' : 'play', trX, trY, (compact ? 22 : 26) * Math.sqrt(playScale), ink, true);
 }

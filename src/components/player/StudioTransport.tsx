@@ -1,9 +1,16 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Loader2 } from 'lucide-react';
 import { drawTransport } from '../../../public/addons/u2c-studio/src/v8/transport.js';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+
+const phone = () => window.matchMedia('(max-width: 639px)');
+function subscribePhone(update: () => void) {
+  const media = phone();
+  media.addEventListener('change', update);
+  return () => media.removeEventListener('change', update);
+}
 
 interface Props {
   time: number;
@@ -24,6 +31,7 @@ interface Props {
 // The film draws the controls. Native buttons above it handle touch, keyboard and screen readers.
 export function StudioTransport({ time, bpm, playing, canPlay, buffering, title,
   onPrev, onPlay, onNext, shuffle, repeat, toggleShuffle, cycleRepeat }: Props) {
+  const mobile = useSyncExternalStore(subscribePhone, () => phone().matches, () => false);
   const compact = !toggleShuffle;
   const reduced = useReducedMotion();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -36,8 +44,8 @@ export function StudioTransport({ time, bpm, playing, canPlay, buffering, title,
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const pulse = playing && !reduced && bpm ? Math.exp(-(time % (60 / bpm)) / 0.16) : 0;
-    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating);
-  }, [width, height, compact, time, bpm, playing, reduced, shuffle, repeating]);
+    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.8 : 1);
+  }, [width, height, compact, mobile, time, bpm, playing, reduced, shuffle, repeating]);
 
   const target = 'relative grid h-full flex-1 place-items-center rounded-full hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-white';
   return <div className={compact ? 'relative flex h-11 w-[132px] shrink-0' : 'relative mx-auto my-1 flex h-[52px] w-full max-w-[320px]'}>

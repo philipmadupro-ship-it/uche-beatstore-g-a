@@ -30,8 +30,7 @@ import { pickUpWhereLeftOff } from '@/lib/dashboard/continue';
 import { getCached, setCached } from '@/lib/client-cache';
 import { usePlayer } from '@/hooks/usePlayer';
 import { DropZone } from '@/components/upload/DropZone';
-import { useUploadPreset } from '@/lib/upload/preset-store';
-import { UploadOptions, UPLOAD_TYPE_OPTIONS } from '@/components/upload/UploadOptions';
+import { UploadOptions } from '@/components/upload/UploadOptions';
 import { TrackCard } from '@/components/tracks/TrackCard';
 import { TrackDetailsDrawer } from '@/components/tracks/TrackDetailsDrawer';
 import { Track, Playlist, Project } from '@/lib/types';
@@ -168,8 +167,6 @@ function LibraryWorkspace() {
   const [sortMode, setSortMode] = useState<SortMode>('recent');
   // Launches the DropZone's file picker from the hero "Upload beat" button —
   // the button used to just scroll to a drop panel at the bottom of the page.
-  const uploadType = useUploadPreset(state => state.type);
-  const uploadLabel = UPLOAD_TYPE_OPTIONS.find(option => option.value === uploadType)?.label.toLowerCase() ?? 'beat';
   const uploadOpenRef = useRef<(() => void) | null>(null);
   // Batch-select state for delete. Same UX as the playlists page —
   // a "Select" toggle near the bulk-analyze button activates select
@@ -1304,8 +1301,8 @@ function LibraryWorkspace() {
 
         {/* ── Quick actions ──────────────────────────────────────── */}
         <div className="flex items-center gap-x-2 gap-y-3 mb-5 flex-wrap">
-          <LiquidGlassButton active size="md" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
-            <Upload size={13} /> Upload {uploadLabel}
+          <LiquidGlassButton active size="sm" className="min-h-8 px-3" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
+            <Upload size={12} aria-hidden /> Upload
           </LiquidGlassButton>
           <button type="button" className="workspace-pill ml-auto inline-flex h-9 items-center gap-1 px-3 text-[11px] text-white/80 sm:hidden"
             aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>

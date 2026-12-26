@@ -43,6 +43,9 @@ async function openNowPlaying(page: Page) {
   await page.locator('[role="dialog"]').getByRole('button', { name: 'Play', exact: true }).first().click();
   await page.waitForFunction(() => ((document.querySelector('audio') as HTMLAudioElement | null)?.currentTime ?? 0) > 0.3, null, { timeout: 10_000 });
   await page.keyboard.press('Escape');
+  // The expanded Next development badge can cover the phone's bottom-left artwork.
+  const badge = page.getByRole('button', { name: 'Collapse issues badge' });
+  if (await badge.isVisible()) await badge.click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
   await expect(page.getByRole('dialog', { name: 'Now playing' })).toBeVisible();
 }
@@ -90,29 +93,25 @@ for (const vp of [
   });
 }
 
-test('signal views keep the same playing audio and support keyboard seeking', async ({ page }) => {
+test('spectrum and waveform keep the same playing audio and support keyboard seeking', async ({ page }) => {
   await openNowPlaying(page);
   const dialog = page.getByRole('dialog', { name: 'Now playing' });
   const audio = await page.locator('audio').elementHandle();
   if (!audio) throw new Error('Missing audio element');
   const before = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
-  for (const name of ['Spectrum', 'Imager']) {
-    const button = dialog.getByRole('button', { name, exact: true });
-    await button.click();
-    await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    await expect(dialog.getByTestId('audio-visual-canvas')).toHaveAttribute('data-rendered', name);
-  }
+  const spectrum = dialog.getByTestId('audio-visual-canvas');
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
+  await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Imager' })).toHaveCount(0);
   await expect.poll(() => audio.evaluate(el => {
     const player = el as HTMLAudioElement;
     return player.isConnected && !player.paused ? player.currentTime : -1;
   })).toBeGreaterThan(before);
-  await dialog.getByRole('button', { name: 'Spectrum' }).click();
   await dialog.getByRole('slider', { name: /Seek/ }).press('Home');
   await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeLessThan(0.5);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
-  await expect(dialog.getByRole('button', { name: 'Spectrum' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
 });
 
 test('the current queue row pauses and resumes the same track', async ({ page }) => {

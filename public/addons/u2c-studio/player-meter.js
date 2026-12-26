@@ -55,7 +55,7 @@ self.onmessage = ({ data }) => {
     const { chrome } = windowChrome({
       c, L: core, S: stage, LOOK: 'player', port: !data.wide, PL: { icon },
       V: (_, fallback) => fallback,
-      WIN: key => DEFAULT_TAGS.windows[key === 'session' ? 'wave' : key === 'stereo' ? 'gonio' : key],
+      WIN: key => DEFAULT_TAGS.windows[key === 'session' ? 'wave' : key],
       contentOf: key => key === 'session' ? 'waveform' : key,
     });
     return chrome(id, [0, 0, c.canvas.width, c.canvas.height], 6, local, stage, false);
@@ -63,10 +63,7 @@ self.onmessage = ({ data }) => {
   if (canvas.height !== data.height) canvas.height = data.height;
 
   ctx.save();
-  const rect = frame(ctx, data.mode === 'imager' ? 'stereo' : 'spectrum');
-  // Same wide orbit, width / correlation / balance and four bands as film.js.
-  if (data.mode === 'imager') views.stereo(ctx, stage, rect, local, 1, { variant: 'player' });
-  else views.spectrum(ctx, stage, rect, local, 1);
+  views.spectrum(ctx, stage, frame(ctx, 'spectrum'), local, 1);
   ctx.restore();
   const bitmap = canvas.transferToImageBitmap();
   const [, , width, height] = LAYOUT.player[data.wide ? '169' : '916'].session;
