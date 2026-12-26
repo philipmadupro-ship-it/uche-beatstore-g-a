@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Search, Music, Library, Plus, GripVertical, X, Tag, CheckSquare } from 'lucide-react';
 import { TrackCard, TRACK_ROW_GRID } from '@/components/tracks/TrackCard';
+import { libraryGenre, type TrackTagLike } from '@/lib/library/tag-filter';
 import { Track } from '@/lib/types';
 
 interface Props {
@@ -36,8 +37,8 @@ interface Props {
   rowAddon?: (t: Track) => React.ReactNode;
 }
 
-type InlineTrackTag = { tag: string; category?: string | null };
-type TrackWithInlineTags = Track & { track_tags?: InlineTrackTag[] };
+const projectTag = (tag: TrackTagLike) => libraryGenre(tag) ?? tag.tag.trim();
+type TrackWithInlineTags = Track & { track_tags?: TrackTagLike[] };
 
 /**
  * Tabs row + search + track table for the project detail page.
@@ -62,7 +63,7 @@ export function ProjectTrackList({
   const availableTags = useMemo(() => {
     const s = new Set<string>();
     for (const t of filtered) {
-      for (const tt of (t as TrackWithInlineTags).track_tags ?? []) s.add(tt.tag);
+      for (const tt of (t as TrackWithInlineTags).track_tags ?? []) s.add(projectTag(tt));
     }
     return [...s].sort();
   }, [filtered]);
@@ -70,7 +71,7 @@ export function ProjectTrackList({
   const visibleTracks = useMemo(() => {
     if (selectedTags.size === 0) return filtered;
     return filtered.filter((t) => {
-      const tags = ((t as TrackWithInlineTags).track_tags ?? []).map((tt) => tt.tag);
+      const tags = ((t as TrackWithInlineTags).track_tags ?? []).map(projectTag);
       return [...selectedTags].every((sel) => tags.includes(sel));
     });
   }, [filtered, selectedTags]);
@@ -121,26 +122,25 @@ export function ProjectTrackList({
     <>
       {/* Tabs + Search */}
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-        <div className="flex items-center gap-1 flex-wrap">
+        <div className="flex max-w-full items-center gap-1 overflow-x-auto scrollbar-hide">
           {tabs.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 text-[11px] font-medium rounded-md transition-colors ${
-                activeTab === tab ? 'bg-white/10 text-white font-bold' : 'text-white/50 hover:text-white'
-              }`}
+              aria-pressed={activeTab === tab}
+              className="shrink-0 rounded-md px-3 py-1.5 text-[11px] text-white/65 transition-colors hover:text-white aria-pressed:bg-white/15 aria-pressed:text-white"
             >
               {tab}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           {canSelect && (
             <button
               type="button"
               onClick={onToggleSelectMode}
               aria-pressed={selectMode}
-              className={`flex min-h-9 items-center gap-2 rounded-md border px-3 text-[10px] font-mono uppercase tracking-[0.14em] transition-colors ${
+              className={`workspace-pill flex min-h-9 items-center gap-2 rounded-md border px-3 text-[10px] font-mono uppercase tracking-[0.14em] transition-colors ${
                 selectMode
                   ? 'border-white/40 bg-white/15 text-white font-bold'
                   : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white'
@@ -150,12 +150,13 @@ export function ProjectTrackList({
               {selectMode ? 'Done' : 'Select'}
             </button>
           )}
-          <div className="relative w-56 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={12} />
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <Search className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 text-white/40" size={12} />
             <input
-              type="text"
+              type="search"
+              aria-label="Search tracks or tags"
               placeholder="Search tracks or tags"
-              className="w-full bg-white/[0.04] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 transition-colors"
+              className="workspace-field w-full bg-white/[0.04] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 transition-colors"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -170,8 +171,8 @@ export function ProjectTrackList({
           {availableTags.map((tag) => {
             const on = selectedTags.has(tag);
             return (
-              <button key={tag} onClick={() => toggleTag(tag)}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-medium border transition-all ${
+              <button key={tag} aria-pressed={on} onClick={() => toggleTag(tag)}
+                className={`project-tag tap min-h-7 rounded-md border px-2.5 py-1 text-[10px] font-medium transition-colors ${
                   on ? 'bg-white/[0.14] text-white border-white/30' : 'bg-white/[0.04] border-white/10 text-white/60 hover:text-white hover:border-white/20'
                 }`}>
                 {tag}
@@ -188,10 +189,10 @@ export function ProjectTrackList({
       )}
 
       {/* Track list */}
-      <div className="space-y-1.5 pb-1 mb-32">
+      <div className="space-y-1.5 pb-1 mb-6">
         {/* Header mirrors the Store-style product row: cover/play,
             title/meta, vibe, time, rating/offline, actions. */}
-        <div className={`hidden md:grid ${TRACK_ROW_GRID} items-center gap-4 border border-transparent px-3 h-8 text-[9px] font-mono uppercase tracking-wider text-white/40`}>
+        <div className={`hidden md:grid ${TRACK_ROW_GRID} items-center gap-4 border border-transparent px-3 h-8 text-[9px] font-mono uppercase tracking-wider text-white/65`}>
           {selectable ? (
             <span className="flex items-center justify-center">
               <input
@@ -218,10 +219,10 @@ export function ProjectTrackList({
               <Music size={16} className="text-white/40" />
             </div>
             {selectedTags.size > 0 || searchQuery ? (
-              <p className="text-[11px] font-mono uppercase tracking-wider text-white/40">No tracks match</p>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-white/65">No tracks match</p>
             ) : (
               <>
-                <p className="text-[11px] font-mono uppercase tracking-wider text-white/40">No tracks in this project</p>
+                <p className="text-[11px] font-mono uppercase tracking-wider text-white/65">No tracks in this project</p>
                 <div className="flex items-center gap-3 mt-1">
                   <button onClick={onAddFromLibrary} className="text-[11px] text-white hover:text-white/80 font-medium flex items-center gap-1">
                     <Library size={11} /> Add from library

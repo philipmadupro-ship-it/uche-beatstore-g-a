@@ -444,7 +444,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
       {!recipient && <button
         onClick={() => set({ offlineOnly: !filters.offlineOnly })}
         aria-pressed={filters.offlineOnly}
-        className={`tap min-h-8 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
+        className={`workspace-pill tap min-h-8 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
           filters.offlineOnly
             ? 'border-white/25 bg-white/[0.13] text-white'
             : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80'
@@ -455,7 +455,7 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
 
   return (
     <div className={cn(
-'ui-pop duration-200',
+      'vault-filters ui-pop duration-200',
       embedded ? 'space-y-3 pb-2' : 'mb-4 rounded-xl border border-white/10 bg-white/[0.02] p-3',
     )}>
       <div className="flex flex-wrap items-center gap-1.5">{facets}</div>
@@ -509,9 +509,10 @@ function FacetMenu({
         <button
           ref={ref as (el: HTMLButtonElement | null) => void}
           onClick={toggle}
+          data-active={active}
           aria-expanded={open}
           aria-haspopup="true"
-          className={`tap inline-flex min-h-8 items-center gap-1.5 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
+          className={`workspace-pill tap inline-flex min-h-8 items-center gap-1.5 rounded-md border px-3 py-1 text-[11px] font-medium backdrop-blur-md transition-colors ${
             active || open
               ? 'border-white/25 bg-white/[0.13] text-white'
               : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white/80'
@@ -557,9 +558,9 @@ function FacetLabel({ children }: { children: React.ReactNode }) {
 
 function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 bg-white/[0.05] border border-white/20 rounded-md pl-2.5 pr-1.5 py-1 text-[10px] text-white font-mono">
+    <span className="vault-chip inline-flex items-center gap-1 bg-white/[0.05] border border-white/20 rounded-md pl-2.5 pr-1.5 py-1 text-[10px] text-white font-mono">
       {label}
-      <button onClick={onRemove} className="text-white/60 hover:text-white transition-colors leading-none">
+      <button aria-label={`Remove ${label}`} onClick={onRemove} className="text-white/60 hover:text-white transition-colors leading-none">
         <X size={9} />
       </button>
     </span>

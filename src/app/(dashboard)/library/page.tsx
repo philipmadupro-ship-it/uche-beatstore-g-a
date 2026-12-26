@@ -1244,15 +1244,8 @@ function LibraryWorkspace() {
 
   return (
     <DashboardLayout>
-      <PageContainer className={showHomeContent ? 'md:pt-10' : 'md:pt-5'}>
-        {/* Hero — gradient panel with the library "cover" tile, title,
-            stats, and the two primary actions (Play / Shuffle). Builds on
-            the same gradient + glass language as the project detail
-            cover, only flatter and wider. Filter chips and the secondary
-            toolbar sit underneath, outside the hero, so the hero only
-            owns identity + primary intent. */}
-        {/* ── Hero — Spotify-style: large cover + blurred backdrop ── */}
-        <div className="relative mb-3 rounded-[20px] overflow-hidden border border-white/[0.06] transition-all duration-700">
+      <PageContainer className={showHomeContent ? 'vault md:pt-10' : 'vault md:pt-5'}>
+        <div className="vault-hero relative mb-4 rounded-[20px] overflow-hidden border border-white/15">
           {/* Full-bleed blurred backdrop from cover art */}
           <div
             className="absolute inset-0 z-0 bg-cover bg-center scale-110 transition-all duration-700"
@@ -1260,21 +1253,18 @@ function LibraryWorkspace() {
               // Quoted: a pasted cover URL containing `)` or a space would
               // otherwise end the unquoted url() early and drop the backdrop.
               backgroundImage: heroCoverUrl ? `url(${JSON.stringify(heroCoverUrl)})` : "url('/images/hero-abstract-1.png')",
-              filter: 'blur(48px) saturate(1.3)',
-              opacity: heroCoverUrl ? 0.55 : 0.3,
+              filter: 'grayscale(1) blur(40px)',
+              opacity: 0.36,
             }}
           />
-          {/* Dark overlay so text stays readable */}
-          <div className="absolute inset-0 z-0" style={{ background: 'linear-gradient(135deg, rgba(10,10,10,0.45) 0%, rgba(10,10,10,0.75) 60%, rgba(10,10,10,0.92) 100%)' }} />
-
-          <div className="relative z-10 flex items-center gap-3 sm:gap-5 p-3 sm:p-4">
+          <div className="relative z-10 flex items-center gap-3 sm:gap-5 p-3 sm:p-6">
             {/* Square cover tile — like Spotify playlist header */}
             {/* `relative` is load-bearing: the cover is a next/image `fill`
                 (absolute, inset 0), which resolves against the nearest
                 positioned ancestor. Without it the cover escaped this tile,
                 ignored its overflow-hidden and blanketed the whole hero row,
                 title and buttons included. e2e/library-hero-cover.spec.ts. */}
-            <div data-testid="library-hero-cover" className={`relative size-[72px] sm:size-[104px] shadow-[0_8px_32px_#0005] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
+            <div data-testid="library-hero-cover" className={`relative size-[72px] sm:size-[120px] shadow-[0_8px_32px_#0005] rounded-2xl overflow-hidden shrink-0 border border-white/[0.08] bg-white/[0.04] transition-all duration-500 ${isPlaying ? 'ring-2 ring-white/20' : ''}`}>
               {/* The hero is the largest cover on the page, so it was the most
                   visible thing still falling back to a generic disc while every
                   card below it showed generated artwork. */}
@@ -1292,13 +1282,13 @@ function LibraryWorkspace() {
             </div>
 
             <div className="flex-1 min-w-0 pb-1">
-              <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/50 mb-1.5">
+              <p className="text-[9px] font-mono uppercase tracking-[0.3em] text-white/75 mb-1.5">
                 {currentTrack ? 'Now playing' : 'Your workspace'}
               </p>
-              <h1 className="text-[20px] sm:text-[26px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
+              <h1 className="text-[20px] sm:text-[36px] font-semibold tracking-tight text-white leading-tight font-heading [overflow-wrap:anywhere] line-clamp-2 mb-2">
                 {currentTrack?.title ?? (showHomeContent ? 'Home' : 'Library')}
               </h1>
-              <p className="text-[11px] font-mono text-white/50 mb-1 sm:mb-2">
+              <p className="text-[11px] font-mono text-white/80 mb-1 sm:mb-3">
                 {currentTrack
                   ? [currentTrack.bpm && `${currentTrack.bpm} BPM`, currentTrack.key && `${currentTrack.key}${currentTrack.scale === 'minor' ? 'm' : ''}`].filter(Boolean).join(' · ')
                   : `${tracks.length} track${tracks.length !== 1 ? 's' : ''}${totalDurationLabel ? ` · ${totalDurationLabel}` : ''}`}
@@ -1309,7 +1299,7 @@ function LibraryWorkspace() {
         </div>
 
         {/* ── Quick actions ──────────────────────────────────────── */}
-        <div className="flex items-center gap-x-2 gap-y-3 mb-5 flex-wrap">
+        <div className="vault-actions flex items-center gap-x-2 gap-y-3 mb-5 flex-wrap">
           <LiquidGlassButton active size="sm" className="min-h-8 px-3" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
             <Upload size={12} aria-hidden /> Upload
           </LiquidGlassButton>
@@ -1522,6 +1512,21 @@ function LibraryWorkspace() {
               aria-label="Sort tracks"
             />
         </LibraryToolbar>
+        {isMobileViewport && filters.genres.size > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {Array.from(filters.genres, genre => (
+              <button key={genre} className="vault-chip inline-flex max-w-full items-center gap-2 border font-mono text-[10px]"
+                aria-label={`Remove genre ${genre}`}
+                onClick={() => {
+                  const genres = new Set(filters.genres);
+                  genres.delete(genre);
+                  changeFilters({ ...filters, genres });
+                }}>
+                <span className="truncate">{genre}</span><X size={12} aria-hidden />
+              </button>
+            ))}
+          </div>
+        )}
         {showFilters && !isMobileViewport && (
           <FilterBar filters={filters} onChange={changeFilters} triageCounts={triageCounts} tagOptions={tagOptions} genreOptions={genreOptions} />
         )}

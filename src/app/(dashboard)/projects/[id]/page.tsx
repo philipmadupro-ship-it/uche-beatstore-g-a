@@ -385,7 +385,7 @@ export default function ProjectWorkspacePage({ params: paramsPromise }: { params
             everything else RIGHT (header meta, upload zone, tabs, track
             list). Below the lg breakpoint we stack so phones / narrow
             laptop screens still read well. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,360px)_1fr] gap-5 sm:gap-8 lg:gap-10 mb-8 sm:mb-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[clamp(280px,27vw,360px)_minmax(0,1fr)] gap-5 sm:gap-8 lg:gap-10 mb-8 sm:mb-10">
           {/* Cover column — large square, click-to-replace. Renders here
               instead of inside the header so it can be the dominant
               visual anchor on the project page. */}
@@ -401,7 +401,7 @@ export default function ProjectWorkspacePage({ params: paramsPromise }: { params
               onRemove={handleArtRemove}
               removeLabel={project?.name}
               priority
-              className="mx-auto max-w-[270px] rounded-[20px] sm:max-w-[360px] lg:max-w-none"
+              className="album-depth mx-auto max-w-[min(60vw,240px)] rounded-xl sm:max-w-[360px] lg:max-w-none"
             >
               <span className="text-[88px] font-light sm:text-[112px] lg:text-[120px]">{project?.name?.[0] || 'P'}</span>
             </CoverEditor>

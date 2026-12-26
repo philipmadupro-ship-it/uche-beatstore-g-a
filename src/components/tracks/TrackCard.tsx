@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useMemo, useState, type ReactNode } from 'react';
+import { libraryGenre } from '@/lib/library/tag-filter';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
@@ -296,16 +297,16 @@ function TrackCardImpl({
   // correct for React Query parents and plain-fetch parents alike.
   const { rate: rateTrack, rating: currentRating } = useRating(track.id, track.rating || 0);
   const durationLabel = formatDuration(track.duration_seconds ?? null);
-  const genreMoodTags = trackTags.filter((tt) => tt.category === 'genre' || tt.category === 'mood');
+  // Bulk-tagged genres must match the facet even when stored as custom.
+  const genreTags = [...new Set(trackTags.map(libraryGenre).filter((tag): tag is string => !!tag))];
+  const moodTags = trackTags.filter(tt => tt.category === 'mood').map(tt => tt.tag);
+  const genreMoodTags = [...new Set([...genreTags, ...moodTags])];
   const rowTags = splitTags(genreMoodTags, { limit: TAG_LIMIT_ROW, strict: true });
   const rowTagsMore = rowTags.hiddenCount > 0
-    ? <TagOverflowChip count={rowTags.hiddenCount} title={hiddenTagsTitle(rowTags.hidden.map((t) => t.tag))} />
+    ? <TagOverflowChip count={rowTags.hiddenCount} title={hiddenTagsTitle(rowTags.hidden)} />
     : null;
   // Genre first, then mood — the gradient leads on the first entry, and genre
   // is the axis a producer actually browses by.
-  const tagsForCategory = (category: string) =>
-    trackTags.filter((tt) => tt.category === category).map((tt) => tt.tag);
-
   const artworkTags = useMemo(
     () => [
       ...trackTags.filter((tt) => tt.category === 'genre').map((tt) => tt.tag),
@@ -452,7 +453,7 @@ function TrackCardImpl({
         );
       }}
       style={columns ? ({ '--track-row-cols': gridTemplate(columns, trailingWidth) } as React.CSSProperties) : undefined}
-      className={`group relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
+      className={`workspace-track group relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
         isCurrent
           // Playing is STATE, and state is white-at-alpha (design-direction
           // principle 3) — the old #D4BFA0 wash was the retired amber palette.
@@ -677,9 +678,9 @@ function TrackCardImpl({
                     {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
                   </span>
                 ) : null}
-                {rowTags.visible.map((tt) => (
-                  <span key={`${tt.category}-${tt.tag}`} className="truncate text-[11px] text-white/50">
-                    #{tt.tag}
+                {rowTags.visible.map((tag) => (
+                  <span key={tag} className="truncate text-[11px] text-white/65">
+                    #{tag}
                   </span>
                 ))}
                 {rowTagsMore}
@@ -704,12 +705,12 @@ function TrackCardImpl({
           }
           if (col.id === 'genre' || col.id === 'mood') {
             // Same reasoning, for the single-category variants.
-            const items = tagsForCategory(col.id);
+            const items = col.id === 'genre' ? genreTags : moodTags;
             return (
               <div key={col.id} className="relative z-10 hidden min-w-0 items-center gap-2 md:flex">
                 {items.length > 0
                   ? items.slice(0, 2).map((tag) => (
-                      <span key={tag} className="truncate text-[11px] text-white/50">#{tag}</span>
+                      <span key={tag} className="truncate text-[11px] text-white/65">#{tag}</span>
                     ))
                   : <span className="text-[11px] text-white/20">—</span>}
               </div>
@@ -748,12 +749,12 @@ function TrackCardImpl({
             {track.lease_price_usd != null ? `$${track.lease_price_usd}` : 'Listed'}
           </span>
         ) : null}
-        {rowTags.visible.map((tt) => (
+        {rowTags.visible.map((tag) => (
           <span
-            key={`${tt.category}-${tt.tag}`}
-            className="truncate text-[11px] text-white/50"
+            key={tag}
+            className="truncate text-[11px] text-white/65"
           >
-            #{tt.tag}
+            #{tag}
           </span>
         ))}
         {rowTagsMore}
