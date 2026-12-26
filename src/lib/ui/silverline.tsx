@@ -45,7 +45,7 @@ const weights: Record<string, string> = {
   'X:2.5': '320',
 };
 
-function glyph(name: string, id: string): LucideIcon {
+function glyph(name: string, id: string, displayName = name): LucideIcon {
   const Icon = forwardRef<SVGSVGElement, LucideProps>(function Silverline(
     { size = 24, color = 'currentColor', className = '', fill, children,
       absoluteStrokeWidth, strokeWidth, ...props }, ref
@@ -65,7 +65,8 @@ function glyph(name: string, id: string): LucideIcon {
       </svg>
     );
   });
-  Icon.displayName = name;
+  // Navigation identifies some legacy aliases by their canonical display name.
+  Icon.displayName = displayName;
   return Icon;
 }
 
@@ -120,7 +121,7 @@ export const Headphones = glyph('Headphones', '054');
 export const AudioLines = glyph('AudioLines', '055');
 export const Waves = glyph('Waves', '056');
 export const Mic = glyph('Mic', '057');
-export const Mic2 = glyph('Mic2', '058');
+export const Mic2 = glyph('Mic2', '058', 'MicVocal');
 export const Radio = glyph('Radio', '059');
 export const Activity = glyph('Activity', '060');
 export const Heart = glyph('Heart', '061');
@@ -143,7 +144,7 @@ export const Landmark = glyph('Landmark', '122');
 export const Receipt = glyph('Receipt', '123');
 export const TrendingUp = glyph('TrendingUp', '124');
 export const BarChart2 = glyph('BarChart2', '125');
-export const BarChart3 = glyph('BarChart3', '126');
+export const BarChart3 = glyph('BarChart3', '126', 'ChartColumn');
 export const Scale = glyph('Scale', '127');
 export const User = glyph('User', '128');
 export const UserPlus = glyph('UserPlus', '129');
