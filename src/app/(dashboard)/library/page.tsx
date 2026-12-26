@@ -663,6 +663,19 @@ function LibraryWorkspace() {
       ...tags.filter((t) => t.category === 'mood').map((t) => t.tag),
     ];
   }, [currentHeroTrack]);
+  const heroArtwork = (
+    <ArtworkFallback
+      src={heroCoverUrl}
+      seed={currentHeroTrack?.id ?? 'library-hero'}
+      tags={heroArtworkTags}
+      kind="track"
+      className="object-cover"
+      sizes="(min-width: 640px) 156px, 100px"
+      priority
+    >
+      <StudioMark name="orbit" size={64} />
+    </ArtworkFallback>
+  );
 
   // ── Browse mode: 'sections' (homepage-style) or 'all' (paginated list) ──
   const [browseMode, setBrowseMode] = useState<'sections' | 'all'>('sections');
@@ -1247,17 +1260,8 @@ function LibraryWorkspace() {
     <DashboardLayout>
       <PageContainer className={showHomeContent ? 'vault md:pt-10' : 'vault md:pt-5'}>
         <div className="vault-hero relative mb-4 rounded-[20px] overflow-hidden border border-white/15">
-          {/* Full-bleed blurred backdrop from cover art */}
-          <div
-            className="absolute inset-0 z-0 bg-cover bg-center scale-110 transition-all duration-700"
-            style={{
-              // Quoted: a pasted cover URL containing `)` or a space would
-              // otherwise end the unquoted url() early and drop the backdrop.
-              backgroundImage: heroCoverUrl ? `url(${JSON.stringify(heroCoverUrl)})` : "url('/images/hero-abstract-1.png')",
-              filter: 'grayscale(1) blur(40px)',
-              opacity: 0.36,
-            }}
-          />
+          {/* The same square crop and fallback as the tile, enlarged behind the title. */}
+          <div aria-hidden="true" className="vault-backdrop">{heroArtwork}</div>
           <div className="relative z-10 flex items-center gap-3 sm:gap-5 p-3 sm:p-6">
             {/* Square cover tile — like Spotify playlist header */}
             {/* `relative` is load-bearing: the cover is a next/image `fill`
@@ -1269,17 +1273,7 @@ function LibraryWorkspace() {
               {/* The hero is the largest cover on the page, so it was the most
                   visible thing still falling back to a generic disc while every
                   card below it showed generated artwork. */}
-              <ArtworkFallback
-                src={heroCoverUrl}
-                seed={currentHeroTrack?.id ?? 'library-hero'}
-                tags={heroArtworkTags}
-                kind="track"
-                className="object-cover"
-                sizes="(min-width: 640px) 156px, 100px"
-                priority
-              >
-                <StudioMark name="orbit" size={64} />
-              </ArtworkFallback>
+              {heroArtwork}
             </div>
 
             <div className="flex-1 min-w-0 pb-1">

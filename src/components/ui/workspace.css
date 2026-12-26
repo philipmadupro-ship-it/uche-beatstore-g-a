@@ -128,12 +128,30 @@ body:has(.beat-workspace) .overlay-surface:is(.ui-pop, .ui-pop-up) {
   .beat-workspace :is(.workspace-pill, .workspace-field, .workspace-tile) { transition: none; }
 }
 
-/* A neutral light source keeps the hero legible even with black artwork. */
+/* Crop a strip from the upper middle of the enlarged square cover. */
 .vault-hero {
   isolation: isolate;
-  background: radial-gradient(ellipse at 18% 0%, #535353, transparent 75%),
-              linear-gradient(115deg, #292929, #141414);
+  background: #101010;
   box-shadow: inset 0 1px 1px #ffffff26, inset 0 -1px 2px #ffffff0c, 0 12px 30px #0003;
+}
+.vault-backdrop {
+  position: absolute;
+  pointer-events: none;
+  width: 112%;
+  aspect-ratio: 1;
+  left: -6%;
+  top: 35%;
+  transform: translateY(-35%);
+  filter: blur(clamp(8px, 1.15vw, 18px)) saturate(.68);
+  opacity: .68;
+}
+.vault-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(110deg, #0003, #0007 32%, #0002 70%, #0005);
+  pointer-events: none;
 }
 .vault-hero h1 { text-shadow: 0 1px 12px #ffffff30; }
 .vault-filters {
@@ -203,6 +221,7 @@ body:has(.beat-workspace) .overlay-surface {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 2;
   background: radial-gradient(circle, #0007 .65px, transparent 1px) 0 0 / 3px 3px,
               radial-gradient(circle, #fff3 .5px, transparent 1px) 1px 1px / 3px 3px;
   mask-image: linear-gradient(105deg, #000a, #000 45%, #0005);

@@ -118,6 +118,21 @@ for (const vp of VIEWPORTS) {
           await expect(img).toBeVisible();
           await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
 
+          const backdrop = page.locator('.vault-backdrop');
+          await expect(backdrop.locator('img')).toHaveAttribute('src', (await img.getAttribute('src'))!);
+          const crop = await backdrop.evaluate(el => {
+            const box = el.getBoundingClientRect();
+            const hero = el.parentElement!.getBoundingClientRect();
+            return {
+              bleed: box.width > hero.width,
+              focalPoint: (hero.y + hero.height * 0.35 - box.y) / box.height,
+              filter: getComputedStyle(el).filter,
+            };
+          });
+          expect(crop.bleed).toBe(true);
+          expect(crop.focalPoint).toBeCloseTo(0.35, 2);
+          expect(crop.filter).toContain('blur(');
+
           // Sample both boxes in the same frame so a late font or layout
           // change cannot make the image appear offset from its own tile.
           const { t, i } = await img.evaluate((el) => ({
@@ -161,6 +176,9 @@ for (const vp of VIEWPORTS) {
 
       await expect(tile.locator('img[src^="/e2e-hero-cover"], img[src^="data:"]')).toHaveCount(0);
       const fallback = tile.locator('[role="presentation"]').first();
+      await expect(page.locator('.vault-backdrop [role="presentation"]').first()).toHaveCSS(
+        'background-image', await fallback.evaluate(el => getComputedStyle(el).backgroundImage),
+      );
       await expect(fallback).toBeVisible();
       const t = (await tile.boundingBox())!;
       const f = (await fallback.boundingBox())!;
