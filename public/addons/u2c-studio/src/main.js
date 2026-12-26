@@ -8,7 +8,7 @@ import { createClock } from './engine/clock.js';
 import { createRenderer } from './engine/render.js';
 import { createClipManager } from './engine/clip.js';
 import { createCueStore } from './cues/store.js';
-import { generateSheet, PRESETS } from './cues/generate.js';
+import { generateSheet, PRESETS, PRE_S } from './cues/generate.js';
 import { newId, defaultEase, snapBeat, SNAPS } from './cues/schema.js';
 import { buildRegistry } from './v8/registry.js';
 import { STAGES, loadFonts } from './v8/core.js';
@@ -22,6 +22,19 @@ import { createGrid } from './ui/grid.js';
 import { createStudio } from './ui/studio.js';
 import { createPanels } from './ui/panels.js';
 import { createMedia } from './ui/media.js';
+import { makeSurface } from './engine/render.js';
+import { createVoiceLab } from './ui/voicelab.js';
+import { createMpc } from './ui/mpc.js';
+import { installDrop } from './ui/dropaudio.js';
+import { createLayerPreview } from './ui/layerpreview.js';
+import { createTips } from './ui/tips.js';
+import { createPip } from './ui/pip.js';
+import { createHistory } from './ui/history.js';
+import { createPresets } from './ui/presets.js';
+import { createSimpleMode } from './ui/simple.js';
+import { createTimelineGuide } from './ui/tlguide.js';
+import { createShotList } from './ui/shotlist.js';
+import { createAddLayer, createWorkspaces, createCoverPresets } from './ui/addlayer.js';
 import { createReview } from './ui/review.js';
 import { createExporter } from './ui/exporter.js';
 import { slug } from './util/draw.js';
@@ -37,6 +50,7 @@ import { createPalette } from './ui/palette.js';
 import { createTimelineEdit } from './ui/tledit.js';
 import { createQuick } from './ui/quick.js';
 import { createStatusBar } from './ui/statusbar.js';
+import { createEffects } from './ui/effects.js';
 
 const $ = (s) => document.querySelector(s);
 const status = (html) => { $('#status').innerHTML = html; };
@@ -61,6 +75,7 @@ async function boot() {
   const app = { store, clock, libs, assets, cues, motion, hook, actions: {} };
   app.clip = createClipManager(app); app.renderFrame = createRenderer(app);
   const A = app.actions; window.u2c = app;
+  import('./bridge/daw.js').then(m => m.initDaw(app)).catch(() => {});   // DAW plugin bridge: inert without ?daw= or the plugin's meta tag
   // the property registry of the look at the playhead (cached per look / stage / aspect / bars / tags)
   let regKey = '', regVal = null;
   app.registry = () => { const p = store.project, tr = store.session.track, bars = tr ? Math.max(1, Math.round((p.outT - p.inT) / tr.barDur)) : 16, b = app.cuetl ? app.cuetl.state.playhead : 0, ev = cues.ev();
@@ -69,13 +84,15 @@ async function boot() {
   app.timeline = createTimeline(app); app.grid = createGrid(app); app.studio = createStudio(app);
   app.cuetl = createCueTimeline(app, $('#cueCv')); app.inspector = createInspector(app, $('#insp'));
   app.panels = createPanels(app); app.exporter = createExporter(app);
-  app.media = createMedia(app); app.review = createReview(app);   // v20: media bin (covers / video / audio) + review before export
+  app.media = createMedia(app); app.review = createReview(app); app.voiceLab = createVoiceLab(app); app.mpc = createMpc(app); installDrop(app); app.layerPreview = createLayerPreview(app); app.shotList = createShotList(app); app.coverPresets = createCoverPresets(app);   // v20: media bin (covers / video / audio) + review before export
   // v21 editor: toasts, workspace (resizable / collapsible panels), program monitor, marker list, metadata, export queue,
   // projects, command palette + shortcut overlay
   app.toast = createToast(); app.workspace = createWorkspace(app); app.monitor = createMonitor(app); app.markerList = createMarkerList(app);
   app.meta = createMetadata(app); app.queue = createQueue(app); app.projects = createProjects(app); app.palette = createPalette(app);
   // v22: edit in the timeline (inline values, text clips, context menu), task controls + coach, the status strip
   app.tlEdit = createTimelineEdit(app); app.quick = createQuick(app); app.statusBar = createStatusBar(app);
+  // v23: + Layer menu (grouped, described), workspaces (Edit / Motion / Audio / Export), Adobe-style rich tooltips
+  app.addLayer = createAddLayer(app); app.workspaces = createWorkspaces(app); app.tips = createTips(document); app.pip = createPip(app); app.history = createHistory(app); app.presets = createPresets(app); app.simple = createSimpleMode(app); app.effects = createEffects(app); app.tlGuide = createTimelineGuide(app);
   store.subscribe(() => { const tr = store.session.track, el = document.getElementById('mediaAud'); if (el) el.textContent = tr ? `${tr.meta.name} · ${Math.round(tr.bpm)} BPM · ${tr.key || ''}` : ''; });
   motion.press(document.body);
   let userClip = false;
@@ -98,11 +115,12 @@ async function boot() {
   A.setAspect = (a) => { store.set({ project: { aspect: a } }); cues.edit((s) => { s.meta.aspect = a; refreshAutoIn(s); }, 'aspect'); app.studio.setAspectUI(); app.studio.layout(); app.exporter.info(); };
   function setFirst(s, path, v) { const t = s.tracks.find((x) => x.path === path); if (t && t.keys.length) t.keys[0].v = v; else s.base[path] = v; }
   /** Regenerate the auto tracks for the current section / look / stage (keeps tracks the user edited). */
-  function genOpts() { const p = store.project, e = app.clip.current(); return { bars: e ? e.bars : 16, labels: e && e.ready ? e.labels : [], look: p.look, stage: p.stage, aspect: p.aspect, meta: { title: p.title, seed: cues.sheet.meta && cues.sheet.meta.seed } }; }
+  function genOpts() { const p = store.project, e = app.clip.current(); return { bars: e ? e.bars : 16, labels: e && e.ready ? e.labels : [], look: p.look, stage: p.stage, aspect: p.aspect, meta: { title: p.title, seed: cues.sheet.meta && cues.sheet.meta.seed, spb: store.session.track ? store.session.track.spb : undefined } }; }
   function refreshAutoIn(s) { const g = generateSheet({ ...genOpts(), preset: s.meta.preset || 'default' }); for (const t of g.tracks) { const i = s.tracks.findIndex((x) => x.path === t.path); if (i < 0) s.tracks.push(t); else if (s.tracks[i].auto) s.tracks[i] = t; } s.meta.bars = g.meta.bars; }
   /** v22: a new seeded variation (meta.seed): the auto tracks are rebuilt with the new seed; tracks you edited are kept. */
   A.newVariation = (seed) => { seed = seed ?? Math.random().toString(36).slice(2, 8); cues.edit((s) => { s.meta.seed = String(seed); refreshAutoIn(s); }, 'new variation'); app.panels.sync(); return String(seed); };
-  A.applyPreset = (id) => { const g = generateSheet({ ...genOpts(), preset: id }); g.tags = cues.sheet.tags; cues.replace(g, 'preset ' + id); app.panels.sync(); };
+  // v23: a preset rebuilds the AUTO tracks only (tracks you edited by hand stay), so a preset can be changed at any time
+  A.applyPreset = (id) => { cues.edit((s2) => { s2.meta.preset = id; refreshAutoIn(s2); }, 'preset ' + id); app.panels.sync(); app.exporter && app.exporter.info && app.exporter.info(); };
   /** Set a property at the playhead: the key there (or a new key) when it has a track, else its base value. */
   A.setProp = (path, v, live = false) => { const tr = store.session.track, b = snapBeat(app.cuetl.state.playhead, SNAPS[store.project.timeline.snap] || 0);
     const fn = (s) => { const t = s.tracks.find((x) => x.path === path && x.keys.length); if (!t) { s.base[path] = v; return; } t.auto = false; const k = t.keys.find((q) => Math.abs(q.b - b) < 1e-6); if (k) k.v = v; else { t.keys.push({ id: newId(), b, v, ease: defaultEase(t.kind) }); t.keys.sort((x, y) => x.b - y.b); } };
@@ -114,11 +132,20 @@ async function boot() {
     if (!needGen) { const look = cues.ev().value('look', 0, store.project.look), stage = cues.ev().value('stage', 0, store.project.stage); store.set({ project: { look, stage } }); accent(); } }
   function syncCues() {
     const e = app.clip.current(); if (!e || !e.ready) return;
-    if (needGen) { needGen = false; const g = generateSheet({ ...genOpts(), preset: 'default' }); cues.replace(g, 'generate', true); }
+    if (needGen) { needGen = false; const g = generateSheet({ ...genOpts(), preset: (cues.sheet.meta && cues.sheet.meta.preset) || 'default' }); cues.replace(g, 'generate', true);
+      const dp = app.presets && app.presets.default && app.presets.list().find((q) => q.id === app.presets.default); if (dp) { app.presets.applyData(dp.data, 'preset ' + dp.name + ' (default for new videos)'); app.toast && app.toast('Started with your preset “' + dp.name + '”'); } }   // v25 ★ default preset
     else { const before = JSON.stringify(cues.sheet.tracks.filter((t) => t.auto).map((t) => t.keys.map((k) => [k.b, k.v]))), s2 = JSON.parse(JSON.stringify(cues.sheet)); refreshAutoIn(s2);
       if (JSON.stringify(s2.tracks.filter((t) => t.auto).map((t) => t.keys.map((k) => [k.b, k.v]))) !== before || s2.meta.bars !== cues.sheet.meta.bars) cues.edit((s) => refreshAutoIn(s), 'analysis'); }
-    app.panels.sync(); app.cuetl.markDirty(); app.inspector.show();
+    app.panels.sync(); app.cuetl.markDirty(); app.inspector.show(); warmCaches();
   }
+  // v24 (audit W1): the first draw of an intro / hero / ground frame builds big caches (editorial sheet, Akira columns, fried + halftone covers):
+  // 3-9 s once. Draw the key moments into a tiny offscreen surface while the browser is idle, so scrubbing there later is instant.
+  let warmKey = '', lastInput = performance.now(), lastClock = -1; for (const ev2 of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(ev2, () => { lastInput = performance.now(); }, { capture: true, passive: true });   // the warm-up only runs when the user is idle
+  function warmCaches() { const p = store.project, tr = store.session.track, e = app.clip.current(); if (!tr || !e || !e.ready || p.look !== 'player') return;
+    const k = [p.aspect, p.stage, p.inT, cues.version].join('|'); if (k === warmKey) return; warmKey = k;
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300)), s = makeSurface(54, 96), ts = [p.inT - PRE_S + 0.3, p.inT - 1.2, p.inT + 2.5, p.inT + (p.outT - p.inT) * 0.6]; let i = 0;
+    const step = () => { if (i >= ts.length || store.session.exporting) return; const ct = clock.time(); if (ct !== lastClock) { lastClock = ct; lastInput = performance.now(); } if (performance.now() - lastInput < 1500 || clock.playing) { setTimeout(() => idle(step), 600); return; } try { app.renderFrame(ts[i++], s, p, tr, { entry: e, preroll: PRE_S, fps: 30, info: {} }); } catch (_) {} idle(step); };
+    idle(step); }
   A.syncCues = syncCues;
   A.setBpm = (bpm) => { if (store.session.track && bpm >= 40 && bpm <= 250) A.regrid(bpm); };
   A.regrid = (bpm, t0) => { const tr = regrid(store.session.track, bpm, t0); store.set({ session: { track: tr } }); app.clip.clear();
@@ -160,7 +187,7 @@ async function boot() {
   }
   async function loadDemo() { store.session.file = null; status('Building the demo beat…'); const buf = await synthDemo(); await load(buf, { name: 'demo beat (synthesised)', title: 'Night Shift', bpm: null }); status($('#status').innerHTML + ' · <b>demo</b>: drop your own beat to replace it'); }
   // v21: projects reopen their audio (a File / Blob) and adopt their saved cue sheet (no regeneration over it)
-  A.loadFile = loadFile; A.loadDemo = loadDemo;
+  A.loadFile = loadFile; A.loadDemo = loadDemo; A.loadBuffer = load;   // loadBuffer: the DAW bridge's live master track
   A.adoptSheet = (doc, label = 'open project') => { needGen = false; cues.replace(parseSheet(doc), label, true); const look = cues.ev().value('look', 0, store.project.look), stage = cues.ev().value('stage', 0, store.project.stage);
     store.set({ project: { look, stage } }); accent(); app.panels.sync(); app.cuetl.markDirty(); app.inspector.show(); app.exporter.info(); };
   $('#file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
