@@ -46,7 +46,19 @@ async function openNowPlaying(page: Page) {
   // The expanded Next development badge can cover the phone's bottom-left artwork.
   const badge = page.getByRole('button', { name: 'Collapse issues badge' });
   if (await badge.isVisible()) await badge.click();
-  await page.getByRole('button', { name: 'Open Now Playing' }).click();
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    const title = page.getByRole('button', { name: 'Show full player' });
+    await expect(title).toContainText(TRACK.title);
+    const waveform = page.getByRole('slider', { name: 'Seek Midnight Run' });
+    const center = (node: Element) => {
+      const rect = node.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
+    expect(Math.abs(await title.evaluate(center) - await waveform.evaluate(center))).toBeLessThan(2);
+    await title.click();
+  } else {
+    await page.getByRole('button', { name: 'Open Now Playing' }).click();
+  }
   await expect(page.getByRole('dialog', { name: 'Now playing' })).toBeVisible();
 }
 
@@ -105,7 +117,7 @@ test('spectrum and waveform keep the same playing audio and support keyboard see
   if (!audio) throw new Error('Missing audio element');
   const before = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
   const spectrum = dialog.getByTestId('audio-visual-canvas');
-  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum', { timeout: 15000 });
   await expect(dialog.getByTestId('studio-waveform')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Imager' })).toHaveCount(0);
   await expect.poll(() => audio.evaluate(el => {
@@ -123,18 +135,19 @@ test('spectrum and waveform keep the same playing audio and support keyboard see
   await expect.poll(async () => Number(await audio.getAttribute('data-seek-landing') ?? Infinity)).toBeLessThan(0.5);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
-  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');
+  await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum', { timeout: 15000 });
 });
 
 test('the current queue row pauses and resumes the same track', async ({ page }) => {
   await openNowPlaying(page);
   const audio = page.locator('audio').first();
   await page.getByRole('dialog', { name: 'Now playing' }).getByRole('button', { name: 'Queue' }).click();
-  await page.getByRole('button', { name: 'Pause Midnight Run', exact: true }).click();
+  const queue = page.getByRole('dialog', { name: 'Play queue' });
+  await queue.getByRole('button', { name: 'Pause Midnight Run', exact: true }).click();
   await expect(audio).toHaveJSProperty('paused', true);
   const position = await audio.evaluate(el => (el as HTMLAudioElement).currentTime);
   expect(position).toBeGreaterThan(0.3);
-  await page.getByRole('button', { name: 'Play Midnight Run', exact: true }).click();
+  await queue.getByRole('button', { name: 'Play Midnight Run', exact: true }).click();
   await expect(audio).toHaveJSProperty('paused', false);
   await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(position);
 });

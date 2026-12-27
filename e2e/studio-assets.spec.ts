@@ -90,7 +90,7 @@ test('a project audio file opens in the Studio from its Files menu; a document h
   await downloaded;
   await expect(page.locator('audio').first()).toHaveAttribute('src', DOWNLOAD);
   // track-only panels are not there
-  await expect(page.getByText('Auto-saves as you type')).toHaveCount(0);
+  await expect(page.locator('summary').filter({ hasText: 'Lyrics Studio' })).toHaveCount(0);
   // the DOM never carries a stored reference
   const html = await page.content();
   expect(html).not.toMatch(/r2:\/\/|local:\/\//);
@@ -141,7 +141,8 @@ test('picking a track in the rail replaces the opened file', async ({ page }) =>
   await page.getByPlaceholder('Search tracks').fill('Night');
   await page.getByRole('button', { name: /Night Shift/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Night Shift' })).toBeVisible();
-  await expect(page.getByText('Auto-saves as you type')).toBeVisible();
+  await page.locator('summary').filter({ hasText: 'Lyrics Studio' }).click();
+  await expect(page.getByRole('textbox', { name: 'Lyrics editor' })).toBeVisible();
 });
 
 test('a file over 64 MB plays but skips the whole-file waveform decode', async ({ page }) => {

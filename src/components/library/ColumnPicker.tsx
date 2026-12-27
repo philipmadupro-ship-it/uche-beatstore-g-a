@@ -40,19 +40,22 @@ export function ColumnPicker({ compact = false }: { compact?: boolean }) {
       trigger={({ open, toggle: t, ref }) => (
         <button
           ref={ref as (el: HTMLButtonElement | null) => void}
+          type="button"
           onClick={t}
           aria-expanded={open}
           aria-haspopup="true"
           title="Columns"
           aria-label="Columns"
           className={cn(
-            'workspace-pill tap inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors',
-            open
+            compact
+              ? 'library-control'
+              : 'workspace-pill tap inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-colors',
+            !compact && (open
               ? 'border-white/25 bg-white/[0.13] text-white'
-              : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white',
+              : 'border-white/10 bg-white/[0.04] text-white/60 hover:border-white/20 hover:text-white'),
           )}
         >
-          <Columns3 size={13} />
+          <Columns3 size={compact ? 14 : 13} aria-hidden />
           {!compact && 'Columns'}
         </button>
       )}

@@ -11,3 +11,11 @@ export function ChainLoader() {
     </span>
   );
 }
+
+export function PageChainLoader() {
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-[#090909]">
+      <ChainLoader />
+    </div>
+  );
+}

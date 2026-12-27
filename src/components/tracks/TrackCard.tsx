@@ -447,12 +447,10 @@ function TrackCardImpl({
       style={columns ? ({ '--track-row-cols': gridTemplate(columns, trailingWidth) } as React.CSSProperties) : undefined}
       className={`workspace-track group relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
         isCurrent
-          // Playing is STATE, and state is white-at-alpha (design-direction
-          // principle 3) — the old #D4BFA0 wash was the retired amber palette.
-          ? 'border-white/30 bg-white/[0.08]'
+          ? 'border-white/30 bg-[#202020]'
           : selected
             ? 'border-white/20 bg-white/[0.06]'
-            : 'border-white/10 bg-black hover:border-white/20 hover:bg-white/[0.07] focus-within:border-white/25 focus-within:bg-white/[0.06]'
+            : 'border-white/10 bg-black hover:border-white/20 hover:bg-[#171717] focus-within:border-white/25 focus-within:bg-[#171717]'
       }`}
     >
       {/* Offline save/remove status, announced on transitions only — see

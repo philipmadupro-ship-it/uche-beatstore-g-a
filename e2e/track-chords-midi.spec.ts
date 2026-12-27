@@ -108,10 +108,14 @@ test('Detect chords shows the timeline, saves it and downloads a MIDI file', asy
     '/library is auth-gated here; run against the stub Supabase URL',
   );
 
-  await page.getByRole('button', { name: /all tracks/i }).click();
+  const allTracks = page.getByRole('button', { name: 'All tracks', exact: true });
+  await allTracks.click();
+  await expect(allTracks).toHaveAttribute('aria-pressed', 'true');
   const row = page.getByText('CHORDS FIXTURE', { exact: true }).first();
   await row.scrollIntoViewIfNeeded();
   await row.click();
+  await page.getByRole('dialog', { name: /CHORDS FIXTURE details/i })
+    .locator('summary').filter({ hasText: 'Asset Intelligence' }).click();
   const detect = page.getByRole('button', { name: 'Detect chords' });
   await expect(detect).toBeVisible();
   await detect.click();

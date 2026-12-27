@@ -13,8 +13,8 @@ import { useEffect, useRef, useState } from 'react';
  * under that setting it never animates and stays a static truncated title.
  */
 export function MarqueeText({ text, className = '' }: { text: string; className?: string }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const trackRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const animRef = useRef<Animation | null>(null);
   const [animate, setAnimate] = useState(false);
@@ -56,7 +56,7 @@ export function MarqueeText({ text, className = '' }: { text: string; className?
   }, [animate, text]);
 
   return (
-    <div ref={wrapRef} className={`relative overflow-hidden ${className}`}>
+    <span ref={wrapRef} className={`block relative overflow-hidden ${className}`}>
       {/* Hidden natural-width probe — always present so re-measuring works even
           when the title shrinks back to a fitting one. */}
       <span
@@ -68,7 +68,7 @@ export function MarqueeText({ text, className = '' }: { text: string; className?
       </span>
 
       {animate ? (
-        <div
+        <span
           ref={trackRef}
           className="flex w-max"
           onMouseEnter={() => animRef.current?.pause()}
@@ -76,10 +76,10 @@ export function MarqueeText({ text, className = '' }: { text: string; className?
         >
           <span className="whitespace-nowrap pr-8">{text}</span>
           <span className="whitespace-nowrap pr-8" aria-hidden>{text}</span>
-        </div>
+        </span>
       ) : (
-        <div className="truncate">{text}</div>
+        <span className="block truncate">{text}</span>
       )}
-    </div>
+    </span>
   );
 }

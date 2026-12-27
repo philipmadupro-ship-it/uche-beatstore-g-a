@@ -17,6 +17,7 @@ import { usePlayer } from '@/hooks/usePlayer';
 import { toast } from '@/hooks/useToast';
 import type { Track } from '@/lib/types';
 import { GlassTabs } from '@/components/ui/GlassTabs';
+import { PageChainLoader } from '@/components/ui/ChainLoader';
 import { StoreListView } from '@/components/store/StoreListView';
 import BandcampRemixCard from '@/components/store/BandcampRemixCard';
 import { RecommendationsStrip } from '@/components/store/RecommendationsStrip';
@@ -68,7 +69,7 @@ import { trackStoreEvent } from '@/lib/store/track-event';
 
 export default function StorePageWrapper() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#111111]" />}>
+    <Suspense fallback={<PageChainLoader />}>
       <StorePage />
     </Suspense>
   );
@@ -507,6 +508,11 @@ function StorePage() {
   const featuredPlaylists = useMemo(() => storeQuery.data?.featuredPlaylists ?? [], [storeQuery.data?.featuredPlaylists]);
   const featuredProjects = useMemo(() => storeQuery.data?.featuredProjects ?? [], [storeQuery.data?.featuredProjects]);
   const loading = storeQuery.isLoading;
+  const [hasSettledCatalogue, setHasSettledCatalogue] = useState(false);
+  const cataloguePending = storeQuery.isPending;
+  useEffect(() => {
+    if (!cataloguePending) setHasSettledCatalogue(true);
+  }, [cataloguePending]);
   const rotationSeed = useMemo(() => Math.floor(Date.now() / 86_400_000), []);
   useEffect(() => {
     if (storeQuery.isError) toast.error("Couldn't load store");
@@ -1256,6 +1262,8 @@ function StorePage() {
         return null;
     }
   }
+
+  if (!hasSettledCatalogue && cataloguePending) return <PageChainLoader />;
 
   return (
     // Every card below draws its own artwork when a beat has no cover. The

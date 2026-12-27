@@ -167,19 +167,19 @@ export function MiniWaveform({
               width={2}
               height={barH}
               rx={1.2}
-              // Frosted unplayed bars (warm off-white, low alpha) read clearly
-              // on dark cards; played bars glow in the warm accent. Idle cards
+              // Frosted unplayed bars (gray, low alpha) read clearly
+              // on dark cards; played bars glow in the neutral highlight. Idle cards
               // sit a touch dimmer so the active track stands out.
               className={`transition-[fill] duration-150 ${
                 isPlayed ? 'fill-[#FFFFFF]' : isActive ? 'fill-[#FFFFFF]/30' : 'fill-[#FFFFFF]/15'
               }`}
-              style={isPlayed || bar.isTransient ? { filter: `drop-shadow(0 0 ${bar.isTransient ? 2.4 : 1.5}px rgba(231,215,190,0.45))` } : undefined}
+              style={isPlayed || bar.isTransient ? { filter: `drop-shadow(0 0 ${bar.isTransient ? 2.4 : 1.5}px rgba(230,230,230,0.45))` } : undefined}
             />
           );
         })}
       </svg>
 
-      {/* Playhead on the active track — a slim warm line with a soft glow. */}
+      {/* Playhead on the active track — a slim white line with a soft glow. */}
       {isActive && (
         <div
           className="absolute top-0 bottom-0 w-[1.5px] bg-[#ffffff] rounded-full pointer-events-none shadow-[0_0_6px_rgba(255,255,255,0.7)]"

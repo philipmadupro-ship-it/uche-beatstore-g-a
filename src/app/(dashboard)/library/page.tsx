@@ -1,6 +1,6 @@
 'use client';
 
-import { ChainLoader } from '@/components/ui/ChainLoader';
+import { PageChainLoader } from '@/components/ui/ChainLoader';
 import { ProjectPreviewLink } from '@/components/projects/ProjectPreviewLink';
 import { GlassTabs } from '@/components/ui/GlassTabs';
 import { StudioMark } from '@/components/ui/StudioMark';
@@ -47,7 +47,6 @@ import { listCached } from '@/lib/offline/audio-cache';
 import { TrackGridCard } from '@/components/tracks/TrackGridCard';
 import MusicPortfolio, { type PortfolioTrack } from '@/components/library/MusicPortfolio';
 import { MiniTrackCard } from '@/components/library/MiniTrackCard';
-import { LiquidGlassButton } from '@/components/ui/LiquidGlassButton';
 import { BulkEditPanel } from '@/components/crm/BulkEditPanel';
 import { filtersForHomeRow } from '@/lib/library/home-row-filters';
 import { matchesLibraryFilters, matchesLibrarySearch } from '@/lib/library/filter-tracks';
@@ -112,7 +111,7 @@ type HomePlaylist = Playlist & CollectionPreview;
 type HomeProject = Project & CollectionPreview;
 
 export default function LibraryPage() {
-  return <Suspense fallback={null}><LibraryWorkspace /></Suspense>;
+  return <Suspense fallback={<PageChainLoader />}><LibraryWorkspace /></Suspense>;
 }
 
 function LibraryWorkspace() {
@@ -481,7 +480,7 @@ function LibraryWorkspace() {
 
   const fetchTracks = async ({ cursor = null, append = false }: { cursor?: string | null; append?: boolean } = {}) => {
     if (append) setLoadingMoreTracks(true);
-    // Only gate the UI behind the skeleton when there's nothing painted yet —
+    // Only gate the UI behind the loader when there's nothing painted yet —
     // with a cached list on screen this is a silent background refresh.
     else if (!getCached('library:tracks')) setLoading(true);
     setFetchError(null);
@@ -1190,6 +1189,8 @@ function LibraryWorkspace() {
   const showHomeContent = browseMode === 'sections';
   const effectiveViewMode = (isMobileViewport || showHomeContent) && viewMode === 'portfolio' ? 'list' : viewMode;
 
+  if (loading) return <PageChainLoader />;
+
   if (effectiveViewMode === 'portfolio') {
     return (
       <DashboardLayout>
@@ -1234,25 +1235,26 @@ function LibraryWorkspace() {
 
   const trackActions = (
     <div className={compactTools && !selectMode ? 'hidden' : 'flex items-center gap-2 flex-wrap'}>
-      <LiquidGlassButton active size="md" onClick={playAll} disabled={!filtered.length}>
+      <button type="button" className="library-control" onClick={playAll} disabled={!filtered.length}>
         <PlayGlyph size={14} aria-hidden /> Play all
-      </LiquidGlassButton>
-      <LiquidGlassButton size="md" onClick={shuffleAll} disabled={!filtered.length}>
+      </button>
+      <button type="button" className="library-control" onClick={shuffleAll} disabled={!filtered.length}>
         <Shuffle size={14} aria-hidden /> Shuffle
-      </LiquidGlassButton>
+      </button>
       {stale.length > 0 && (
-        <LiquidGlassButton size="md" onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
+        <button type="button" className="library-control" onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
           {bulkAnalyzing ? <><Loader2 size={14} className="animate-spin" aria-hidden /><span>{bulkAnalyzing.done}/{bulkAnalyzing.total}</span></> : <><Sparkles size={14} aria-hidden /><span>Analyze {stale.length}</span></>}
-        </LiquidGlassButton>
+        </button>
       )}
       {autoTagPlan && autoTagPlan.tracksAffected > 0 && (
-        <LiquidGlassButton size="md" onClick={runAutoTag} disabled={autoTagging}>
+        <button type="button" className="library-control" onClick={runAutoTag} disabled={autoTagging}>
           {autoTagging
             ? <><Loader2 size={14} className="animate-spin" aria-hidden /><span>Tagging…</span></>
             : <><Tag size={14} aria-hidden /><span>Auto-tag {autoTagPlan.tracksAffected}</span></>}
-        </LiquidGlassButton>
+        </button>
       )}
-      <LiquidGlassButton
+      <button
+        type="button"
         onClick={() => {
           // Only the All tracks list has checkboxes. Pressing Select on
           // Browse used to flip the button to "Done" and show nothing to select.
@@ -1260,11 +1262,11 @@ function LibraryWorkspace() {
           setSelectMode((v) => !v);
           setSelectedIds(new Set());
         }}
-        active={selectMode}
-        className="ml-auto"
+        aria-pressed={selectMode}
+        className="library-control ml-auto"
       >
         {selectMode ? 'Done' : 'Select'}
-      </LiquidGlassButton>
+      </button>
     </div>
   );
 
@@ -1307,43 +1309,45 @@ function LibraryWorkspace() {
 
         {/* ── Quick actions ──────────────────────────────────────── */}
         <div className="vault-actions flex items-center gap-x-2 gap-y-3 mb-5 flex-wrap">
-          <LiquidGlassButton active size="sm" className="min-h-8 px-3" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
-            <Upload size={12} aria-hidden /> Upload
-          </LiquidGlassButton>
+          <button type="button" className="library-control" onClick={() => { if (uploadOpenRef.current) uploadOpenRef.current(); else window.scrollTo({ top: 9999, behavior: 'smooth' }); }}>
+            <Upload size={14} aria-hidden /> Upload
+          </button>
           {isMobileViewport && !showHomeContent && <ColumnPicker compact />}
-          <button type="button" className="workspace-pill ml-auto inline-flex h-9 items-center gap-1 px-3 text-[11px] text-white/80 sm:hidden"
+          <button type="button" className="library-control ml-auto sm:hidden!"
             aria-expanded={toolsOpen} onClick={() => setToolsOpen(open => !open)}>
-            Tools <ChevronDown size={12} className={toolsOpen ? 'rotate-180' : ''} />
+            Tools <ChevronDown size={14} aria-hidden className={toolsOpen ? 'rotate-180' : ''} />
           </button>
           {!compactTools && <>
           {/* Type, state, tags and destination for the NEXT upload — the drop zone
               is hidden on this page, so this is where they are chosen. */}
-          <UploadOptions className="workspace-pill" />
+          <UploadOptions className="library-control" />
 
           {/* New Release — split button with dropdown */}
           <div className="relative">
-            <div className="workspace-pill flex h-9 items-center rounded-md bg-white/[0.06] border border-white/[0.10] backdrop-blur-md hover:bg-white/[0.12] hover:border-white/[0.18] text-white transition-colors">
+            <div className="library-control library-control-split" data-active={releaseDropdownOpen}>
               <button
+                type="button"
                 onClick={() => handleNewRelease('both')}
                 disabled={creatingRelease}
-                className="ctl-tap [--tap-y:5px] flex h-full items-center gap-1.5 rounded-l-md pl-3.5 pr-2.5 text-[11px] font-semibold transition-colors disabled:opacity-60"
+                className="library-control-segment"
               >
-                {creatingRelease ? <Loader2 size={13} className="animate-spin" /> : <Plus size={15} />}
+                {creatingRelease ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Plus size={14} aria-hidden />}
                 New release
               </button>
-              <div className="h-4 w-px bg-white/[0.12]" />
               <button
+                type="button"
                 onClick={() => setReleaseDropdownOpen((v) => !v)}
-                className="ctl-tap [--tap-y:5px] flex h-full items-center rounded-r-md px-2.5 transition-colors hover:bg-white/[0.08]"
+                className="library-control-segment"
                 aria-label="Release options"
+                aria-expanded={releaseDropdownOpen}
               >
-                <ChevronDown size={12} />
+                <ChevronDown size={14} aria-hidden />
               </button>
             </div>
             {releaseDropdownOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setReleaseDropdownOpen(false)} />
- <div
+                <div
                   ref={releaseMenuRef}
                   className="overlay-surface absolute left-0 top-full mt-1.5 z-40 w-48 border border-white/10 rounded-xl overflow-hidden ui-pop duration-150"
                 >
@@ -1375,8 +1379,7 @@ function LibraryWorkspace() {
         {showHomeContent && (
         <div className="mb-6 space-y-4">
 
-          {loading && <div className="flex justify-center py-8"><ChainLoader /></div>}
-          {!loading && tracks.length === 0 ? (
+          {tracks.length === 0 ? (
             <EmptyHome onUpload={() => uploadOpenRef.current?.()} />
           ) : null}
           {showShelves && shelves.length > 0 && (
@@ -1471,7 +1474,7 @@ function LibraryWorkspace() {
         </div>
 
         {/* ── Sections view (Browse mode) ────────────────────────── */}
-        {effectiveBrowseMode === 'sections' && !loading && (
+        {effectiveBrowseMode === 'sections' && (
           <div className="mb-6 space-y-1">
             {/* ── Config-driven rows ───────────────────────────────── */}
             <div className="space-y-6">
@@ -1582,11 +1585,7 @@ function LibraryWorkspace() {
           <DropZone onUploadSuccess={fetchTracks} openRef={uploadOpenRef} variant="hidden" />
         </div>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <ChainLoader />
-          </div>
-        ) : fetchError ? (
+        {fetchError ? (
           <div className="text-center py-16">
             <div className="w-14 h-14 mx-auto mb-5 rounded-xl bg-red-950/30 border border-red-900/40 flex items-center justify-center">
               <Music size={22} className="text-red-400" />
@@ -1810,7 +1809,7 @@ function LibraryWorkspace() {
         </>
         )}{/* end browseMode === 'all' */}
         {showHomeContent && (
-          <HomeNeedsYou quietWhenClear={!loading && tracks.length === 0}>
+          <HomeNeedsYou quietWhenClear={tracks.length === 0}>
             <SellReadinessPanel tracks={tracks} hasDefaultPrice={hasDefaultPrice} />
           </HomeNeedsYou>
         )}

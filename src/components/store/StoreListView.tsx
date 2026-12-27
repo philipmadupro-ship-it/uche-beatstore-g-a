@@ -3,18 +3,10 @@
 /**
  * StoreListView — list-mode renderer for /store.
  *
- * Rows are laid out like the library's All tracks list (`tracks/TrackCard`):
- * each beat is its own bordered row with a 48px cover that takes the play
- * glyph, a semibold title, and the BPM | key | type line beneath it. The store
- * adds what the library has no use for — the buy buttons, the heart and the
- * ⋯ menu — in the columns on the right.
- *
- * Kept from the earlier revision: no blurred backdrop or panel backdrop-blur
- * (they forced GPU repaints on a scrolling container), single-line price
- * actions, and the accent meaning only "the previewed beat".
+ * Shares desktop row geometry and the density preference with the library.
+ * The right-hand columns carry the storefront's prices, favorites and menu.
  */
 
-import { useState } from 'react';
 import { Music, Heart, Download, Clock, ShoppingBag } from '@/lib/ui/silverline';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
@@ -22,6 +14,7 @@ import { fmtDur } from './helpers';
 import type { StoreTrack } from './types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';
+import { ROW_HEIGHTS, useLibraryColumns } from '@/hooks/useLibraryColumns';
 
 interface Props {
   tracks: StoreTrack[];
@@ -52,27 +45,40 @@ export function StoreListView({
   licenseCount = 0, lowestLicensePrice = null, isWishlisted, onToggleWishlist,
   momentumByTrack = {},
 }: Props) {
-  const [hovered, setHovered] = useState<string | null>(null);
+  const rowHeight = useLibraryColumns((state) => state.rowHeight);
+  const setRowHeight = useLibraryColumns((state) => state.setRowHeight);
 
   return (
-    <div className="relative">
+    <div className="vault-list relative" data-row-height={rowHeight}>
+      <label className="mb-1 hidden items-center justify-end gap-2 text-[10px] text-white/60 md:flex">
+        List row height
+        <select
+          value={rowHeight}
+          onChange={(event) => {
+            const height = ROW_HEIGHTS.find((option) => String(option) === event.target.value);
+            if (height !== undefined) setRowHeight(height);
+          }}
+          className="rounded-md border border-white/10 bg-black px-2 py-1 text-white/80"
+        >
+          {ROW_HEIGHTS.map((height) => <option key={height} value={height}>{height} px</option>)}
+        </select>
+      </label>
 
       {/* Header row — same weight as the library's column heads */}
-      <div className="relative hidden h-8 md:grid grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] items-center gap-4 border border-transparent px-3 text-[9px] font-mono uppercase tracking-wider text-white/40">
+      <div className="relative hidden h-8 md:grid grid-cols-[3rem_minmax(0,1fr)_272px_32px_32px] lg:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] items-center gap-4 border border-transparent px-3 text-[9px] font-mono uppercase tracking-wider text-white/40">
         <span />
         <span>Title</span>
-        <span>Tags · Rating</span>
-        <span className="text-right">Time</span>
+        <span className="hidden lg:block">Tags · Rating</span>
+        <span className="hidden text-right lg:block">Time</span>
         <span className="text-right pr-1">Buy</span>
         <span />
         <span />
       </div>
 
-      <ul className="relative space-y-2">
+      <ul className={`relative space-y-2 ${rowHeight === 52 ? 'md:space-y-0' : 'md:space-y-1.5'}`}>
         {tracks.map((t) => {
           const isCur = currentTrackId === t.id;
           const isCurPlaying = isCur && isPlaying;
-          const isHov = hovered === t.id;
           const isPreview = isPreviewId === t.id;
           const lp = priceFor(t, 'lease');
           const ep = priceFor(t, 'exclusive');
@@ -89,25 +95,24 @@ export function StoreListView({
                 onPreview(t);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
                   e.preventDefault();
                   onPreview(t);
                 }
               }}
-              onMouseEnter={() => setHovered(t.id)}
-              onMouseLeave={() => setHovered((v) => (v === t.id ? null : v))}
-              className={`relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] md:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
+              className={`workspace-track group relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] md:grid-cols-[3rem_minmax(0,1fr)_272px_32px_32px] lg:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
                 isCur || isPreview
-                  ? 'border-white/30 bg-white/[0.08]'
-                  : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
+                  ? 'border-white/30 bg-[#202020]'
+                  : 'border-white/10 bg-black hover:border-white/20 hover:bg-[#171717] focus-within:border-white/25 focus-within:bg-[#171717]'
               }`}
-              style={isPreview ? { boxShadow: `inset 2px 0 0 ${accentColor}` } : {}}
             >
               {/* Cover w/ hover-play */}
-              <div
+              <button
+                type="button"
                 data-row-action
+                aria-label={`${isCurPlaying ? 'Pause' : 'Play'} ${t.title}`}
                 onClick={(e) => { e.stopPropagation(); onPlay(t); }}
-                className="relative size-12 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-[#111111] ring-1 ring-inset ring-white/[0.06]"
+                className="track-artwork relative size-12 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-[#090909] text-white shadow-lg ring-1 ring-inset ring-white/[0.06]"
               >
                 <ArtworkFallback
                   src={t.cover_url}
@@ -119,27 +124,25 @@ export function StoreListView({
                 >
                   <Music size={13} aria-hidden="true" />
                 </ArtworkFallback>
-                {(isHov || isCur) && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] text-white"
-                  >
-                    {isCurPlaying
-                      ? <PauseGlyph size={13} />
-                      : <PlayGlyph size={13} className="ml-0.5" />}
-                  </span>
-                )}
-              </div>
+                <span
+                  aria-hidden
+                  className={`absolute inset-0 flex items-center justify-center bg-black/40 text-white transition-opacity ${
+                    isCur ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+                  }`}
+                >
+                  {isCurPlaying ? <PauseGlyph size={13} /> : <PlayGlyph size={13} className="ml-0.5" />}
+                </span>
+              </button>
 
               {/* Title + the library's BPM | key | type line. */}
               <div className="min-w-0">
-                <p className="truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-white">
+                <p className="track-row-title truncate text-[14px] font-semibold leading-tight tracking-[-0.01em] text-white">
                   {t.title}
                 </p>
                 <p className="mt-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-[9px] font-mono uppercase tracking-[0.14em] text-white/40">
                   {[
-                    t.bpm ? <span key="bpm" className="shrink-0 tabular-nums text-white/55">{t.bpm}<span className="text-white/30"> BPM</span></span> : null,
-                    t.key ? <span key="key" className="shrink-0 text-white/55">{t.key}{t.scale === 'minor' ? 'm' : ''}</span> : null,
+                    t.bpm ? <span key="bpm" className="shrink-0 tabular-nums text-white/70">{t.bpm}<span className="text-white/50"> BPM</span></span> : null,
+                    t.key ? <span key="key" className="shrink-0 text-white/70">{t.key}{t.scale === 'minor' ? 'm' : ''}</span> : null,
                     t.type ? <span key="type" className="truncate">{t.type}</span> : null,
                   ].filter(Boolean).flatMap((node, i) => (i === 0 ? [node] : [<span key={`d${i}`} aria-hidden className="h-2 w-px shrink-0 bg-white/15" />, node]))}
                   {!t.bpm && !t.key && !t.type ? <span>—</span> : null}
@@ -150,14 +153,14 @@ export function StoreListView({
                   two) so the buyer sees the vibe at a glance, and the
                   star rating next to them. Skip the bare track type
                   (e.g. "instrumental") — it's noise here. */}
-              <div className="hidden md:flex items-center gap-2 min-w-0">
+              <div className="hidden lg:flex items-center gap-2 min-w-0">
                 {(t.tags ?? [])
                   .filter((x) => x.category === 'genre' || x.category === 'mood')
                   .slice(0, 2)
                   .map((tag) => (
                     <span
                       key={`${tag.category}-${tag.tag}`}
-                      className="truncate text-[11px] text-white/55"
+                      className="truncate text-[11px] text-white/70"
                     >
                       #{tag.tag}
                     </span>
@@ -171,14 +174,14 @@ export function StoreListView({
                   </span>
                 )}
                 {t.rating != null && Number(t.rating) > 0 && (
-                  <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[11px] font-mono text-[#c8a84b]">
+                  <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[11px] font-mono text-white/80">
                     ★ {Number(t.rating).toFixed(1)}
                   </span>
                 )}
               </div>
 
               {/* Duration */}
-              <div className="hidden md:flex items-center justify-end gap-1 text-[9px] font-mono tabular-nums text-white/45">
+              <div className="hidden lg:flex items-center justify-end gap-1 text-[9px] font-mono tabular-nums text-white/45">
                 <Clock size={11} />
                 {fmtDur(t.duration_seconds)}
               </div>
@@ -248,7 +251,7 @@ export function StoreListView({
                 aria-label={wishlisted ? `Remove ${t.title} from favorites` : `Add ${t.title} to favorites`}
                 title={wishlisted ? 'Remove from favorites' : 'Add to favorites'}
                 className="-m-1.5 hidden size-10 items-center justify-center rounded-md transition-colors hover:bg-white/[0.06] md:flex"
-                style={wishlisted ? { color: '#c8a84b' } : { color: 'rgba(255,255,255,0.45)' }}
+                style={wishlisted ? { color: '#eeeeee' } : { color: 'rgba(255,255,255,0.45)' }}
               >
                 <Heart size={13} fill={wishlisted ? 'currentColor' : 'none'} />
               </button>

@@ -52,6 +52,7 @@ import {
 } from '@/lib/store-editor/beat-row';
 import type { StoreTrack, CreatorProfile } from '@/components/store/types';
 import { StorefrontBuilder } from '@/components/store-editor/StorefrontBuilder';
+import { PageChainLoader } from '@/components/ui/ChainLoader';
 import type { StorefrontData } from '@/components/store-editor/SectionRenderer';
 import { normalizeLayout, type StoreLayout, type StoreTheme } from '@/lib/store-editor/layout';
 import { layoutSaveProblem } from '@/lib/store-editor/layout-save';
@@ -1834,15 +1835,7 @@ export default function StoreEditorPage() {
     ?? allTracks.filter((t) => t.store_listed && !t.peaks_url).length;
   const listedNoPreviewCount = trackSummary?.issues?.noPreview?.count ?? 0;
 
-  if (loading) {
-    return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 size={20} className="animate-spin text-white/30" />
-        </div>
-      </DashboardLayout>
-    );
-  }
+  if (loading) return <PageChainLoader />;
 
   return (
     <DashboardLayout>

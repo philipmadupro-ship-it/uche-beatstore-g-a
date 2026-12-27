@@ -131,7 +131,7 @@ export function SignalView({ src, bpm, height, scrubber }: {
   return <div className="min-w-0">
     <canvas ref={canvas} width={960} height={440} style={{ height }} aria-label="Spectrum"
       data-testid="audio-visual-canvas" className="mt-2 w-full rounded-xl bg-black/40" />
-    <BandScrubber {...scrubber} className="mt-2" height={waveHeight}
+    <BandScrubber {...scrubber} className="mt-2 grayscale" height={waveHeight}
       visibleSeconds={4 * 60 / Math.max(50, bpm || 120)}
       overlay={<canvas hidden ref={wave} width={984} height={280} aria-hidden
         data-testid="studio-waveform" className="pointer-events-none absolute inset-0 h-full w-full bg-[#0b0b0d]" />} />

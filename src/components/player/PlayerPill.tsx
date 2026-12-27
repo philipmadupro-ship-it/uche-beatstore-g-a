@@ -49,7 +49,7 @@ export function PlayerPill({
   return (
     <div
       className={cn(
-        'pointer-events-auto ui-pop-up relative flex w-full max-w-[min(920px,calc(100vw-1rem))] items-center gap-1 rounded-[17px] p-2 md:w-auto md:gap-3 md:pr-3',
+        'pointer-events-auto ui-pop-up relative flex w-full max-w-[min(920px,calc(100vw-1rem))] items-center gap-1 rounded-[17px] p-2 md:w-[min(900px,calc(100vw-2rem))] md:gap-2 lg:gap-3 md:pr-3',
         'border border-white/15 bg-[#141414]/75 backdrop-blur-2xl backdrop-saturate-125',
         'shadow-[inset_0_1px_0_#ffffff12,0_14px_42px_#0007]',
       )}
@@ -59,9 +59,9 @@ export function PlayerPill({
           <div className="h-full origin-left rounded-full bg-white/65" style={{ transform: `scaleX(${Math.min(1, Math.max(0, currentSeconds / totalSeconds))})` }} />
         </div>
       )}
-      <div className="group/cover relative flex items-center gap-2 md:gap-3 flex-1 min-w-0">
+      <div className="group/cover relative flex items-center gap-2 md:gap-3 flex-1 min-w-0 md:flex-none md:w-[138px] lg:w-[166px]">
         {onOpenNowPlaying && (
-          <button type="button" className="absolute inset-0 z-10 rounded-lg focus-visible:outline-white"
+          <button type="button" className="absolute inset-0 z-20 rounded-lg focus-visible:outline-white"
             aria-label="Open Now Playing" onClick={onOpenNowPlaying} />
         )}
         <div
@@ -84,9 +84,9 @@ export function PlayerPill({
             <ChevronDown size={15} className="text-white rotate-180" />
           </div>}
         </div>
-        <div className="min-w-0 flex-1 md:flex-auto md:w-[160px]">
-          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[13px] font-semibold text-white leading-tight md:relative md:z-10 md:w-[calc(100%+50px)] md:-translate-y-1" />
-          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[13px] font-semibold text-white leading-tight md:hidden" />
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap md:flex-col md:items-start md:gap-1">
             <span className="text-[10px] font-mono text-white/65 truncate">
               {metaLabel}
             </span>
@@ -104,21 +104,21 @@ export function PlayerPill({
         </div>
       </div>
 
-      {/* Waveform + times — hidden below md (phone pill is cover +
-          transport only). The bars are MiniWaveform (pure SVG, peaks
-          when available else a synthetic shape — never the WaveSurfer
-          decode that used to crash playback). Audio plays via the
-          headless SimpleAudioEngine; this is purely the visual + seek. */}
-      <div className="hidden md:flex items-center gap-2.5 min-w-0 mt-3">
-        <span className="text-[10px] font-mono text-white/80 tabular-nums w-9 text-right shrink-0">
-          {formatPillTime(currentSeconds)}
-        </span>
-        <div className="w-[clamp(90px,18vw,210px)] h-7 flex items-center px-1.5 rounded-xl bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]">
-          {waveform}
+      {/* The title opens the player. The smaller waveform remains its own seek target. */}
+      <div className="hidden min-w-0 flex-1 flex-col items-stretch gap-1 md:flex">
+        {onOpenNowPlaying ? (
+          <button type="button" onClick={onOpenNowPlaying} aria-label="Show full player" title={track.title}
+            className="block min-w-0 rounded-md px-2 text-center font-mono text-[13px] font-semibold leading-5 text-white hover:bg-white/10 focus-visible:outline-white">
+            <MarqueeText text={track.title || 'Untitled'} />
+          </button>
+        ) : (
+          <MarqueeText text={track.title || 'Untitled'} className="text-center font-mono text-[13px] font-semibold leading-5 text-white" />
+        )}
+        <div className="grid grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-2 font-mono text-[10px] tabular-nums">
+          <span className="text-right text-white/80">{formatPillTime(currentSeconds)}</span>
+          <div className="flex min-w-0 items-center rounded-md bg-black/20">{waveform}</div>
+          <span className="text-white/60">{formatPillTime(totalSeconds)}</span>
         </div>
-        <span className="text-[10px] font-mono text-white/40 tabular-nums w-9 shrink-0">
-          {formatPillTime(totalSeconds)}
-        </span>
       </div>
 
       <StudioTransport time={currentSeconds} bpm={track.bpm} playing={isPlaying} buffering={isBuffering}

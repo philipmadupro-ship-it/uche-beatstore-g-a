@@ -221,7 +221,7 @@ export function PlayerBar({
           <div className="ui-pop-up flex items-center gap-1 rounded-[15px] border border-white/[0.12] bg-[#141414]/75 p-1 pr-1.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur-md backdrop-saturate-150">
             <button
               type="button"
-              onClick={() => setCollapsedPersisted(false)}
+              onClick={() => { setCollapsedPersisted(false); setNowPlayingOpen(true); }}
               className="relative size-9 overflow-hidden rounded-[10px] border border-white/[0.08]"
               aria-label={`Expand player — ${currentTrack.title || 'Untitled'}`}
               title="Expand player"
@@ -241,7 +241,7 @@ export function PlayerBar({
               type="button"
               onClick={handlePrimaryPlay}
               disabled={!streamStatus.canAttemptPlayback}
-              className="glass-play-surface flex size-9 items-center justify-center rounded-full disabled:opacity-40"
+              className="glass-play-surface flex size-9 items-center justify-center rounded-md disabled:opacity-40"
               aria-label={isPlaying ? 'Pause' : 'Play'}
               data-playing={isPlaying ? 'true' : 'false'}
             >
@@ -266,7 +266,7 @@ export function PlayerBar({
           currentSeconds={currentSeconds}
           totalSeconds={totalSeconds}
           waveform={currentTrack.audio_url ? (
-            <MiniWaveform trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={26} isActive />
+            <MiniWaveform trackId={currentTrack.id} peaksUrl={currentTrack.peaks_url} height={20} isActive />
           ) : (
             <div className="w-full h-[2px] bg-white/10 rounded" />
           )}

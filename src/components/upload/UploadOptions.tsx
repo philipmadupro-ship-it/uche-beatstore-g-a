@@ -63,6 +63,7 @@ export function UploadOptions({ className }: { className?: string }) {
           onClick={toggle}
           aria-expanded={open}
           aria-haspopup="true"
+          data-active={count > 0}
           className={cn(
             'ctl-tap [--tap-y:4px] inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium backdrop-blur-md transition-colors',
             open || count > 0
