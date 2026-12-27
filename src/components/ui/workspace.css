@@ -248,3 +248,26 @@ body:has(.beat-workspace) .overlay-surface {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep the cover column aligned with TrackListHeader at every density. */
+@media (min-width: 768px) {
+  .vault-list { --track-height: 52px; --track-art: 40px; }
+  .vault-list[data-row-height="60"] { --track-height: 60px; --track-art: 44px; }
+  .vault-list[data-row-height="68"] { --track-height: 68px; --track-art: 48px; }
+  .vault-list .workspace-track {
+    min-height: var(--track-height);
+    padding-block: 1px;
+    border-radius: 6px;
+  }
+  .vault-list .track-artwork {
+    width: var(--track-art);
+    height: var(--track-art);
+    margin-inline: auto;
+    border-radius: 6px;
+  }
+  .vault-list[data-row-height="52"] > [data-row-index] { margin-block-end: 0; }
+  .vault-list[data-row-height="52"] .workspace-track:not(:hover, :focus-within, .border-white\/30, .border-white\/20) {
+    border-color: transparent;
+    box-shadow: none;
+  }
+}

@@ -37,3 +37,7 @@ export function TrackTools({ trackId }: { trackId: string }) {
 ## Header spacing
 
 Keep the app header 56px tall. On a 390px phone leave 16px at the outside and 12px between utility controls. On a wide desktop use 32px outside and 16px between controls. Step down to 8px gaps on narrow phones. Keep the primary navigation centered between the brand and utilities. The expanded player pairs Queue with ⋯ using the same spacing steps.
+
+## Desktop track density
+
+Library → All tracks → List → Columns lets people choose 52, 60 or 68 px rows. The compact default keeps a 40 px square cover. Keep header and row grid columns aligned and use the existing desktop preference store for saved layouts. Phone and grid layouts stay independent.

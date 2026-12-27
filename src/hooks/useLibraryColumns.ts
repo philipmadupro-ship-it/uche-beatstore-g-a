@@ -4,7 +4,11 @@ import { create, useStore } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_COLUMN_IDS, MOBILE_COLUMN_IDS, reorderColumns, toggleColumn } from '@/lib/library/columns';
 
+export const ROW_HEIGHTS = [52, 60, 68] as const;
+type RowHeight = typeof ROW_HEIGHTS[number];
+
 export interface SavedLayout {
+  rowHeight?: RowHeight;
   name: string;
   columnIds: string[];
 }
@@ -22,6 +26,8 @@ export interface SavedLayout {
  * problem, not the solution.
  */
 interface LibraryColumnsState {
+  rowHeight: RowHeight;
+  setRowHeight: (rowHeight: RowHeight) => void;
   columnIds: string[];
   layouts: SavedLayout[];
   toggle: (id: string) => void;
@@ -35,12 +41,14 @@ interface LibraryColumnsState {
 const createLayoutStore = (name: string, defaults: string[]) => create<LibraryColumnsState>()(
   persist(
     (set, get) => ({
+      rowHeight: 52,
+      setRowHeight: rowHeight => set({ rowHeight }),
       columnIds: defaults,
       layouts: [],
 
       toggle: (id) => set({ columnIds: toggleColumn(get().columnIds, id) }),
       move: (from, to) => set({ columnIds: reorderColumns(get().columnIds, from, to) }),
-      reset: () => set({ columnIds: defaults }),
+      reset: () => set({ columnIds: defaults, rowHeight: 52 }),
 
       saveLayout: (name) => {
         const trimmed = name.trim();
@@ -49,12 +57,12 @@ const createLayoutStore = (name: string, defaults: string[]) => create<LibraryCo
         const existing = get().layouts.filter((l) => l.name !== trimmed);
         // Re-saving a name overwrites it rather than creating a second entry
         // the user cannot tell apart in the menu.
-        set({ layouts: [...existing, { name: trimmed, columnIds }] });
+        set({ layouts: [...existing, { name: trimmed, columnIds, rowHeight: get().rowHeight }] });
       },
 
       applyLayout: (name) => {
         const layout = get().layouts.find((l) => l.name === name);
-        if (layout) set({ columnIds: [...layout.columnIds] });
+        if (layout) set({ columnIds: [...layout.columnIds], rowHeight: layout.rowHeight ?? get().rowHeight });
       },
 
       deleteLayout: (name) => set({ layouts: get().layouts.filter((l) => l.name !== name) }),

@@ -505,7 +505,7 @@ function TrackCardImpl({
           <button
             type="button"
             onClick={handlePlay}
-            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl shadow-lg bg-[#090909] text-white ring-1 ring-inset ring-white/[0.06]"
+            className="track-artwork relative h-12 w-12 shrink-0 overflow-hidden rounded-xl shadow-lg bg-[#090909] text-white ring-1 ring-inset ring-white/[0.06]"
             aria-label={isActive ? 'Pause track' : 'Play track'}
           >
             {/* Same resolution as the grid: own cover, then the producer's
@@ -554,11 +554,11 @@ function TrackCardImpl({
             layout fault. Overflow should clip, not reflow. */}
         <div className="mt-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-[9px] font-mono uppercase tracking-[0.14em] text-white/40">
           {track.bpm ? (
-            <span className="shrink-0 tabular-nums text-white/55">{track.bpm}<span className="text-white/30"> BPM</span></span>
+            <span className="shrink-0 tabular-nums text-white/70">{track.bpm}<span className="text-white/50"> BPM</span></span>
           ) : null}
           {track.bpm && track.key ? <span aria-hidden className="h-2 w-px bg-white/15" /> : null}
           {track.key ? (
-            <span className="text-white/55">{track.key}{track.scale === 'minor' ? 'm' : ''}</span>
+            <span className="text-white/70">{track.key}{track.scale === 'minor' ? 'm' : ''}</span>
           ) : null}
           {/* Whether this fits the session the producer set in the TopBar.
               Renders nothing at all when no session is set, so the row is
@@ -634,7 +634,7 @@ function TrackCardImpl({
                           size={11}
                           fill={on ? '#e0e0e0' : 'none'}
                           strokeWidth={1.5}
-                          className={on ? 'text-[#e0e0e0]' : 'text-white/25 transition-colors hover:text-[#e0e0e0]'}
+                          className={on ? 'text-[#e0e0e0]' : 'text-white/45 transition-colors hover:text-[#e0e0e0]'}
                         />
                       </button>
                     );

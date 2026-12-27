@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Columns3, GripVertical, Check, RotateCcw, Save, Trash2 } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { LIBRARY_COLUMNS, REQUIRED_COLUMN_IDS, getColumn } from '@/lib/library/columns';
-import { useColumnLayout } from '@/hooks/useLibraryColumns';
+import { ROW_HEIGHTS, useColumnLayout } from '@/hooks/useLibraryColumns';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
  * arrow buttons are the accessible path and cost one icon each.
  */
 export function ColumnPicker({ compact = false }: { compact?: boolean }) {
-  const { columnIds, toggle, move, reset, layouts, saveLayout, applyLayout, deleteLayout } = useColumnLayout(compact);
+  const { rowHeight, setRowHeight, columnIds, toggle, move, reset, layouts, saveLayout, applyLayout, deleteLayout } = useColumnLayout(compact);
 
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [layoutName, setLayoutName] = useState('');
@@ -59,6 +59,19 @@ export function ColumnPicker({ compact = false }: { compact?: boolean }) {
     >
       {() => (
         <div className="max-h-[min(70vh,460px)] overflow-y-auto p-2">
+          {!compact && (
+            <fieldset className="mb-3 border-b border-white/10 pb-3">
+              <legend className="mb-2 px-1 text-[11px] text-white/75">List row height</legend>
+              <div className="grid grid-cols-3 gap-1">
+                {ROW_HEIGHTS.map(height => (
+                  <button type="button" className="workspace-action" key={height}
+                    aria-pressed={rowHeight === height} onClick={() => setRowHeight(height)}>
+                    {height} px
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <p className="px-1 pb-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">
             Shown · drag to reorder
           </p>

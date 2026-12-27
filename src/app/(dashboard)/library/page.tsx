@@ -190,7 +190,7 @@ function LibraryWorkspace() {
 
   // Configured library columns, validated on the way out of storage — a saved
   // layout from an older build must not be able to render an unusable table.
-  const { columnIds } = useColumnLayout(isMobileViewport);
+  const { columnIds, rowHeight } = useColumnLayout(isMobileViewport);
   const activeColumns = useMemo(() => resolveColumns(columnIds), [columnIds]);
 
   const [filters, setFilters] = useState<LibraryFilters>(() => ({
@@ -1615,7 +1615,7 @@ function LibraryWorkspace() {
             </p>
           </div>
         ) : effectiveViewMode === 'list' ? (
-          <div className="mb-32 space-y-1.5">
+          <div data-row-height={rowHeight} className="vault-list mb-32 space-y-1.5">
             {sortMode === 'store_order' && (
               <div className="mb-2 flex items-center gap-2 rounded-xl bg-[#0e0e0e] px-4 py-2">
                 <Store size={10} className="text-white" />
