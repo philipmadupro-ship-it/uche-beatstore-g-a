@@ -93,7 +93,7 @@ export function HistoryPanel({ refreshKey, onRestore }: {
                   {formatSnapshotAge(snapshot.takenAt)}
                 </span>
                 {index === 0 ? (
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#c8a47a]">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#cccccc]">
                     Latest
                   </span>
                 ) : null}

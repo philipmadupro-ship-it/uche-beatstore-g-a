@@ -117,7 +117,7 @@ export function CartDrawer({ open, onClose, items: rawItems, removeItem, total: 
             value={buyerEmail}
             onChange={(e) => setBuyerEmail(e.target.value)}
             placeholder="Your email for the license"
-            className="w-full rounded-lg border border-white/[0.08] bg-[#090907] px-3 py-2.5 text-[11px] text-white placeholder:text-white/40 focus:border-white/[0.16] focus:outline-none"
+            className="w-full rounded-lg border border-white/[0.08] bg-black px-3 py-2.5 text-[11px] text-white placeholder:text-white/40 focus:border-white/[0.16] focus:outline-none"
           />
           <label htmlFor="cart-promo-code" className="sr-only">Promo code</label>
           <input
@@ -127,7 +127,7 @@ export function CartDrawer({ open, onClose, items: rawItems, removeItem, total: 
             value={promoCode}
             onChange={(e) => setPromoCode(e.target.value)}
             placeholder="Promo code"
-            className="w-full rounded-lg border border-white/[0.08] bg-[#090907] px-3 py-2.5 text-[11px] uppercase text-white placeholder:text-white/40 focus:border-white/[0.16] focus:outline-none"
+            className="w-full rounded-lg border border-white/[0.08] bg-black px-3 py-2.5 text-[11px] uppercase text-white placeholder:text-white/40 focus:border-white/[0.16] focus:outline-none"
           />
           <label
             htmlFor="cart-license-terms"
@@ -174,7 +174,7 @@ export function CartDrawer({ open, onClose, items: rawItems, removeItem, total: 
               key={i.id}
               className="flex items-center gap-3 p-3 rounded-lg bg-white/[0.02] border border-white/[0.05]"
             >
-              <div className="relative w-10 h-10 rounded bg-[#090907] border border-white/10 overflow-hidden shrink-0">
+              <div className="relative w-10 h-10 rounded bg-black border border-white/10 overflow-hidden shrink-0">
                 <ArtworkFallback src={i.track.cover_url} seed={i.track.id} kind="track" sizes="40px" className="object-cover">
                   <Music size={14} aria-hidden="true" />
                 </ArtworkFallback>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   TriangleAlert, Bell, FileUp, HandHelping, Heart, ListChecks, MessageCircle, MessageSquare,
-  PackageX, RotateCcw, ShieldCheck, ShoppingBag, Tag,
+  PackageX, RotateCcw, ShieldCheck, ShoppingBag, Tag, X,
 } from '@/lib/ui/silverline';
 import {
   formatFullTimestamp,
@@ -79,9 +79,32 @@ interface Props {
   onNavigate: (href: string) => void;
 }
 
+// Hide a row in this browser without deleting the original activity. Only
+// opaque notification IDs are kept, never the text or recipient details.
+const DISMISSED_KEY = 'u2c.notifications.dismissed';
+
+function readDismissed(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]');
+    return Array.isArray(ids) ? ids.filter(id => typeof id === 'string').slice(-100) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function NotificationPanel({
   notifications, unread, hasMore, orgBell, attention, hrefFor, onMarkRead, onMarkAllRead, onOpenActivity, onNavigate,
 }: Props) {
+  const [dismissed, setDismissed] = useState(readDismissed);
+  // A failed mark-read rolls back in TopBar. Keep such rows visible so the
+  // unread badge cannot point to an invisible notification.
+  const visible = notifications.filter(n => !n.read || !dismissed.includes(n.id));
+  const dismiss = (row: PanelNotification) => {
+    if (!row.read) onMarkRead([row.id]);
+    const next = [...readDismissed(), row.id].slice(-100);
+    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(next)); } catch { /* private browsing */ }
+    setDismissed(previous => [...previous, row.id].slice(-100));
+  };
   const shownUnread = notifications.filter((n) => !n.read).length;
   const markAllHint = hasMore && unread > shownUnread
     ? `Marks all ${unread} unread, not just these ${notifications.length}`
@@ -138,13 +161,14 @@ export function NotificationPanel({
             </Link>
           </li>
         )}
-        {notifications.length === 0 && (orgBell || attention === 0) ? (
+        {visible.length === 0 && (orgBell || attention === 0) ? (
           <li className="px-4 py-8 text-center text-[11px] text-white/50">No notifications yet</li>
         ) : (
-          notifications.map((n) => (
+          visible.map((n) => (
             <PanelRow
               key={n.id}
               n={n}
+              onDismiss={() => dismiss(n)}
               href={hrefFor(n)}
               onMarkRead={onMarkRead}
               onNavigate={onNavigate}
@@ -170,7 +194,8 @@ export function NotificationPanel({
   );
 }
 
-function PanelRow({ n, href, onMarkRead, onNavigate }: {
+function PanelRow({ n, href, onMarkRead, onNavigate, onDismiss }: {
+  onDismiss: () => void;
   n: PanelNotification;
   href: string | null;
   onMarkRead: (ids: string[]) => void;
@@ -211,12 +236,12 @@ function PanelRow({ n, href, onMarkRead, onNavigate }: {
     </>
   );
 
-  const cls = `flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
+  const cls = `flex min-w-0 flex-1 items-start gap-3 pl-4 pr-1 py-3 text-left transition-colors ${
     n.read ? 'opacity-60 hover:opacity-100' : 'bg-white/[0.04] hover:bg-white/[0.07]'
   }`;
 
   return (
-    <li className="border-b border-white/10 last:border-0">
+    <li className="flex items-center border-b border-white/10 last:border-0">
       {href ? (
         <button
           type="button"
@@ -236,6 +261,15 @@ function PanelRow({ n, href, onMarkRead, onNavigate }: {
           {content}
         </button>
       )}
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label={`Dismiss ${n.title}`}
+        title="Dismiss on this browser"
+        className="grid size-9 shrink-0 place-items-center rounded-md text-white/55 hover:bg-white/10 hover:text-white pointer-coarse:size-11"
+      >
+        <X size={14} aria-hidden />
+      </button>
     </li>
   );
 }

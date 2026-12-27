@@ -8,7 +8,7 @@ import {
   Music, Search, ShoppingCart, Play, Pause,
   X, CheckCircle2, XCircle, Link2, LayoutGrid,
   List, SlidersHorizontal, Disc3, ShieldCheck,
-  CreditCard, Download, BadgeCheck, Sparkles, ArrowRight, Clock3,
+  CreditCard, Download, BadgeCheck, ArrowRight, Clock3,
 } from '@/lib/ui/silverline';
 import { createClient } from '@/lib/supabase/client';
 import { buildHarmonicOrder } from '@/lib/audio/harmonic';
@@ -180,28 +180,28 @@ function StoreSalesSpotlight({
   const projectPrice = project?.price_usd != null ? Number(project.price_usd) : null;
 
   return (
-    <section className="mx-auto my-5 max-w-[1600px] px-4 md:px-8">
-      <div className={`grid gap-3 ${project && track ? 'lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.48fr)]' : ''}`}>
+    <section className="mx-auto mb-6 max-w-[1120px] px-4 md:px-8">
+      <div className={`grid gap-3 ${project && track ? 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : 'mx-auto max-w-[600px]'}`}>
         {track && (
           // Flat surface — a blurred full-bleed copy of the same cover used to
           // sit behind this panel, duplicating the sharp 104px thumbnail right
           // next to it and tinting the whole card with whatever hue the cover
           // happened to be (this is what produced an off-palette purple panel
           // whenever a purple-toned cover was featured).
-          <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#191919] p-3">
-            <div className="grid gap-3 sm:grid-cols-[104px_minmax(0,1fr)] sm:items-center">
+          <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-white/10 to-white/[0.03] p-4 sm:p-5">
+            <div className="grid grid-cols-1 items-center justify-items-center gap-3 text-center sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-5">
               <button
                 type="button"
                 onClick={() => onPreview(track)}
                 aria-label={`Preview ${track.title}`}
-                className="group relative aspect-square overflow-hidden rounded-xl bg-[#111111] text-left"
+                className="group relative size-[112px] overflow-hidden rounded-lg bg-[#111111] shadow-lg shadow-black/50 sm:size-[132px]"
               >
                 <ArtworkFallback
                   src={track.cover_url}
                   seed={track.id}
                   kind="track"
                   tags={artworkTagsOf(track.tags)}
-                  sizes="104px"
+                  sizes="132px"
                   priority
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 >
@@ -209,14 +209,11 @@ function StoreSalesSpotlight({
                 </ArtworkFallback>
                 <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
               </button>
-              <div className="min-w-0">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[9px] font-mono uppercase tracking-[0.18em] text-white/40">
-                    <Sparkles size={10} style={{ color: accentColor }} />
-                    Daily pick
-                  </span>
+              <div className="w-full min-w-0">
+                <div className="mb-2 flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[9px] font-mono uppercase tracking-[0.18em] text-white/65">Daily pick</span>
                   {trackPrice != null && (
-                    <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[9px] font-mono uppercase tracking-[0.18em] text-white/80">
+                    <span className="rounded border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-mono uppercase tracking-[0.18em] text-white/80">
                       from {money(trackPrice)}
                     </span>
                   )}
@@ -224,14 +221,14 @@ function StoreSalesSpotlight({
                 <h2 className="truncate text-[18px] font-bold leading-tight text-white sm:text-[24px]">
                   {track.title}
                 </h2>
-                <p className="mt-1.5 max-w-xl truncate text-[9px] font-mono uppercase tracking-[0.16em] text-white/40">
+                <p className="mt-1.5 truncate text-[9px] font-mono uppercase tracking-[0.16em] text-white/65">
                   {[track.type, track.bpm ? `${track.bpm} BPM` : null, track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : null].filter(Boolean).join(' · ')}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={() => onPlay(track)}
-                    className="tap inline-flex min-h-11 items-center gap-2 rounded-md border border-white/25 bg-gradient-to-b from-white/20 to-white/10 px-3.5 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
+                    className="tap inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-md border border-white/25 bg-gradient-to-b from-white/20 to-white/10 px-3 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10 active:scale-[0.98]"
                   >
                     {isCurrent && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
                     {isCurrent && isPlaying ? 'Pause' : 'Play'}
@@ -239,7 +236,7 @@ function StoreSalesSpotlight({
                   <button
                     type="button"
                     onClick={() => onPreview(track)}
-                    className="tap inline-flex min-h-11 items-center gap-2 rounded-md border border-white/20 bg-white/[0.03] shadow-[inset_0_1px_1px_#ffffff30,0_0_18px_#ffffff10] px-3.5 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/[0.18] hover:text-white"
+                    className="tap inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-md border border-white/20 bg-white/[0.03] shadow-[inset_0_1px_1px_#ffffff20] px-3 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white active:scale-[0.98]"
                   >
                     {licenseCount > 0 ? 'Choose license' : 'Open beat'}
                     <ArrowRight size={14} />
@@ -1267,7 +1264,7 @@ function StorePage() {
     // the dashboard.
     <ArtworkThemeProvider theme={artworkTheme}>
     <div
-      className="store-ui min-h-screen bg-[#111111] pb-28"
+      className="store-ui min-h-screen bg-black pb-28"
       style={themeStyle}
     >
       {/* ── Purchase return banner ─────────────────────────────── */}

@@ -221,7 +221,7 @@ export function PlayerCanvas({
     <div className="w-full space-y-3">
       {/* Waveform canvas — horizontal scroll appears automatically when
           zoom exceeds the container width. */}
-      <div className="relative w-full overflow-x-auto bg-[#090907] border border-white/10 rounded-md scrollbar-hide">
+      <div className="relative w-full overflow-x-auto bg-[#090909] border border-white/10 rounded-md scrollbar-hide">
         <div className="relative w-full">
           <div ref={containerRef} className="w-full relative z-0" style={{ minHeight: height }} />
           
@@ -243,7 +243,7 @@ export function PlayerCanvas({
                     }}
                   >
                     {/* Glowing Dot Pin */}
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#c8a47a] border border-white/20 shadow-[0_0_8px_#c8a47a] hover:scale-125 transition-transform" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#d0d0d0] border border-white/20 shadow-[0_0_8px_#d0d0d0] hover:scale-125 transition-transform" />
                     
                     {/* Premium Floating Tooltip */}
                     <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden group-hover/pin:block w-48 p-2.5 rounded-md border border-white/20 bg-white/[0.02] backdrop-blur-md shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] text-left pointer-events-none z-50">
@@ -328,7 +328,7 @@ export function PlayerCanvas({
               onClick={() => setShowComposer((v) => !v)}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-colors ${
                 showComposer
-                  ? 'bg-[#c8a47a]/20 border-[#c8a47a] text-[#c8a47a]'
+                  ? 'bg-[#d0d0d0]/20 border-[#d0d0d0] text-[#d0d0d0]'
                   : 'border-white/10 text-white/80 hover:text-white hover:border-white/50'
               }`}
               title="Add comment at current timestamp"
@@ -425,7 +425,7 @@ export function PlayerCanvas({
             onChange={(e) => setComposerText(e.target.value)}
             placeholder="Type your feedback here..."
             rows={2}
-            className="w-full bg-[#090907] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#c8a47a] resize-none"
+            className="w-full bg-[#090909] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#d0d0d0] resize-none"
           />
           
           <div className="flex items-center justify-between gap-3">
@@ -442,7 +442,7 @@ export function PlayerCanvas({
               <button
                 onClick={handlePostComment}
                 disabled={postingComment || !composerText.trim()}
-                className="flex items-center gap-1.5 bg-white hover:bg-white/80 disabled:opacity-40 text-white text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded transition-colors"
+                className="flex items-center gap-1.5 bg-white hover:bg-white/80 disabled:opacity-40 text-black text-[10px] font-bold uppercase tracking-widest px-4 py-1.5 rounded transition-colors"
               >
                 {postingComment ? (
                   <Loader2 size={11} className="animate-spin" />

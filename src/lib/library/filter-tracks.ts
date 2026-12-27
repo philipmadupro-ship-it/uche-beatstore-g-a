@@ -20,6 +20,7 @@ import { matchesTagFilter, libraryGenre } from '@/lib/library/tag-filter';
 export interface FilterableTrack extends TriageTrack {
   id: string;
   title?: string;
+  created_at?: string | null;
   type?: string | null;
   scale?: string | null;
   status?: string | null;
@@ -31,6 +32,7 @@ export interface FilterContext {
   cachedIds: ReadonlySet<string>;
   /** The producer has a default price, so a beat with none of its own is still sellable. */
   hasDefaultPrice: boolean;
+  playsByTrack?: Readonly<Record<string, number>>;
 }
 
 export function matchesLibraryFilters(
@@ -38,6 +40,16 @@ export function matchesLibraryFilters(
   filters: LibraryFilters,
   ctx: FilterContext,
 ): boolean {
+  if (filters.addedFrom || filters.addedTo) {
+    const added = new Date(t.created_at ?? '');
+    if (!Number.isFinite(added.getTime())) return false;
+    const day = [added.getFullYear(), String(added.getMonth() + 1).padStart(2, '0'), String(added.getDate()).padStart(2, '0')].join('-');
+    if (filters.addedFrom && day < filters.addedFrom) return false;
+    if (filters.addedTo && day > filters.addedTo) return false;
+  }
+  const plays = ctx.playsByTrack?.[t.id] ?? 0;
+  if (filters.playsMin != null && plays < filters.playsMin) return false;
+  if (filters.playsMax != null && plays > filters.playsMax) return false;
   if (filters.offlineOnly && !ctx.cachedIds.has(t.id)) return false;
   if (filters.types.size > 0 && !(t.type && filters.types.has(t.type as never))) return false;
   if (filters.bpmMin != null && (t.bpm == null || t.bpm < filters.bpmMin)) return false;

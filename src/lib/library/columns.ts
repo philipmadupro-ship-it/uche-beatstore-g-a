@@ -28,7 +28,7 @@ export interface LibraryColumn {
   width: string;
   align: ColumnAlign;
   /** Sort key, when this column can order the list. */
-  sort?: 'title' | 'recent' | 'rating' | 'bpm-desc';
+  sort?: 'title' | 'recent' | 'rating' | 'bpm-desc' | 'plays';
   /** Cannot be hidden — without it a row is unidentifiable. */
   required?: boolean;
   /** Reads the display value for a track. Empty string renders as a dash.
@@ -110,7 +110,7 @@ export const LIBRARY_COLUMNS: LibraryColumn[] = [
   { id: 'license',  label: 'License',    width: '104px',            align: 'left',  value: licenseLabelOf },
   { id: 'filetype', label: 'File type',  width: '80px',             align: 'left',  value: fileTypeOf },
   { id: 'added',    label: 'Date added', width: '92px',             align: 'right', sort: 'recent', value: (t) => fmtDate(t.created_at) },
-  { id: 'plays',    label: 'Plays',      width: '72px',             align: 'right', value: (t, s) => fmtCount(statsFor(s ?? {}, t.id).plays) },
+  { id: 'plays',    label: 'Plays',      width: '72px',             align: 'right', sort: 'plays', value: (t, s) => fmtCount(statsFor(s ?? {}, t.id).plays) },
   { id: 'downloads',label: 'Downloads',  width: '86px',             align: 'right', value: (t, s) => fmtCount(statsFor(s ?? {}, t.id).downloads) },
   { id: 'revenue',  label: 'Revenue',    width: '92px',             align: 'right', value: (t, s) => formatRevenue(statsFor(s ?? {}, t.id).revenueUsd) },
   { id: 'rating',   label: 'Rating',     width: '148px',            align: 'right', sort: 'rating', value: (t) => (t.rating ? String(t.rating) : '') },

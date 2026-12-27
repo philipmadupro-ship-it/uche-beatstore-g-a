@@ -50,7 +50,7 @@ export function StudioTransport({
   };
 
   return (
-    <div className="rounded-xl border border-[#0D0D0A] bg-[#0D0B09] p-3 sm:p-4">
+    <div className="rounded-xl border border-white/10 bg-neutral-950 p-3 sm:p-4">
       {/* Scrub bar — luxury Slider primitive. Loop region renders as a
           translucent band underneath via absolute overlay. */}
       <div className="flex items-center gap-3 text-[10px] font-mono text-white/80">
@@ -113,7 +113,7 @@ export function StudioTransport({
             className={`min-h-[54px] rounded-lg border px-2 py-2 text-[9px] font-mono uppercase tracking-[0.16em] transition-colors ${
               preservePitch
                 ? 'border-white/20 bg-white/10 text-white'
-                : 'border-white/10 bg-[#0D0D0A] text-white/60 hover:text-white'
+                : 'border-white/10 bg-neutral-900 text-white/60 hover:text-white'
             }`}
           >
             Lock<br />
@@ -124,7 +124,7 @@ export function StudioTransport({
             className={`flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[9px] font-mono uppercase tracking-[0.16em] transition-colors ${
               loopOn
                 ? 'border-white/20 bg-white/10 text-white'
-                : 'border-white/10 bg-[#0D0D0A] text-white/60 hover:text-white'
+                : 'border-white/10 bg-neutral-900 text-white/60 hover:text-white'
             }`}
           >
             <Repeat size={10} /> Loop
@@ -135,14 +135,14 @@ export function StudioTransport({
       <button
         type="button"
         onClick={() => setShowLoopEditor((v) => !v)}
-        className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#17130F] bg-[#090907] px-3 py-2 text-left text-[9px] font-mono uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white"
+        className="mt-3 flex w-full items-center justify-between rounded-lg border border-white/10 bg-black px-3 py-2 text-left text-[9px] font-mono uppercase tracking-[0.18em] text-white/40 transition-colors hover:text-white"
       >
         <span>Loop points {loopOn ? `${fmtTime(loopA)} - ${fmtTime(loopB)}` : 'off'}</span>
         <ChevronDown size={12} className={`transition-transform ${showLoopEditor ? 'rotate-180' : ''}`} />
       </button>
 
       {showLoopEditor && (
-        <div className="mt-2 rounded-lg border border-[#17130F] bg-[#090907] p-3">
+        <div className="mt-2 rounded-lg border border-white/10 bg-black p-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_minmax(0,1fr)_52px_auto] sm:items-center">
             <span className="text-[10px] font-mono uppercase tracking-wider text-white/40">A</span>
             <Slider
@@ -185,7 +185,7 @@ function fmtTime(s: number): string {
 
 function ControlCard({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-[#17130F] bg-[#090907] p-3">
+    <div className="rounded-lg border border-white/10 bg-black p-3">
       <div className="flex items-center justify-between mb-2">
         <label className="text-[10px] font-mono uppercase tracking-wider text-white/40">{label}</label>
         <span className="text-[11px] text-white font-mono">{value}</span>

@@ -18,7 +18,6 @@ import { OrgSwitcher } from './OrgSwitcher';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';
 import { Popover } from '@/components/ui/Popover';
 import { SignOutButton } from '@/components/auth/SignOutButton';
-import { SessionContextControl } from './SessionContextControl';
 import { ActivityPanel } from '@/components/activity/ActivityPanel';
 import { useRealtimeTable } from '@/hooks/useRealtimeTable';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
@@ -63,7 +62,7 @@ function WorkspaceNavigation() {
   // Inside a Label OS org shell (/o/<slug>) the hubs come from the org; on
   // the producer dashboard they are the producer's own, exactly as before
   // (navGroupsFor('producer', …) is NAV_GROUPS itself). Producer-only chrome
-  // — search, store attention, session tempo, storefront, settings and
+  // — search, store attention, storefront, settings and
   // profile — calls producer-only routes, so a member who is not the
   // producer gets none of it and none of its requests. The bell is the one
   // exception: under an org it is that org's own (see Notifications below). The producer hubs
@@ -252,9 +251,10 @@ function WorkspaceNavigation() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 bg-[var(--background-primary)]/95 backdrop-blur-md border-b border-white/10 z-30">
+      <header className="fixed top-0 left-0 right-0 bg-black/70 backdrop-blur-xl border-b border-white/[0.09] z-30">
         {/* ── Row 1: brand · hubs · utilities ─────────────────────── */}
-        <div className="h-14 flex items-center px-4 md:px-6 gap-3 md:gap-2.5 xl:gap-5">
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-2 px-3 md:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] md:px-4 lg:px-6">
+          <div className="flex items-center gap-2 lg:gap-3">
           {/* Brand — the producer's logo when they have set one. Contained
               rather than covered: a wide wordmark cropped to fill loses its
               ends, and this is the one place the mark has to stay legible at
@@ -272,39 +272,28 @@ function WorkspaceNavigation() {
                 <span className="text-[10px] font-black text-black tracking-tighter">U2C</span>
               </div>
             )}
-            {/* The logo mark already says U2C, so the producer bar carries no
-                text label. Inside an org shell the name stays: it tells a
-                member which organisation they are in. */}
-            {shell && (
-              <span className="max-w-[16rem] truncate text-[11px] font-semibold tracking-[0.22em] uppercase text-white/90 group-hover:text-white hidden xl:inline">
-                {shell.org.name}
-              </span>
-            )}
+            {shell && <span className="sr-only">{shell.org.name}</span>}
           </Link>
 
           {/* Organization switcher (Label OS). Renders nothing with the flag
               off or when the user has only one place to be. */}
           <OrgSwitcher />
 
-          {/* Primary hubs — each opens its surfaces as a dropdown, so every
-              destination is one click from a single row. This is what replaced
-              the permanent second row of sub-tabs. */}
-          <nav className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4 flex-1">
             {producerChrome && <Link href="/library" onNavigate={openHome} aria-current={onHome ? 'page' : undefined}
-              className={cn('workspace-pill inline-flex min-h-10 items-center px-3 lg:px-5 text-[11px] lg:text-sm',
+              className={cn('workspace-pill hidden md:inline-flex min-h-10 items-center px-3 lg:px-5 text-[11px] lg:text-sm',
                 onHome ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white')}>Home</Link>}
+          </div>
+          <nav aria-label="Workspace" className="hidden md:flex items-center gap-2 lg:gap-3 xl:gap-4">
             {hubs.map((g) => (
               <HubMenu key={g.key} group={g} active={!onHome && group?.key === g.key} pathname={pathname} />
             ))}
           </nav>
 
-          {/* Spacer on mobile so the right cluster hugs the edge */}
-          <div className="flex-1 md:hidden" />
-
+          <div className="flex items-center justify-end gap-1 lg:gap-2">
           {/* Search (⌘K) — desktop. /api/search is producer-only. */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="workspace-field hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-56 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
+            className="workspace-field hidden md:flex items-center justify-center gap-2 size-9 xl:size-auto xl:h-9 xl:w-40 xl:justify-start bg-white/[0.04] border border-white/10 rounded-md xl:px-3 text-[11px] text-white/60 hover:border-white/20 hover:text-white transition-colors shrink-0"
             title="Search (⌘K)"
             aria-label="Search"
           >
@@ -313,17 +302,10 @@ function WorkspaceNavigation() {
             <kbd className="hidden xl:inline text-[9px] font-mono border border-white/10 rounded px-1 py-0.5">⌘K</kbd>
           </button>)}
 
-          {/* Session tempo + key. The only always-visible chrome that can host
-              it: a second TopBar row is not available (the hub dropdowns
-              replaced one), so it is a pill that states the session and opens
-              a popover to change it. The pill narrows to its icon on a phone
-              rather than disappearing — mobile mirrors web. */}
-          {producerChrome && <SessionContextControl />}
-
           {/* Search icon — mobile (opens ⌘K palette) */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}
-            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
+            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-md flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
             aria-label="Search"
           >
             <Search size={ICON_SIZE.lg} aria-hidden />
@@ -345,7 +327,7 @@ function WorkspaceNavigation() {
                 onClick={toggle}
                 aria-expanded={open}
                 aria-haspopup="dialog"
-                className="ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors relative shrink-0"
+                className="ctl-tap [--tap-y:2px] size-9 pointer-coarse:size-10 rounded-md flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors relative shrink-0"
                 aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
                 title="Notifications"
               >
@@ -379,7 +361,7 @@ function WorkspaceNavigation() {
             rel="noopener noreferrer"
             title="View public storefront"
             aria-label="View public storefront"
-            className="hidden md:flex ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors shrink-0"
+            className="hidden md:flex ctl-tap [--tap-y:2px] size-9 pointer-coarse:size-10 rounded-md items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors shrink-0"
           >
             <ICONS.store size={ICON_SIZE.lg} aria-hidden />
           </Link>)}
@@ -391,7 +373,7 @@ function WorkspaceNavigation() {
             title="Settings"
             aria-current={isItemActive('/settings', pathname) ? 'page' : undefined}
             className={cn(
-              'hidden md:flex ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full items-center justify-center transition-colors shrink-0',
+              'hidden md:flex ctl-tap [--tap-y:2px] size-9 pointer-coarse:size-10 rounded-md items-center justify-center transition-colors shrink-0',
               isItemActive('/settings', pathname)
                 ? 'bg-[var(--surface-primary)] text-white'
                 : 'text-white/60 hover:text-white hover:bg-white/[0.04]',
@@ -405,7 +387,7 @@ function WorkspaceNavigation() {
               reads as a mistake every time. */}
           <button
             onClick={() => setMobileOpen(true)}
-            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors order-last"
+            className="ctl-tap [--tap-y:2px] md:hidden w-10 h-10 rounded-md flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors order-last"
             aria-label="Open navigation menu"
           >
             <Menu size={ICON_SIZE.lg} aria-hidden />
@@ -427,7 +409,7 @@ function WorkspaceNavigation() {
                 aria-label="Open account menu"
                 title="Account"
                 className={cn(
-                  'flex items-center justify-center shrink-0 ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full border transition-colors',
+                  'flex items-center justify-center shrink-0 ctl-tap [--tap-y:2px] size-9 pointer-coarse:size-10 rounded-md border transition-colors',
                   open || isItemActive('/profile', pathname) || isItemActive('/settings', pathname)
                     ? 'bg-white/20 border-white/40'
                     : 'bg-white/[0.05] border-white/20 hover:border-white/30',
@@ -470,8 +452,8 @@ function WorkspaceNavigation() {
               </nav>
             )}
           </Popover>
+          </div>
         </div>
-
       </header>
 
       {/* ── Mobile drawer — grouped by hub ──────────────────────── */}
@@ -500,7 +482,7 @@ function WorkspaceNavigation() {
               </span>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="ctl-tap [--tap-y:2px] size-8 pointer-coarse:size-10 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
+                className="ctl-tap [--tap-y:2px] size-9 pointer-coarse:size-10 rounded-md flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
                 aria-label="Close menu"
               >
                 <X size={ICON_SIZE.lg} aria-hidden />

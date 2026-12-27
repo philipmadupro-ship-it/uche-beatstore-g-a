@@ -160,6 +160,7 @@ export function ProductListRow({
 }
 
 interface FolderContainerCardProps {
+  compact?: boolean;
   label: string;
   active?: boolean;
   count?: number;
@@ -170,6 +171,7 @@ interface FolderContainerCardProps {
 }
 
 export function FolderContainerCard({
+  compact = false,
   label,
   active,
   count,
@@ -183,14 +185,15 @@ export function FolderContainerCard({
 
   return (
     <div className={cn('group relative shrink-0 transition-colors')}>
-      <button type="button" onClick={onClick} className="block w-[112px] text-left sm:w-[124px]">
+      <button type="button" onClick={onClick} className={cn('block text-left', compact ? 'w-full max-w-[104px]' : 'w-[112px] sm:w-[124px]')}>
         <div className={cn(
           'relative mb-2 aspect-square overflow-hidden rounded-[20px] bg-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition-transform group-hover:-translate-y-0.5',
+          compact && 'rounded-lg',
           active && 'ring-2 ring-white/80',
         )}>
           {visibleCovers.length > 0 ? (
             <div className={cn(
-              'absolute left-2.5 top-2.5 grid gap-1.5',
+              compact ? 'absolute inset-2 grid gap-1' : 'absolute left-2.5 top-2.5 grid gap-1.5',
               visibleCovers.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
             )}>
               {visibleCovers.map((cover, slot) => (
@@ -199,7 +202,7 @@ export function FolderContainerCard({
                   key={`${cover}-${slot}`}
                   src={cover}
                   alt=""
-                  className={cn(
+                  className={compact ? 'size-full min-h-0 min-w-0 rounded-lg object-cover' : cn(
                     'rounded-xl object-cover shadow-[0_8px_18px_rgba(0,0,0,0.28)]',
                     visibleCovers.length === 1 ? 'h-16 w-16 sm:h-[72px] sm:w-[72px]' : 'h-10 w-10 sm:h-11 sm:w-11',
                   )}
@@ -207,13 +210,13 @@ export function FolderContainerCard({
               ))}
             </div>
           ) : (
-            <div className="absolute left-2.5 top-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
-              <div className="h-10 w-10 rounded-xl bg-[#2A2926] sm:h-11 sm:w-11" />
-              <div className="h-10 w-10 rounded-xl bg-[#252421] sm:h-11 sm:w-11" />
+            <div className="absolute inset-2.5 grid grid-cols-2 gap-1.5" aria-hidden="true">
+              <div className="aspect-square rounded-lg bg-white/[0.06]" />
+              <div className="aspect-square rounded-lg bg-white/[0.04]" />
             </div>
           )}
         </div>
-        <p className="truncate text-[11px] font-bold text-white sm:text-[13px]">{label}</p>
+        <p className={cn("truncate text-[11px] font-bold text-white", !compact && "sm:text-[13px]")}>{label}</p>
         {count != null && <p className="mt-0.5 text-[10px] text-white/40">{count} item{count === 1 ? '' : 's'}</p>}
       </button>
       {actions && <div className="absolute right-2 top-2 flex items-center gap-1">{actions}</div>}

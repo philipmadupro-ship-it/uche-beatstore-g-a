@@ -16,7 +16,7 @@
  */
 
 import Image from 'next/image';
-import { ListMusic, Layers, Music, ShieldCheck, Sparkles, Timer } from '@/lib/ui/silverline';
+import { ListMusic, Layers, Music, ShieldCheck, Timer } from '@/lib/ui/silverline';
 import { ArtistBioBlock } from '@/components/store/ArtistBioBlock';
 import { BeatCard } from '@/components/store/BeatCard';
 import type { CreatorProfile, StoreTrack } from '@/components/store/types';
@@ -195,10 +195,12 @@ export function SectionRenderer({
         return (
           <div className={cn(inner, 'px-4')}>
             <div
-              className="flex items-center gap-4 border px-4 py-4"
+              className="mx-auto flex max-w-[600px] items-center justify-center gap-4 border px-4 py-4 text-center"
               style={{ borderColor: theme.border, background: theme.surface, borderRadius: theme.radius }}
             >
-              <Sparkles size={16} style={{ color: theme.accent }} />
+              {track?.cover_url && (
+                <Image src={track.cover_url} alt="" width={88} height={88} unoptimized className="size-20 rounded-lg object-cover" />
+              )}
               <div className="min-w-0">
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">Daily pick</p>
                 <p className="truncate text-[13px] text-white/80">
@@ -337,7 +339,7 @@ export function SectionRenderer({
                   style={{
                     borderColor: theme.buttonStyle === 'ghost' ? 'transparent' : theme.accent,
                     background: theme.buttonStyle === 'solid' ? theme.accent : 'transparent',
-                    color: theme.buttonStyle === 'solid' ? '#0b0b09' : theme.accent,
+                    color: theme.buttonStyle === 'solid' ? '#000000' : theme.accent,
                     borderRadius: theme.radius,
                     borderWidth: theme.borderWidth,
                   }}

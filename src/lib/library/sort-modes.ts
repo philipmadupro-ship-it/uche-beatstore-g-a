@@ -11,12 +11,14 @@ import type { HomeSortMode } from '@/lib/dashboard/home-config';
 
 export const LIBRARY_SORT_MODES = [
   'recent',
+  'oldest',
   'title',
   'bpm',
   'bpm-desc',
   'key',
   'rating',
   'plays',
+  'least-played',
   'store_order',
 ] as const;
 

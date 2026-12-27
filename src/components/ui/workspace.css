@@ -52,6 +52,16 @@ body:has(.beat-workspace) {
   --background-primary: #000;
   --background-secondary: #111;
   --background-elevated: #191919;
+  --background-recessed: #000;
+  --background-inverse: #fff;
+  --brand-on-primary: #000;
+  --border-subtle: #252525;
+  --surface-disabled: #202020;
+  --text-disabled: #888;
+  --text-inverse: #000;
+  --warning: #ddd;
+  --success: #eee;
+  --information: #ccc;
   --surface-primary: #101010;
   --surface-secondary: #171717;
   --surface-hover: #1d1d1d;

@@ -71,7 +71,7 @@ export function LicenseSelector({
             onClick={() => onSelect(tier.id)}
             className={`w-full text-left px-4 py-3.5 rounded-xl border-2 transition-all ${
               isSelected
-                ? 'border-white/30 bg-[#1a1610]/40'
+                ? 'border-white/30 bg-[#191919]/40'
                 : 'border-white/10 hover:border-white/20 bg-transparent'
             }`}
             style={isSelected ? { borderColor: accentColor } : {}}

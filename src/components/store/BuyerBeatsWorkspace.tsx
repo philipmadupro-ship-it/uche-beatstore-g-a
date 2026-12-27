@@ -209,7 +209,7 @@ export function BuyerBeatsWorkspace() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search title, key, BPM"
-                className="w-full bg-[#090907] border border-white/10 rounded-lg pl-8 pr-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
+                className="w-full bg-black border border-white/10 rounded-lg pl-8 pr-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
               />
             </label>
             <Dropdown<BuyerBeatStatusFilter>
@@ -277,7 +277,7 @@ export function BuyerBeatsWorkspace() {
                       <span className="size-4 shrink-0" aria-hidden="true" />
                     )}
 
-                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#090907]">
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black">
                       {b.available ? (
                         <ArtworkFallback src={b.cover_url} seed={b.id} kind="track" sizes="48px" className="object-cover">
                           <Music size={13} aria-hidden="true" />
@@ -345,7 +345,7 @@ export function BuyerBeatsWorkspace() {
                 placeholder="Project name"
                 maxLength={80}
                 aria-label="Project name"
-                className="flex-1 min-w-[140px] bg-[#090907] border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
+                className="flex-1 min-w-[140px] bg-black border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
               />
               <button
                 type="submit"

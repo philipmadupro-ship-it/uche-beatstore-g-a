@@ -150,7 +150,7 @@ function BeatCardImpl({
             </span>
           ) : null}
           {keyLabel ? (
-            <span className="rounded border border-[#3d3020]/40 bg-[#1f1a10]/80 px-1.5 py-0.5 text-[8px] font-mono font-bold text-[#c8a47a] backdrop-blur-sm">
+            <span className="rounded border border-[#404040]/40 bg-[#191919]/80 px-1.5 py-0.5 text-[8px] font-mono font-bold text-[#cccccc] backdrop-blur-sm">
               {keyLabel}
             </span>
           ) : null}

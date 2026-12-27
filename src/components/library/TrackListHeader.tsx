@@ -31,7 +31,12 @@ export function TrackListHeader<S extends string>({ columns, sortMode, onSort, l
         if (!col.sort) {
           return <span key={col.id} className={`${alignCls} truncate text-white/65`}>{col.label}</span>;
         }
-        const isActive = (sortMode as string) === col.sort;
+        const activeSort: string = sortMode;
+        const reversed = (col.sort === 'recent' && activeSort === 'oldest')
+          || (col.sort === 'plays' && activeSort === 'least-played')
+          || (col.sort === 'bpm-desc' && activeSort === 'bpm');
+        const isActive = activeSort === col.sort || reversed;
+        const descending = ['recent', 'plays', 'rating', 'bpm-desc'].includes(activeSort);
         return (
           <button
             key={col.id}
@@ -42,7 +47,7 @@ export function TrackListHeader<S extends string>({ columns, sortMode, onSort, l
             } ${isActive ? 'text-white' : 'text-white/65'}`}
           >
             {col.label}
-            <span className="text-[9px]">{isActive ? ((sortMode as string) === 'bpm-desc' ? '↓' : '↑') : ''}</span>
+            <span className="text-[9px]">{isActive ? (descending ? '↓' : '↑') : ''}</span>
           </button>
         );
       })}

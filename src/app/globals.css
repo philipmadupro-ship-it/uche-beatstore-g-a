@@ -609,10 +609,7 @@ body {
      would beat the per-kind `border-emerald-900/40` / `border-red-900/40`
      classes on the card and flatten every toast to one colour. The border
      width comes from the card's own `border` utility. */
-  /* The card surface at 72% — #0D0D0A with the page showing through. The
-     first cut used rgba(20, 17, 13, …), the old warm #14110d, which reads
-     brown against the neutral near-black every other panel in the app uses. */
-  background: rgba(13, 13, 10, 0.72);
+  background: rgba(13, 13, 13, 0.72);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
   box-shadow:
@@ -637,7 +634,7 @@ body {
    over Tailwind's bg-* utilities, and the border comes from each element's
    own `border` utility. */
 .overlay-surface {
-  background: rgba(13, 13, 10, 0.88);
+  background: rgba(13, 13, 13, 0.88);
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
   backdrop-filter: blur(24px) saturate(1.6);
   box-shadow:
@@ -939,9 +936,9 @@ html {
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #0D0D0A 25%,
-    #2F2B23 50%,
-    #0D0D0A 75%
+    #101010 25%,
+    #303030 50%,
+    #101010 75%
   );
   background-size: 200% 100%;
   animation: skeletonShimmer 1.6s ease-in-out infinite;
@@ -981,12 +978,12 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1f1a10;
+  background: #282828;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d3020;
+  background: #484848;
 }
 
 /* Wavesurfer overrides */
@@ -1009,7 +1006,7 @@ input[type=range] {
 
 input[type=range]::-webkit-slider-runnable-track {
   height: 2px;
-  background: #1f1a10;
+  background: #282828;
   border-radius: 1px;
 }
 

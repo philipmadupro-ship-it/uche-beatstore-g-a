@@ -22,7 +22,7 @@ import { planRecipientSend, recipientKey, recipientRefFor } from '@/lib/crm/dupl
 // Simple avatar color from name — used in preview recipient chip.
 const PREVIEW_PALETTES = [
   { bg: 'bg-white/10', text: 'text-white' },
-  { bg: 'bg-[#1f1a10]', text: 'text-[#c8a47a]' },
+  { bg: 'bg-[#1c1c1c]', text: 'text-[#d0d0d0]' },
   { bg: 'bg-[#0d2318]', text: 'text-[#6DC6A4]' },
   { bg: 'bg-[#2a1810]', text: 'text-[#e8a86a]' },
 ];
@@ -587,7 +587,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
 
         {/* Recipients — chips + an "add email" input so you can send to people
             not yet in the CRM. New emails are find-or-created as contacts on send. */}
-        <div className="px-8 py-3 border-b border-white/10 bg-[#090907]/40 flex flex-wrap items-center gap-1.5">
+        <div className="px-8 py-3 border-b border-white/10 bg-[#090909]/40 flex flex-wrap items-center gap-1.5">
           {recipients.map((r) => {
             const isAdhoc = r.id.startsWith('adhoc:');
             return (
@@ -595,7 +595,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                 key={r.id}
                 className={`flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded border ${
                   isAdhoc
-                    ? 'bg-[#1f1a10] border-[#3d3020]/40 text-[#c8a47a]'
+                    ? 'bg-[#1c1c1c] border-[#484848]/40 text-[#d0d0d0]'
                     : r.email
                       ? 'bg-white/10 border-white/20 text-white'
                       : 'bg-white/[0.05] border-white/10 text-yellow-500/70'
@@ -619,10 +619,10 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
               onChange={(e) => setAdhocEmail(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAdhocEmail(); } }}
               placeholder={recipients.length ? 'Add email…' : 'Type an email to send…'}
-              className="w-40 bg-white/[0.02] border border-white/10 rounded px-2.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#3d3020]/60"
+              className="w-40 bg-white/[0.02] border border-white/10 rounded px-2.5 py-1 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#484848]/60"
             />
             {adhocEmail.trim() && (
-              <button onClick={addAdhocEmail} className="text-[10px] font-mono uppercase tracking-wider text-[#c8a47a] hover:text-white px-1.5 py-1 rounded transition-colors">
+              <button onClick={addAdhocEmail} className="text-[10px] font-mono uppercase tracking-wider text-[#d0d0d0] hover:text-white px-1.5 py-1 rounded transition-colors">
                 + Add
               </button>
             )}
@@ -642,8 +642,8 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
         />
 
         {/* Mode + tab segmented controls */}
-        <div className="px-4 sm:px-8 py-3 border-b border-white/10 flex flex-wrap items-center gap-3 sm:gap-4 bg-[#090907]/40">
-          <div className="flex items-center gap-1 bg-[#090907] border border-white/10 rounded-md p-0.5">
+        <div className="px-4 sm:px-8 py-3 border-b border-white/10 flex flex-wrap items-center gap-3 sm:gap-4 bg-[#090909]/40">
+          <div className="flex items-center gap-1 bg-[#090909] border border-white/10 rounded-md p-0.5">
             <SegBtn active={mode === 'tracks'} onClick={() => setMode('tracks')} icon={<Music size={11} />}>
               Tracks
             </SegBtn>
@@ -659,7 +659,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
               ⚠ {recipientsWithoutEmail.length} no email · will skip
             </span>
           )}
-          <div className="flex items-center gap-1 bg-[#090907] border border-white/10 rounded-md p-0.5 ml-auto">
+          <div className="flex items-center gap-1 bg-[#090909] border border-white/10 rounded-md p-0.5 ml-auto">
             <SegBtn active={tab === 'compose'} onClick={() => setTab('compose')} icon={<Pencil size={11} />}>
               Compose
             </SegBtn>
@@ -703,7 +703,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                 <input
                   type="text"
                   placeholder={mode === 'tracks' ? 'Search tracks…' : 'Search projects…'}
-                  className="w-full bg-[#090907] border border-white/10 rounded-md py-2 pl-9 pr-3 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40"
+                  className="w-full bg-[#090909] border border-white/10 rounded-md py-2 pl-9 pr-3 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -724,7 +724,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
               {mode === 'tracks' && (
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
-                    <div className="flex items-center gap-1 bg-[#090907] border border-white/10 rounded-md px-2 py-1 flex-1 min-w-0">
+                    <div className="flex items-center gap-1 bg-[#090909] border border-white/10 rounded-md px-2 py-1 flex-1 min-w-0">
                       <TagIcon size={9} className="text-white/60 shrink-0" />
                       <Dropdown
                         value={tagFilter || 'none'}
@@ -734,7 +734,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                         className="bg-transparent border-none text-[10px] text-[#bbb] p-0 hover:bg-transparent hover:border-none focus:ring-0 w-full flex-1 h-6"
                       />
                     </div>
-                    <div className="flex items-center gap-1 bg-[#090907] border border-white/10 rounded-md px-2 py-1 flex-1 min-w-0">
+                    <div className="flex items-center gap-1 bg-[#090909] border border-white/10 rounded-md px-2 py-1 flex-1 min-w-0">
                       <Layers size={9} className="text-white/60 shrink-0" />
                       <Dropdown
                         value={projectScopeId || 'none'}
@@ -762,10 +762,10 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
             <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1 custom-scrollbar">
               {/* Similar Beats AI Suggestions Strip */}
               {mode === 'tracks' && baselineTrack && suggestedTracks.length > 0 && (
- <div className="mb-4 p-3 rounded-lg border border-[#c8a47a]/25 bg-[#100e1f]/90 backdrop-blur-md space-y-2 ui-fade-in duration-300">
+ <div className="mb-4 p-3 rounded-lg border border-[#d0d0d0]/25 bg-[#100e1f]/90 backdrop-blur-md space-y-2 ui-fade-in duration-300">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[#c8a47a]">
-                      <Sparkles size={11} className={`text-[#c8a47a] ${reducedMotion ? '' : 'animate-pulse'}`} />
+                    <div className="flex items-center gap-1.5 text-[#d0d0d0]">
+                      <Sparkles size={11} className={`text-[#d0d0d0] ${reducedMotion ? '' : 'animate-pulse'}`} />
                       <span className="text-[9px] font-bold uppercase tracking-widest font-akira">
                         AI SUGGESTIONS FOR {baselineTrack.title.toUpperCase()}
                       </span>
@@ -776,7 +776,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                         setSelectedTrackIds((prev) => Array.from(new Set([...prev, ...idsToSelect])));
                         toast.success(`Selected ${suggestedTracks.length} similar beats!`);
                       }}
-                      className="text-[8px] font-panchang font-bold uppercase tracking-wider text-[#c8a47a] hover:text-white px-2 py-0.5 border border-[#c8a47a]/35 hover:border-[#c8a47a] rounded transition-colors"
+                      className="text-[8px] font-panchang font-bold uppercase tracking-wider text-[#d0d0d0] hover:text-white px-2 py-0.5 border border-[#d0d0d0]/35 hover:border-[#d0d0d0] rounded transition-colors"
                     >
                       SELECT ALL
                     </button>
@@ -791,7 +791,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                           onClick={() => toggleTrack(t.id)}
                           className={`flex items-center gap-2 px-2.5 py-1.5 rounded border shrink-0 cursor-pointer transition-all ${
                             selected
-                              ? 'bg-[#c8a47a]/20 border-[#c8a47a] text-[#c8a47a]'
+                              ? 'bg-[#d0d0d0]/20 border-[#d0d0d0] text-[#d0d0d0]'
                               : 'bg-white/[0.02] border-white/[0.06] text-[#888] hover:text-[#e8e8e8] hover:bg-white/[0.04]'
                           }`}
                         >
@@ -837,7 +837,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                           selected
                             ? 'bg-white/10 border-white/20'
                             : sentBefore
-                              ? 'bg-[#1f1a10]/60 border-white/10 hover:bg-[#2A2010] hover:border-[#3a3010]'
+                              ? 'bg-[#1c1c1c]/60 border-white/10 hover:bg-[#272727] hover:border-[#424242]'
                               : 'bg-transparent border-transparent hover:bg-white/[0.04] hover:border-white/10'
                         }`}
                       >
@@ -848,7 +848,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                           {selected && <Check size={11} className="text-white" />}
                         </div>
                         {/* Cover */}
-                        <div className="relative w-9 h-9 bg-[#0D0D0A] rounded-lg border border-white/10 overflow-hidden shrink-0">
+                        <div className="relative w-9 h-9 bg-[#101010] rounded-lg border border-white/10 overflow-hidden shrink-0">
                           <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" sizes="36px" className="object-cover">
                             <Music size={12} aria-hidden="true" />
                           </ArtworkFallback>
@@ -911,7 +911,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                       }`}>
                         {selected && <Check size={11} className="text-white" />}
                       </div>
-                      <div className="relative w-7 h-7 bg-[#0D0D0A] rounded border border-white/10 overflow-hidden shrink-0">
+                      <div className="relative w-7 h-7 bg-[#101010] rounded border border-white/10 overflow-hidden shrink-0">
                         <ArtworkFallback src={project.cover_url} seed={project.id} kind="project" sizes="28px" className="object-cover">
                           <Disc3 size={11} aria-hidden="true" />
                         </ArtworkFallback>
@@ -930,13 +930,13 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
           </div>
 
           {/* Right — compose or preview */}
-          <div className="flex-1 flex flex-col bg-[#090907]/40 min-h-0 overflow-hidden">
+          <div className="flex-1 flex flex-col bg-[#090909]/40 min-h-0 overflow-hidden">
             {tab === 'compose' ? (
               <div className="flex flex-col flex-1 min-h-0 px-7 py-6 gap-5 overflow-y-auto custom-scrollbar">
                 {/* Summary */}
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-widest text-white/70 mb-2">Sending</p>
-                  <div className="bg-[#0D0D0A] border border-white/10 rounded-xl p-3 flex items-center gap-3">
+                  <div className="bg-[#101010] border border-white/10 rounded-xl p-3 flex items-center gap-3">
                     <div className="relative w-10 h-10 bg-white/[0.05] rounded-lg overflow-hidden shrink-0 border border-white/20">
                       <ArtworkFallback src={summary.cover} seed={summary.seed} kind={summary.kind} sizes="40px" className="object-cover">
                         <Music size={14} aria-hidden="true" />
@@ -954,13 +954,13 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                   <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/50">Templates</span>
                   {templates.slice(0, 4).map((t) => (
                     <button key={t.id} onClick={() => applyTemplate(t)}
-                      className="px-2 py-1 rounded-md bg-[#0D0D0A] border border-white/10 text-[10px] text-white/80 hover:text-white hover:border-white/20 truncate max-w-[90px] transition-colors" title={t.name}>
+                      className="px-2 py-1 rounded-md bg-[#101010] border border-white/10 text-[10px] text-white/80 hover:text-white hover:border-white/20 truncate max-w-[90px] transition-colors" title={t.name}>
                       {t.name}
                     </button>
                   ))}
                   {templates.length > 4 && (
                     <button onClick={() => setShowTemplates((v) => !v)}
-                      className="px-2 py-1 rounded-md bg-[#0D0D0A] border border-white/10 text-[10px] text-white/60 hover:text-white/80">
+                      className="px-2 py-1 rounded-md bg-[#101010] border border-white/10 text-[10px] text-white/60 hover:text-white/80">
                       +{templates.length - 4}
                     </button>
                   )}
@@ -972,7 +972,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
 
                 {/* Full template list (expanded) */}
                 {showTemplates && templates.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-[#090907] p-2 space-y-1">
+                  <div className="rounded-xl border border-white/10 bg-[#090909] p-2 space-y-1">
                     {templates.map((t) => (
                       <div key={t.id} className="flex items-center gap-2 group">
                         <button onClick={() => applyTemplate(t)} className="flex-1 text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] transition-colors">
@@ -989,7 +989,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
 
                 {/* Subject + message stacked */}
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 bg-[#0D0D0A] border border-white/10 rounded-xl px-3.5 py-2 focus-within:border-white/40 transition-colors">
+                  <div className="flex items-center gap-2 bg-[#101010] border border-white/10 rounded-xl px-3.5 py-2 focus-within:border-white/40 transition-colors">
                     <Mail size={11} className="text-white/50 shrink-0" />
                     <input
                       type="text"
@@ -999,7 +999,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                       className="flex-1 bg-transparent text-[11px] text-white placeholder:text-white/40 focus:outline-none min-w-0"
                     />
                   </div>
-                  <div className="relative bg-[#0D0D0A] border border-white/10 rounded-xl focus-within:border-white/40 transition-colors">
+                  <div className="relative bg-[#101010] border border-white/10 rounded-xl focus-within:border-white/40 transition-colors">
                     <MessageSquare size={11} className="absolute left-3.5 top-3.5 text-white/50 pointer-events-none" />
                     <textarea
                       placeholder={`Hey ${(recipients[0]?.name || '').split(' ')[0] || 'there'}, here's some new work…`}
@@ -1023,7 +1023,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                   {mode === 'project' && (
                     <div className="col-span-2">
                       <p className="text-[10px] text-white/70 uppercase tracking-wider mb-1.5">Role</p>
-                      <div className="flex gap-1 bg-[#0D0D0A] border border-white/10 rounded-md p-0.5">
+                      <div className="flex gap-1 bg-[#101010] border border-white/10 rounded-md p-0.5">
                         <SegBtn active={role === 'viewer'} onClick={() => setRole('viewer')} icon={<Eye size={10} />}>Viewer</SegBtn>
                         <SegBtn active={role === 'commenter'} onClick={() => setRole('commenter')} icon={<MessageSquare size={10} />}>Commenter</SegBtn>
                       </div>
@@ -1042,11 +1042,11 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                     <input
                       type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                       placeholder="Password" autoComplete="new-password"
-                      className="col-span-2 bg-[#0D0D0A] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/50 focus:outline-none focus:border-white/40"
+                      className="col-span-2 bg-[#101010] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/50 focus:outline-none focus:border-white/40"
                     />
                   )}
                   <PlaybackChoice className="col-span-2" fullPlayback={fullPlayback} onChange={setFullPlayback} />
-                  <div className="col-span-2 flex items-center gap-2 bg-[#0D0D0A] border border-white/10 rounded-md px-3 py-2">
+                  <div className="col-span-2 flex items-center gap-2 bg-[#101010] border border-white/10 rounded-md px-3 py-2">
                     <Calendar size={11} className="text-white/70 shrink-0" />
                     <span className="text-[10px] text-white/80 uppercase tracking-wider">Expires</span>
                     <Dropdown
@@ -1063,7 +1063,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
                     />
                   </div>
                   {campaigns.length > 0 && (
-                    <div className="col-span-2 flex items-center gap-2 bg-[#0D0D0A] border border-white/10 rounded-md px-3 py-2">
+                    <div className="col-span-2 flex items-center gap-2 bg-[#101010] border border-white/10 rounded-md px-3 py-2">
                       <Zap size={11} className="text-white/70 shrink-0" />
                       <span className="text-[10px] text-white/80 uppercase tracking-wider">Campaign</span>
                       <Dropdown
@@ -1152,7 +1152,7 @@ export function SendBeatModal({ contact, contacts: contactsProp, initialTrackIds
         <style jsx>{`
           .custom-scrollbar::-webkit-scrollbar { width: 4px; }
           .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-          .custom-scrollbar::-webkit-scrollbar-thumb { background: #1f1a10; border-radius: 10px; }
+          .custom-scrollbar::-webkit-scrollbar-thumb { background: #1c1c1c; border-radius: 10px; }
         `}</style>
     </Modal>
   );

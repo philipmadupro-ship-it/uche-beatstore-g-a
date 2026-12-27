@@ -79,7 +79,7 @@ export function LicenseContractDraft({
             What a buyer of this tier receives, with a sample buyer and price. Edit the wording in License Contract; the Schedule of Terms at the end is generated from this tier and governs.
           </p>
           {dirty && (
-            <p className="text-[11px] leading-snug text-[#c8a47a]" data-testid="license-contract-draft-dirty">
+            <p className="text-[11px] leading-snug text-[#cccccc]" data-testid="license-contract-draft-dirty">
               This tier has unsaved changes. Save it to update the draft.
             </p>
           )}
@@ -93,7 +93,7 @@ export function LicenseContractDraft({
                 ) : (
                   <ul className="space-y-1.5">
                     {problems.map((p, i) => (
-                      <li key={`${i}-${p.slice(0, 24)}`} className="break-words text-[11px] leading-snug text-[#c8a47a]">{p}</li>
+                      <li key={`${i}-${p.slice(0, 24)}`} className="break-words text-[11px] leading-snug text-[#cccccc]">{p}</li>
                     ))}
                   </ul>
                 )}
@@ -102,7 +102,7 @@ export function LicenseContractDraft({
                 data-testid="license-contract-draft-text"
                 tabIndex={0}
                 aria-label="Contract draft text"
-                className="max-h-72 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/10 bg-[#090907] p-3 font-sans text-[11px] leading-relaxed text-white/80"
+                className="max-h-72 min-w-0 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/10 bg-black p-3 font-sans text-[11px] leading-relaxed text-white/80"
               >
                 {draft.markdown}
               </pre>

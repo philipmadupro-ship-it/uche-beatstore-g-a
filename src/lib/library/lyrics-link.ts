@@ -39,6 +39,7 @@ export function focusLyricsSection(doc: Document, hash: string): boolean {
   if (!isLyricsHash(hash)) return false;
   const el = doc.getElementById(LYRICS_ANCHOR);
   if (!el) return false;
+  if (el instanceof HTMLDetailsElement) el.open = true;
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
   return true;

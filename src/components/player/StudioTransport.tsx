@@ -44,10 +44,10 @@ export function StudioTransport({ time, bpm, playing, canPlay, buffering, title,
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const pulse = playing && !reduced && bpm ? Math.exp(-(time % (60 / bpm)) / 0.16) : 0;
-    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.72 : 0.88);
+    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.67 : 0.82);
   }, [width, height, compact, mobile, time, bpm, playing, reduced, shuffle, repeating]);
 
-  const target = 'relative grid h-full flex-1 place-items-center rounded-md hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-white';
+  const target = 'relative grid h-full flex-1 place-items-center rounded-md transition-colors hover:bg-white/5 active:bg-white/10 aria-pressed:bg-white/10 focus-visible:outline focus-visible:outline-white';
   return <div className={compact ? 'relative flex h-11 w-[132px] shrink-0' : 'relative mx-auto my-1 flex h-[52px] w-full max-w-[320px]'}>
     <canvas aria-hidden ref={canvas} width={width * 2} height={height * 2}
       className="pointer-events-none absolute inset-0 size-full object-contain" />

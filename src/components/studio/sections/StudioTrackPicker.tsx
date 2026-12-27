@@ -31,15 +31,15 @@ export function StudioTrackPicker({
   const activeTrack = activeId ? tracks.find((t) => t.id === activeId) : null;
 
   return (
-    <aside className="flex max-h-[360px] flex-col overflow-hidden rounded-2xl border border-[#0D0D0A] bg-[#090907] lg:h-[calc(100vh-220px)] lg:max-h-none">
-      <div className="p-3 border-b border-[#0D0D0A]">
+    <aside className="flex max-h-[360px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black lg:h-[calc(100vh-220px)] lg:max-h-none">
+      <div className="p-3 border-b border-white/10">
         <div className="relative">
           <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tracks"
-            className="w-full bg-[#090907] border border-white/10 rounded-md py-1.5 pl-7 pr-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+            className="w-full bg-black border border-white/10 rounded-md py-1.5 pl-7 pr-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
           />
         </div>
       </div>
@@ -91,7 +91,7 @@ export function StudioTrackPicker({
             <button
               key={t.id}
               onClick={() => onPick(t.id)}
-              className={`flex w-full items-center gap-3 border-b border-[#17130F] px-3 py-2.5 text-left transition-colors last:border-b-0 ${
+              className={`flex w-full items-center gap-3 border-b border-white/10 px-3 py-2.5 text-left transition-colors last:border-b-0 ${
                 activeId === t.id ? 'bg-white/10' : 'hover:bg-white/[0.02]'
               }`}
             >
@@ -134,7 +134,7 @@ function TrackThumb({ track, active = false }: { track: Track; active?: boolean 
   }
 
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#0D0D0A]">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-neutral-900">
       <Music2 size={12} className={active ? 'text-white' : 'text-white/40'} />
     </div>
   );

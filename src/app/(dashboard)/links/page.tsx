@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
@@ -11,7 +12,7 @@ import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 import { BatchActionBar, DeleteIcon } from '@/components/ui/BatchActionBar';
 import { ListContainer, ListRow } from '@/components/ui/ListRow';
-import { LinkSettingsForm } from '@/components/links/LinkSettingsForm';
+import { LinkSettingsForm, LinkTracks } from '@/components/links/LinkSettingsForm';
 import { QuickShareModal } from '@/components/share/QuickShareModal';
 import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { PageContainer, PageHeader } from '@/components/layout/PageHeader';
@@ -45,6 +46,7 @@ interface ShareLink {
   token: string;
   title: string | null;
   content_title: string | null;
+  parent_id?: string | null;
   kind: string;
   recipient_kind?: string | null;
   track_ids: string[];
@@ -360,7 +362,7 @@ export default function LinksPage() {
                       }}
                       className={cn(
                         'tap grid size-5 place-items-center rounded border transition-all',
-                        selected ? 'bg-white border-white/30' : 'border-white/20 bg-[#090907]',
+                        selected ? 'bg-white border-white/30' : 'border-white/20 bg-[#090909]',
                       )}
                       role="checkbox"
                       aria-checked={selected}
@@ -440,7 +442,7 @@ export default function LinksPage() {
                   onClick={() => setActive(link)}
                   className={cn(
                     'group relative text-left rounded-2xl p-4 transition-all cursor-pointer overflow-hidden',
-                    'bg-gradient-to-br from-[#0D0D0A] to-[#090907] border',
+                    'bg-gradient-to-br from-[#101010] to-[#090909] border',
                     selected
                       ? 'border-white/20 from-white/10'
                       : 'border-white/10 hover:border-white/20 hover:from-[#161616]',
@@ -473,7 +475,7 @@ export default function LinksPage() {
                           'absolute top-1 left-1 w-5 h-5 rounded border flex items-center justify-center transition-all z-10',
                           selected
                             ? 'bg-white border-white/30'
-                            : 'border-white/20 bg-[#090907]/80 opacity-0 group-hover:opacity-100 hover:border-white/30',
+                            : 'border-white/20 bg-[#090909]/80 opacity-0 group-hover:opacity-100 hover:border-white/30',
                         )}
                         role="checkbox"
                         aria-checked={selected}
@@ -719,6 +721,8 @@ function LinkPopup({
 }) {
   const panelRef = useDialogBehavior({ open: true, onClose });
   const tracks = link.tracks ?? [];
+  const [editingTracks, setEditingTracks] = useState(false);
+  const parentPath = link.kind === 'playlist' ? 'playlists' : link.kind === 'track' ? 'library' : 'projects';
 
   // Settings form (expiry, password, recipient, selling, tracks) lives in
   // components/links/LinkSettingsForm; the popup only toggles it.
@@ -739,7 +743,7 @@ function LinkPopup({
         onClick={(e) => e.stopPropagation()}
         className={cn(
           'w-full md:max-w-[480px] max-h-[92dvh] overflow-y-auto rounded-t-3xl md:rounded-2xl relative focus:outline-none',
-          'bg-gradient-to-b from-[#0A0A0A]/95 via-[#070707]/95 to-[#090907]/98',
+          'bg-gradient-to-b from-[#0A0A0A]/95 via-[#070707]/95 to-[#090909]/98',
           'backdrop-blur-2xl border border-white/[0.06]',
           'shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)_inset]',
 'ui-pop-up duration-300',
@@ -827,14 +831,27 @@ function LinkPopup({
           {/* Tracks on this link — small avatar + title row. Empty
               state shown while loading or if the share is empty. */}
           {!editing && <div className="mb-5">
-            <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/40 mb-2">Tracks on this link</p>
-            {tracks.length === 0 ? (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-white/65">Tracks on this link</p>
+              {link.source === 'share_links' ? (
+                <button type="button" aria-expanded={editingTracks} onClick={() => setEditingTracks(!editingTracks)}
+                  className="min-h-9 rounded-md border border-white/15 bg-white/5 px-3 text-[11px] text-white hover:bg-white/10">
+                  {editingTracks ? 'Done editing' : 'Edit tracks'}
+                </button>
+              ) : link.parent_id && (
+                <Link className="rounded-md border border-white/15 bg-white/5 px-3 py-2 text-[11px] text-white hover:bg-white/10"
+                  href={`/${parentPath}/${encodeURIComponent(link.parent_id)}`}>Edit {link.kind}</Link>
+              )}
+            </div>
+            {editingTracks && link.source === 'share_links' ? (
+              <LinkTracks link={link} onPatch={onPatch} />
+            ) : tracks.length === 0 ? (
               <p className="text-[10px] text-white/30 font-mono">No tracks resolved</p>
             ) : (
               <ul className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
                 {tracks.map((t) => (
                   <li key={t.id} className="flex items-center gap-2.5 text-[11px] text-white/80">
-                    <div className="relative w-7 h-7 rounded bg-[#090907] border border-white/10 overflow-hidden shrink-0">
+                    <div className="relative w-7 h-7 rounded bg-[#090909] border border-white/10 overflow-hidden shrink-0">
                       <ArtworkFallback src={t.cover_url} seed={t.id} kind="track" sizes="28px" className="object-cover">
                         <Music size={10} aria-hidden="true" />
                       </ArtworkFallback>

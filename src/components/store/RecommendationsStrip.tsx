@@ -70,7 +70,7 @@ export function RecommendationsStrip<T extends MinTrack>({
               className={`${compact ? 'w-[104px] sm:w-[118px] rounded-lg' : 'w-[140px] sm:w-[160px] rounded-xl'} group shrink-0 text-left border border-white/10 bg-white/[0.04] hover:border-white/20 transition-colors overflow-hidden flex flex-col`}
             >
               {/* Cover */}
-              <div className="relative aspect-square bg-[#090907] overflow-hidden">
+              <div className="relative aspect-square bg-black overflow-hidden">
                 <ArtworkFallback
                   src={t.cover_url}
                   seed={t.id}

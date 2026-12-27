@@ -6,6 +6,7 @@
  * NOT a project (projects live under /projects/[id]).
  */
 
+import { TrackPanel } from '@/components/ui/TrackPanel';
 import { ChainLoader } from '@/components/ui/ChainLoader';
 import React, { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -38,10 +39,10 @@ import { studioHref } from '@/lib/library/studio-link';
 // audio-decode worker chain doesn't break client/SSR bundling.
 
 const STATUS_OPTIONS: { value: TrackStatus; label: string; color: string }[] = [
-  { value: 'maq',         label: 'MAQ',        color: 'bg-[#1f1a10] text-[#c8a47a] border-[#3d3020]/40' },
-  { value: 'needs_work',  label: 'WIP',        color: 'bg-[#1f1a0a] text-white border-[#3a2f1f]' },
+  { value: 'maq',         label: 'MAQ',        color: 'bg-[#161616] text-[#cccccc] border-[#383838]/40' },
+  { value: 'needs_work',  label: 'WIP',        color: 'bg-[#161616] text-white border-[#383838]' },
   { value: 'finished',    label: 'Finished',   color: 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]' },
-  { value: 'archived',    label: 'Archived',   color: 'bg-[#0D0D0A] text-white/60 border-white/10' },
+  { value: 'archived',    label: 'Archived',   color: 'bg-[#222222] text-white/60 border-white/10' },
 ];
 
 const TYPE_OPTIONS: { value: TrackType; label: string }[] = [
@@ -147,14 +148,28 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
     fetchData();
   }, [params.id]);
 
-  // The ⋯ menus' "Lyrics Studio" item links here with `#lyrics`, but the section only
-  // exists once the track has loaded, so the router's own hash scroll finds
-  // nothing. Honour the hash once per track, after the section mounts.
-  const lyricsFocusedFor = useRef<string | null>(null);
+  // Ordinary opens start at the title. Explicit links reveal their panel once
+  // the async track fetch has mounted it, never on a metadata refresh.
+  const loadedId = track?.id;
   useEffect(() => {
-    if (!track || lyricsFocusedFor.current === track.id) return;
-    if (focusLyricsSection(document, window.location.hash)) lyricsFocusedFor.current = track.id;
-  }, [track]);
+    if (!loadedId || loadedId !== params.id) return;
+    const reveal = () => {
+      if (focusLyricsSection(document, window.location.hash)) return;
+      if (window.location.hash === '#versions') {
+        const panel = document.getElementById('versions');
+        if (panel instanceof HTMLDetailsElement) {
+          panel.open = true;
+          panel.focus({ preventScroll: true });
+          panel.scrollIntoView({ block: 'start' });
+        }
+      } else if (!window.location.hash) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, [loadedId, params.id]);
 
   const handleArtChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -351,10 +366,10 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
             lyrics + notes stacked RIGHT. Same shape as the project
             detail page so library and project pages share one mental
             model. Stacks vertically below the lg breakpoint. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,360px)_1fr] gap-6 sm:gap-8 lg:gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(256px,320px)_minmax(0,1fr)] gap-6 sm:gap-8 lg:gap-10">
           {/* Cover column. Click anywhere on the square to swap the
               cover image — same affordance as the project detail page. */}
-          <div className="lg:sticky lg:top-10 lg:self-start">
+          <div className="lg:sticky lg:top-24 lg:self-start">
             <CoverEditor
               src={track.cover_url}
               seed={track.id}
@@ -384,7 +399,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                   className="shrink-0 bg-transparent text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.2em] text-white border border-white/10 rounded px-2 py-1 hover:border-white/20 focus:outline-none focus:border-white/30 cursor-pointer"
                 >
                   {TYPE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#090907]">{opt.label}</option>
+                    <option key={opt.value} value={opt.value} className="bg-[#090909]">{opt.label}</option>
                   ))}
                 </select>
                 {/* Instrumental flag (mig 079) — distinct from type; drives the
@@ -395,8 +410,8 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                   title="Does this track have vocals?"
                   className="shrink-0 bg-transparent text-[9px] sm:text-[10px] font-mono uppercase tracking-[0.16em] sm:tracking-[0.2em] text-white border border-white/10 rounded px-2 py-1 hover:border-white/20 focus:outline-none focus:border-white/30 cursor-pointer"
                 >
-                  <option value="no" className="bg-[#090907]">Has Vocals</option>
-                  <option value="yes" className="bg-[#090907]">Instrumental</option>
+                  <option value="no" className="bg-[#090909]">Has Vocals</option>
+                  <option value="yes" className="bg-[#090909]">Instrumental</option>
                 </select>
                 {STATUS_OPTIONS.map((opt) => {
                   const active = (track.status || 'needs_work') === opt.value;
@@ -423,12 +438,12 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                     onChange={(e) => setTempTitle(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleRename()}
                   />
-                  <button aria-label="Save title" onClick={handleRename} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white"><Check size={14} /></button>
-                  <button aria-label="Cancel rename" onClick={() => { setIsEditingTitle(false); setTempTitle(track?.title || ''); }} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white/40"><X size={14} /></button>
+                  <button aria-label="Save title" onClick={handleRename} className="p-1.5 rounded hover:bg-[#222222] text-white"><Check size={14} /></button>
+                  <button aria-label="Cancel rename" onClick={() => { setIsEditingTitle(false); setTempTitle(track?.title || ''); }} className="p-1.5 rounded hover:bg-[#222222] text-white/40"><X size={14} /></button>
                 </div>
               ) : (
                 <div className="group flex items-center gap-2 mb-2 sm:mb-3">
-                  <h1 className="text-[24px] sm:text-3xl font-medium text-white leading-tight sm:leading-none tracking-tight truncate font-heading">{track.title}</h1>
+                  <h1 className="text-[28px] sm:text-4xl font-medium text-white leading-tight sm:leading-none tracking-tight truncate font-heading">{track.title}</h1>
                   <button aria-label="Rename track" onClick={() => setIsEditingTitle(true)} className="opacity-0 group-hover:opacity-100 p-1.5 text-white/40 hover:text-white transition-all">
                     <Pencil size={13} />
                   </button>
@@ -461,7 +476,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <button
                 onClick={() => setGlobalTrack(track)}
-                className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-white px-3 text-[11px] font-medium text-black transition-colors hover:bg-white/90 sm:gap-2 sm:px-4 sm:text-[11px]"
+                className="tap inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 text-[11px] font-medium text-white transition-colors hover:bg-white/20"
               >
                 <PlayGlyph size={13} className="ml-0.5" />
                 Play
@@ -470,7 +485,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 onClick={handleReanalyze}
                 disabled={reanalyzing || !track.audio_url}
                 title={track.audio_url ? 'Re-extract BPM, key and loudness' : 'Upload source audio before analyzing'}
-                className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-white px-3 text-[11px] font-medium text-[#090907] transition-colors hover:bg-[#E2CDA8] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-[11px]"
+                className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-white px-3 text-[11px] font-medium text-[#090909] transition-colors hover:bg-[#E2CDA8] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-[11px]"
               >
                 {reanalyzing ? <Loader2 size={12} className="animate-spin" /> : <Activity size={12} />}
                 {reanalyzing ? 'Analyzing…' : 'Analyze'}
@@ -500,6 +515,12 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                   Download
                 </a>
               )}
+              <a href="#versions" onClick={() => {
+                const panel = document.getElementById('versions');
+                if (panel instanceof HTMLDetailsElement) panel.open = true;
+              }} className="inline-flex h-9 items-center rounded-md border border-white/10 bg-white/5 px-3 text-[11px] hover:bg-white/10">
+                Versions
+              </a>
               {track.audio_url && (
                 <OfflineToggle trackId={track.id} audioUrl={track.audio_url} title={track.title} />
               )}
@@ -524,13 +545,13 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 placeholder="Session notes, references, hook ideas, mix decisions…"
                 className="w-full min-h-[80px] bg-white/[0.02] border border-white/10 rounded-lg px-4 py-3 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 resize-y leading-relaxed"
               />
-              <div className="mt-2">
-                <ToplineRecorder trackId={track.id} />
-              </div>
+
             </div>
 
             {/* Metadata — extracted to components/library/LibraryMetadataGrid. */}
-            <LibraryMetadataGrid track={track} />
+            <TrackPanel title="Asset Intelligence">
+              <LibraryMetadataGrid track={track} />
+            </TrackPanel>
 
             {/* Arrangement strip — read-only map of song sections
                 (Intro / Verse / Chorus / …). Owner sets them up in
@@ -547,20 +568,24 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 producer's library, filterable by type / state / tag and
                 tightenable to harmonic-key + tempo-compatible only.
                 (Replaced the low-signal audience heatmap block here.) */}
-            <SimilarTracks trackId={track.id} />
+            <TrackPanel title="Discover & match">
+              <SimilarTracks trackId={track.id} />
+            </TrackPanel>
 
             {/* Per-track listing: description + lease/exclusive price
                 overrides. Empty fields inherit the producer's
                 profile-level defaults from /settings. Shown on the
                 Client variant share page. */}
-            <TrackListingEditor track={track} onSaved={fetchData} />
+            <TrackPanel title="Store">
+              <TrackListingEditor track={track} onSaved={fetchData} />
+            </TrackPanel>
 
             {/* Stems — manual upload UI. Producer / engineer flow:
                 attach your already-exported stems (vocals / drums /
                 bass / other) so a producer-variant share can expose
                 per-stem downloads. Each slot is independent so a
                 single-stem re-upload doesn't reset the others. */}
-            <div className="mb-10">
+            <TrackPanel title="Stems">
               <StemUploader
                 trackId={track.id}
                 initial={stems ? {
@@ -571,14 +596,15 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 } : undefined}
                 onChange={fetchData}
               />
-            </div>
+            </TrackPanel>
 
         {/* Version history — extracted to components/library/LibraryVersionHistory. */}
-        <LibraryVersionHistory track={track} versions={versions} />
+        <TrackPanel id="versions" title="Version history">
+          <LibraryVersionHistory track={track} versions={versions} />
+        </TrackPanel>
 
         {/* Tags */}
-        <div className="mb-10">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/40 mb-3">Tags &amp; genre</p>
+        <TrackPanel title="Tags &amp; genre">
           <TagPicker
             trackId={track.id}
             features={{
@@ -592,17 +618,14 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
               loudness: track.loudness,
             }}
           />
-        </div>
+        </TrackPanel>
 
-        {/* Lyrics studio */}
-        <section
-          id={LYRICS_ANCHOR}
-          tabIndex={-1}
-          aria-label="Lyrics Studio"
-          className="mb-16 scroll-mt-10 outline-none"
-        >
-          <LyricsStudio trackId={track.id} />
-        </section>
+        <TrackPanel id={LYRICS_ANCHOR} title="Lyrics Studio">
+          <LyricsStudio title={track.title} key={track.id} trackId={track.id} />
+        </TrackPanel>
+        <TrackPanel title="Topline">
+          <ToplineRecorder trackId={track.id} />
+        </TrackPanel>
           </div>
           {/* end right column */}
         </div>

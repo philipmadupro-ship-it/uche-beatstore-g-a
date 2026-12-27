@@ -278,7 +278,7 @@ export function StoreBeatRow({
           triggerClassName="grid size-8 place-items-center rounded-lg border border-white/10 bg-white/[0.03] text-white/40 transition-colors hover:border-white/20 hover:text-white"
         />
         {scheduleOpen && (
-          <div className="absolute right-0 top-9 z-30 w-64 rounded-xl border border-white/[0.10] bg-[#0e0c09] p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+          <div className="absolute right-0 top-9 z-30 w-64 rounded-xl border border-white/[0.10] bg-black p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
             <p className="mb-2 text-[9px] font-mono uppercase tracking-wider text-white/40">Auto-publish at</p>
             <input
               type="datetime-local"

@@ -1,5 +1,6 @@
 'use client';
 
+import { TrackPanel } from '@/components/ui/TrackPanel';
 import { Track } from '@/lib/types';
 import {
   X, Share, RefreshCw,
@@ -407,7 +408,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   return true;
                 }}
                 maxLength={200}
-                className="mb-2 -mx-1 px-1 text-xl font-black uppercase leading-none tracking-tighter text-white"
+                className="mb-2 -mx-1 px-1 text-2xl font-heading uppercase leading-tight tracking-tight text-white"
                 inputClassName="text-xl font-black uppercase tracking-tighter"
               />
               {/* Key / BPM / type meta strip */}
@@ -421,7 +422,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   </span>
                 )}
                 {track.key && (
-                  <span className="text-[9px] font-mono font-bold text-[#E7D7BE] bg-white/[0.05] border border-white/20 px-2 py-0.5 rounded">
+                  <span className="text-[9px] font-mono font-bold text-[#eeeeee] bg-white/[0.05] border border-white/20 px-2 py-0.5 rounded">
                     {track.key}{track.scale === 'minor' ? 'm' : ''}
                   </span>
                 )}
@@ -442,21 +443,21 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                     else setTrack(track);
                   }}
                   title={currentTrack?.id === track.id && isPlaying ? 'Pause' : 'Play'}
-                  className="p-2 bg-white/[0.04] rounded-xl border border-white/[0.06] hover:border-white/20 text-white hover:text-white transition-colors"
+                  className="tap p-1.5 bg-white/[0.04] rounded-md border border-white/[0.06] hover:border-white/20 text-white hover:text-white transition-colors"
                 >
                   {currentTrack?.id === track.id && isPlaying
                     ? <Pause size={16} fill="currentColor" />
                     : <Play size={16} fill="currentColor" className="ml-0.5" />}
                 </button>
               )}
-              <button onClick={onClose} className="text-white/40 hover:text-white transition-colors p-2 bg-white/[0.04] rounded-xl border border-white/[0.06] hover:border-white/20">
+              <button aria-label="Close track details" onClick={onClose} className="text-white/60 hover:text-white transition-colors p-2 bg-white/[0.04] rounded-xl border border-white/[0.06] hover:border-white/20">
                 <X size={18} />
               </button>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar">
+        <div key={track.id + view} className="flex-1 overflow-y-auto custom-scrollbar">
           {view === 'insights' ? (
  <div className="p-6 space-y-6 ui-pop-up duration-500">
               {/* Top stat cards — BPM + Key large */}
@@ -465,9 +466,9 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest block mb-1">BPM</span>
                   <p className="text-3xl font-black text-white leading-none font-mono">{track.bpm ?? '—'}</p>
                 </div>
-                <div className="rounded-2xl p-4 bg-[#1f1a10]/40 border border-[#3d3020]/30">
+                <div className="rounded-2xl p-4 bg-[#161616]/40 border border-[#383838]/30">
                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest block mb-1">Key</span>
-                  <p className="text-3xl font-black leading-none font-mono text-[#c8a47a]">
+                  <p className="text-3xl font-black leading-none font-mono text-[#cccccc]">
                     {track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : '—'}
                   </p>
                   {track.scale && (
@@ -481,7 +482,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 const bars = [
                   { label: 'Energy', value: track.energy, color: '#e87a5a' },
                   { label: 'Groove', value: track.danceability, color: '#FFFFFF' },
-                  { label: 'Mood', value: track.valence, color: '#E7D7BE' },
+                  { label: 'Mood', value: track.valence, color: '#eeeeee' },
                   { label: 'Acoustic', value: track.acousticness, color: '#8ecf9f' },
                 ].filter((b) => b.value != null);
                 if (!bars.length) return null;
@@ -556,6 +557,10 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   </div>
                   <ExternalLink size={14} className="text-white/60 group-hover:text-white transition-colors shrink-0" />
                 </Link>
+                <Link href={`/library/${encodeURIComponent(track.id)}#versions`} onClick={onClose}
+                  className="mt-2 flex items-center justify-between rounded-md border border-white/10 bg-white/5 px-4 py-3 text-[11px] text-white/85 hover:bg-white/10">
+                  Version history <ExternalLink size={14} />
+                </Link>
               </div>
 
               {/* Private notes — extracted to drawer/TrackNotesEditor.
@@ -609,7 +614,11 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
               />
 
               {/* Asset Intelligence — extracted to drawer/TrackAnalysisSection. */}
-              <TrackAnalysisSection track={track} onUpdate={onUpdate} />
+              <div className="mx-4 my-3">
+                <TrackPanel title="Asset Intelligence">
+                  <TrackAnalysisSection track={track} onUpdate={onUpdate} />
+                </TrackPanel>
+              </div>
 
               {/* Linked material — beat, instrumental, loops, topline, versions;
                   download them as one zip or send them together (mig 133). */}

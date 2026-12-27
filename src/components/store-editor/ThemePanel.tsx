@@ -100,7 +100,7 @@ function Swatch({ label, value, onChange }: {
       <Label>{label}</Label>
       {/* Focus lands on the WRAPPER: the swatch and the hex field are one
           compound control, and the text input clears its own outline. */}
-      <span className="flex items-center gap-2 border border-white/10 bg-[#090907] p-1 focus-within:border-white/40">
+      <span className="flex items-center gap-2 border border-white/10 bg-black p-1 focus-within:border-white/40">
         {isHex ? (
           <input
             type="color"

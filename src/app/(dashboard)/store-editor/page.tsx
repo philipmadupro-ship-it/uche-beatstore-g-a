@@ -283,7 +283,7 @@ function ShareStylePicker({
                 active ? 'border-white/30' : 'border-white/10 hover:border-white/20'
               }`}
             >
-              <div className="aspect-[9/16] bg-[#090907] overflow-hidden">
+              <div className="aspect-[9/16] bg-black overflow-hidden">
                 {thumbUrl ? (
                   <Image src={thumbUrl} alt="" width={64} height={64} unoptimized className="w-full h-full object-cover" />
                 ) : (
@@ -352,7 +352,7 @@ function BackfillPeaksButton({
         type="button"
         onClick={run}
         disabled={busy}
-        className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-[11px] font-bold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50"
+        className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/20 bg-white/10 text-white text-[11px] font-bold uppercase tracking-wider hover:bg-white/15 transition-colors disabled:opacity-50"
       >
         {busy ? <Loader2 size={12} className="animate-spin" /> : <Music size={12} />}
         {busy
@@ -417,7 +417,7 @@ function GeneratePreviewsButton({
         type="button"
         onClick={run}
         disabled={busy}
-        className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-[11px] font-bold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50"
+        className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/20 bg-white/10 text-white text-[11px] font-bold uppercase tracking-wider hover:bg-white/15 transition-colors disabled:opacity-50"
       >
         {busy ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />}
         {busy ? 'Generating…' : `Generate missing previews${missingCount > 0 ? ` (${missingCount})` : ''}`}
@@ -628,7 +628,7 @@ function StorePreview({
     // style object /store spreads, so the preview cannot drift from it.
     <div
       data-testid="store-editor-preview"
-      className="rounded-xl overflow-hidden border border-white/10 bg-[#090907]"
+      className="rounded-xl overflow-hidden border border-white/10 bg-black"
       style={appearanceStyle(appearance)}
     >
       {/* Real ArtistBioBlock — mirrors what buyers see */}
@@ -1860,14 +1860,14 @@ export default function StoreEditorPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-3 lg:mt-1 lg:shrink-0 lg:justify-end">
-            <div className="flex shrink-0 items-center rounded-full border border-white/[0.06] bg-white/[0.04] p-0.5">
+            <div className="flex shrink-0 items-center rounded-md border border-white/15 bg-white/[0.04] p-0.5">
               {(['design', 'content'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   aria-pressed={editorMode === mode}
                   onClick={() => setEditorMode(mode)}
-                  className={`ctl-tap [--tap-y:6px] h-7 pointer-coarse:h-8 rounded-full px-3 text-[11px] capitalize transition-colors ${
+                  className={`ctl-tap [--tap-y:6px] h-7 pointer-coarse:h-8 rounded-md px-3 text-[11px] capitalize transition-colors ${
                     editorMode === mode ? 'bg-white/[0.12] text-white' : 'text-white/60 hover:text-white'
                   }`}
                 >
@@ -1878,7 +1878,7 @@ export default function StoreEditorPage() {
             {/* Mobile preview toggle */}
             <button
               onClick={() => setPreviewOpen((v) => !v)}
-              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.06] bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white lg:hidden"
+              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white lg:hidden"
             >
               {previewOpen ? <EyeOff size={12} /> : <Eye size={12} />}
               Preview
@@ -1887,7 +1887,7 @@ export default function StoreEditorPage() {
               href="/store"
               target="_blank"
               rel="noopener noreferrer"
-              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.06] bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white"
+              className="ctl-tap [--tap-y:4px] flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.04] px-3 text-[11px] text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white"
             >
               <ExternalLink size={12} />
               View Store
@@ -1941,7 +1941,7 @@ export default function StoreEditorPage() {
                 <button
                   type="button"
                   onClick={() => openSection('hero')}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-white px-4 py-2 text-[11px] font-semibold text-black transition-colors hover:bg-white/90 active:scale-[0.98]"
+                  className="inline-flex shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-white/15 active:scale-[0.98]"
                 >
                   Open Hero
                 </button>
@@ -1957,7 +1957,7 @@ export default function StoreEditorPage() {
                     key={item.id}
                     type="button"
                     onClick={() => openSection(item.id)}
-                    className="rounded-xl border border-white/10 bg-[#090907] px-3 py-2 text-left transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+                    className="rounded-xl border border-white/10 bg-black px-3 py-2 text-left transition-colors hover:border-white/20 hover:bg-white/[0.04]"
                   >
                     <span className="block text-[16px] font-semibold text-white">{item.value}</span>
                     <span className="mt-0.5 block truncate text-[9px] font-mono uppercase tracking-[0.16em] text-white/30">{item.label}</span>
@@ -2320,7 +2320,7 @@ export default function StoreEditorPage() {
                     {unfeatured.map((pl) => (
                       <div
                         key={pl.id}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#090907] border border-white/10 hover:border-white/20 transition-colors"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-black border border-white/10 hover:border-white/20 transition-colors"
                       >
                         <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/[0.05] border border-white/20 shrink-0">
                           {pl.cover_url
@@ -2439,7 +2439,7 @@ export default function StoreEditorPage() {
                     {unfeaturedProjects.map((pr) => (
                       <div
                         key={pr.id}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-[#090907] border border-white/10 hover:border-white/20 transition-colors"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-black border border-white/10 hover:border-white/20 transition-colors"
                       >
                         <div className="w-8 h-8 rounded-lg overflow-hidden bg-white/[0.05] border border-white/20 shrink-0">
                           {pr.cover_url
@@ -2483,7 +2483,7 @@ export default function StoreEditorPage() {
               onToggle={() => toggleSection('producer-picks')}
               badge={`${producerPicks.length}/12 selected`}
             >
-              <div className="rounded-xl border border-white/10 bg-[#090907] p-3">
+              <div className="rounded-xl border border-white/10 bg-black p-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-[11px] text-white/80">
@@ -2556,14 +2556,14 @@ export default function StoreEditorPage() {
                   />
                 </div>
                 {producerPickLoading && availableProducerPicks.length === 0 ? (
-                  <div className="flex min-h-20 items-center justify-center rounded-xl border border-white/10 bg-[#090907]">
+                  <div className="flex min-h-20 items-center justify-center rounded-xl border border-white/10 bg-black">
                     <Loader2 size={15} className="animate-spin text-white/30" />
                   </div>
                 ) : availableProducerPicks.length > 0 ? (
                   <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
                     {availableProducerPicks
                       .map((t) => (
-                        <div key={t.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#090907] px-3 py-2">
+                        <div key={t.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-black px-3 py-2">
                           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/[0.02]">
                             {t.cover_url
                               ? <Image src={t.cover_url} alt="" width={36} height={36} unoptimized className="h-full w-full object-cover" />
@@ -2809,7 +2809,7 @@ export default function StoreEditorPage() {
                       />
                       {/* Per-track license panel — expands below the row */}
                       {licenseExpandedFor.has(t.id) && (
-                        <div className="mx-3 mb-1 px-3 py-3 rounded-xl bg-[#090907] border border-white/20">
+                        <div className="mx-3 mb-1 px-3 py-3 rounded-xl bg-black border border-white/20">
                           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white mb-2">License tiers for this beat</p>
                           <TrackLicensePanel trackId={t.id} globalLicenses={globalLicenses} />
                         </div>
@@ -3103,7 +3103,7 @@ export default function StoreEditorPage() {
                   type="button"
                   onClick={createPromoCode}
                   disabled={promoCreating}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black text-[11px] font-bold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-white/20 bg-white/10 text-white text-[11px] font-bold uppercase tracking-wider hover:bg-white/15 transition-colors disabled:opacity-50"
                 >
                   {promoCreating ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
                   Create code
@@ -3125,7 +3125,7 @@ export default function StoreEditorPage() {
                       <div
                         key={c.code}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
-                          dead ? 'bg-[#090907]/60 border-white/10 opacity-65' : 'bg-[#0e140e] border-[#6DC6A4]/20'
+                          dead ? 'bg-black/60 border-white/10 opacity-65' : 'bg-[#0e140e] border-[#6DC6A4]/20'
                         }`}
                       >
                         <div className="flex-1 min-w-0">
@@ -3201,7 +3201,7 @@ export default function StoreEditorPage() {
               <button
                 onClick={handleSave}
                 disabled={saving || !saveAllowed.profile}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-white hover:bg-white/90 disabled:opacity-60 text-black text-[11px] font-semibold transition-all"
+                className="flex items-center gap-2 px-6 py-2.5 rounded-md border border-white/20 bg-white/10 hover:bg-white/15 disabled:opacity-60 text-white text-[11px] font-semibold transition-all"
               >
                 {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
                 {saving ? 'Saving…' : 'Save changes'}
@@ -3330,7 +3330,7 @@ function VoiceTagSection({
         <input
           type="number" min={5} max={120} value={interval}
           onChange={(e) => onIntervalChange(e.target.value)}
-          className="w-16 bg-[#090907] border border-white/10 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-white/20 tabular-nums"
+          className="w-16 bg-black border border-white/10 rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-white/20 tabular-nums"
         />
         <span className="text-[10px] font-mono text-white/40">seconds (saved with the profile)</span>
       </div>

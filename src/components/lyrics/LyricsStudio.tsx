@@ -22,11 +22,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen, History, Loader2, RefreshCw, Save, Volume2, X, Music2, Hash, Sparkles, Search,
+  BookOpen, History, Loader2, RefreshCw, Save, Volume2, X, Hash, Sparkles, Search,
 } from '@/lib/ui/silverline';
 
 interface Props {
   trackId: string;
+  title?: string;
 }
 
 interface DatamuseHit {
@@ -90,7 +91,7 @@ function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-export function LyricsStudio({ trackId }: Props) {
+export function LyricsStudio({ trackId, title }: Props) {
   const [content, setContent] = useState('');
   const [savedContent, setSavedContent] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -109,6 +110,7 @@ export function LyricsStudio({ trackId }: Props) {
   const [sylFilter, setSylFilter] = useState<number | null>(null);
   const [resultLimit, setResultLimit] = useState<number>(40);
 
+  const gutter = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialLoadedRef = useRef(false);
@@ -332,60 +334,60 @@ export function LyricsStudio({ trackId }: Props) {
 
   /* ─────── UI ─────── */
   return (
-    <div className="border border-[#0D0D0A] rounded-2xl bg-white/[0.02] overflow-hidden">
+    <div className="@container min-w-0 overflow-hidden rounded-lg border border-white/10 bg-black">
       {/* toolbar — quiet header: title, live count, autosave state, version/history */}
-      <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 min-h-10 sm:h-11 py-2 sm:py-0 bg-transparent">
-        <Music2 size={12} className="text-white" />
-        <span className="text-[11px] font-mono uppercase tracking-wider text-white/80">Lyrics</span>
-        <span className="text-[10px] font-mono text-white/30">·</span>
-        <span className="text-[10px] font-mono text-white/40">
-          {stats.words}w · {stats.syllables} syl
-        </span>
-        <div className="flex-1" />
-        <SaveBadge status={status} error={error} />
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-gradient-to-b from-white/[0.07] to-white/[0.025]">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-heading text-lg text-white" title={title}>{title || 'Lyrics'}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 font-mono text-[10px] text-white/65">
+            <span>{stats.words}w · {stats.syllables} syl</span>
+            <SaveBadge status={status} error={error} />
+          </div>
+        </div>
         <button
           onClick={saveSnapshot}
-          className="text-[0px] sm:text-[10px] font-mono uppercase tracking-wider p-1.5 sm:px-2 sm:py-1 rounded-md text-white/60 hover:text-white hover:bg-white/[0.03] flex items-center gap-1 transition-colors"
+          className="text-[10px] border border-white/15 min-h-8 font-mono uppercase tracking-wider p-1.5 sm:px-2 sm:py-1 rounded-md text-white/60 hover:text-white hover:bg-white/[0.03] flex items-center gap-1 transition-colors"
           title="Save a version snapshot"
           aria-label="Save a version snapshot"
         >
-          <Save size={10} /> Version
+          <Save size={14} /> <span className="hidden @lg:inline">Version</span>
         </button>
         <button
           onClick={() => setShowHistory((v) => !v)}
-          className={`text-[10px] font-mono uppercase tracking-wider p-1.5 sm:px-2 sm:py-1 rounded-md flex items-center gap-1 transition-colors ${
+          className={`min-h-8 border border-white/15 text-[10px] font-mono uppercase tracking-wider p-1.5 sm:px-2 sm:py-1 rounded-md flex items-center gap-1 transition-colors ${
             showHistory
               ? 'bg-white/10 text-white'
               : 'text-white/60 hover:text-white hover:bg-white/[0.03]'
           }`}
+          aria-expanded={showHistory}
           aria-label="Toggle lyrics version history"
         >
-          <History size={10} /> {history.length}
+          <History size={14} /> {history.length}
         </button>
       </div>
 
       {/* Section quick-insert — keeps structure light + secondary. Click drops
           a header at the caret. */}
-      <div className="flex items-center gap-1 px-3 sm:px-5 pb-2 sm:pb-2.5 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1 px-3 py-2 border-b border-white/10 overflow-x-auto no-scrollbar">
         <span className="hidden sm:inline text-[9px] font-mono uppercase tracking-[0.2em] text-white/30 shrink-0">Section</span>
         {QUICK_SECTIONS.map((s) => (
           <button
             key={s}
             onClick={() => insertSection(s)}
-            className="shrink-0 text-[8px] sm:text-[9px] font-mono uppercase tracking-wider px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            className="shrink-0 text-[10px] font-mono uppercase tracking-wider px-2 py-1.5 rounded-md border border-white/10 text-white/75 hover:text-white hover:bg-white/10 transition-colors"
           >
             + {s}
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] min-h-[340px] sm:min-h-[460px]">
+      <div className="grid grid-cols-1 @2xl:grid-cols-[minmax(0,1fr)_264px]">
         {/* editor — the calm writing surface; gutter is borderless + faint so
             the lyrics are the only thing with weight. Section lines show a
             small accent marker instead of a syllable count. */}
-        <div className="relative bg-[#090907]/40">
+        <div className="relative min-h-[320px] @2xl:min-h-[430px] bg-black focus-within:ring-1 focus-within:ring-inset focus-within:ring-white/20">
           <div className="absolute inset-0 grid grid-cols-[32px_1fr] sm:grid-cols-[40px_1fr] overflow-hidden">
-            <div className="py-3 sm:py-4 overflow-hidden pointer-events-none select-none">
+            <div ref={gutter} aria-hidden className="py-3 sm:py-4 overflow-hidden pointer-events-none select-none">
               {stats.lineSyl.map((n, i) => (
                 <div
                   key={i}
@@ -393,12 +395,14 @@ export function LyricsStudio({ trackId }: Props) {
                 >
                   {stats.sections[i]
                     ? <span className="text-white/80">§</span>
-                    : <span className="text-[#332c20]">{n || ''}</span>}
+                    : <span className="text-white/50">{n || ''}</span>}
                 </div>
               ))}
             </div>
             <textarea
               ref={textareaRef}
+              aria-label="Lyrics editor"
+              onScroll={event => { if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop; }}
               value={content}
               onChange={(e) => setContent(e.target.value)}
               onBlur={handleBlur}
@@ -411,24 +415,24 @@ Drop a section like [Verse] or [Hook] from the bar above.
 Click any word to find rhymes, synonyms, definitions.
 Everything autosaves.`}
               spellCheck
-              className="w-full h-full bg-transparent text-[13px] sm:text-[14px] leading-[24px] sm:leading-[28px] text-white placeholder:text-white/30 pl-1 pr-4 sm:pr-5 py-3 sm:py-4 resize-none focus:outline-none font-mono"
+              className="w-full h-full bg-transparent text-base leading-[24px] sm:leading-[28px] text-white placeholder:text-white/30 pl-1 pr-4 sm:pr-5 py-3 sm:py-4 resize-none focus:outline-none font-mono"
             />
           </div>
         </div>
 
         {/* word tools — secondary sidebar, separated by a faint rule */}
-        <div className="flex flex-col border-t lg:border-t-0 lg:border-l border-[#0D0D0A]">
-          <div className="px-3 py-2 sm:py-3 border-b border-[#0D0D0A]">
+        <div className="flex min-w-0 flex-col border-t @2xl:border-t-0 @2xl:border-l border-white/10 bg-white/[0.035]">
+          <div className="px-3 py-2 sm:py-3 border-b border-[#222222]">
             <div className="flex items-center gap-2 mb-2">
               <Search size={11} className="text-white/40" />
               <input
                 value={lookupWord}
                 onChange={(e) => setLookupWord(e.target.value.trim().toLowerCase())}
-                placeholder="word"
-                className="flex-1 bg-transparent text-[11px] text-white placeholder:text-white/40 focus:outline-none border-b border-white/10 focus:border-white/20 py-1"
+                aria-label="Word lookup" placeholder="Find a word"
+                className="min-w-0 flex-1 rounded-md bg-black/50 px-2 text-[13px] text-white placeholder:text-white/50 focus:outline-none border border-white/15 focus:border-white/40 py-2"
               />
               {lookupWord && (
-                <button onClick={() => setLookupWord('')} className="text-white/40 hover:text-white">
+                <button aria-label="Clear lookup" onClick={() => setLookupWord('')} className="text-white/40 hover:text-white">
                   <X size={10} />
                 </button>
               )}
@@ -532,7 +536,7 @@ Everything autosaves.`}
             </div>
 
             {/* Definition */}
-            <div className="px-3 py-2 border-t border-[#0D0D0A]">
+            <div className="px-3 py-2 border-t border-[#222222]">
               <p className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-2 flex items-center gap-1.5">
                 <BookOpen size={9} /> definition
               </p>
@@ -601,12 +605,12 @@ Everything autosaves.`}
 
       {/* History */}
       {showHistory && (
-        <div className="border-t border-[#0D0D0A] bg-[#090907]">
-          <div className="flex items-center justify-between px-4 h-9 border-b border-[#0D0D0A]">
+        <div className="border-t border-[#222222] bg-[#090909]">
+          <div className="flex items-center justify-between px-4 h-9 border-b border-[#222222]">
             <span className="text-[10px] font-mono uppercase tracking-wider text-white/80">
               Version history · {history.length}
             </span>
-            <button onClick={() => setShowHistory(false)} className="text-white/40 hover:text-white">
+            <button aria-label="Close lyrics history" onClick={() => setShowHistory(false)} className="text-white/40 hover:text-white">
               <X size={11} />
             </button>
           </div>
@@ -619,7 +623,7 @@ Everything autosaves.`}
                 return (
                   <div
                     key={i}
-                    className={`px-4 py-2 border-b border-[#24211B] last:border-b-0 flex items-start gap-3 ${
+                    className={`px-4 py-2 border-b border-[#242424] last:border-b-0 flex items-start gap-3 ${
                       isPreview ? 'bg-white/[0.02]' : ''
                     }`}
                   >
@@ -633,7 +637,7 @@ Everything autosaves.`}
                         <span className="text-white/40"> · {h.content.length} chars</span>
                       </p>
                       {isPreview && (
-                        <pre className="mt-2 text-[10px] text-white/80 whitespace-pre-wrap font-mono max-h-[120px] overflow-y-auto bg-[#090907] border border-white/10 rounded p-2">
+                        <pre className="mt-2 text-[10px] text-white/80 whitespace-pre-wrap font-mono max-h-[120px] overflow-y-auto bg-[#090909] border border-white/10 rounded p-2">
                           {h.content}
                         </pre>
                       )}
@@ -681,5 +685,5 @@ function SaveBadge({ status, error }: { status: string; error: string | null }) 
       </span>
     );
   }
-  return <span className="text-[10px] font-mono text-white/30">·</span>;
+  return null;
 }

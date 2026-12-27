@@ -115,7 +115,7 @@ export default function BandcampRemixCard({
     <div className={`relative rounded-[13px] overflow-hidden flex flex-col bg-white/[0.04] ${borderClass}`} style={borderStyle}>
       {/* Cover — clicking opens preview drawer; play circle inside plays */}
       <div
-        className="relative w-full aspect-square shrink-0 overflow-hidden bg-[#090907]"
+        className="relative w-full aspect-square shrink-0 overflow-hidden bg-black"
       >
         <div className="absolute inset-0">
           <ArtworkFallback

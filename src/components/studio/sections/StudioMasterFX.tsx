@@ -32,7 +32,7 @@ export function StudioMasterFX({
   delayFeedback, setDelayFeedback,
 }: Props) {
   return (
-    <aside className="rounded-2xl border border-[#0D0D0A] bg-[#0D0B09] p-3 sm:p-4 xl:sticky xl:top-6 xl:self-start">
+    <aside className="rounded-2xl border border-white/10 bg-neutral-950 p-3 sm:p-4 xl:sticky xl:top-6 xl:self-start">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Headphones size={12} className="text-white" />
@@ -72,7 +72,7 @@ export function StudioMasterFX({
 
 function Knob({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[#17130F] bg-[#090907] p-2.5">
+    <div className="rounded-xl border border-white/10 bg-black p-2.5">
       <div className="mb-2 flex items-center justify-between">
         <label className="text-[9px] font-mono uppercase tracking-wider text-white/40">{label}</label>
         <span className="text-[11px] text-white font-mono">{value}</span>

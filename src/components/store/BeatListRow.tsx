@@ -43,10 +43,10 @@ function BeatListRowImpl({
     <div
       id={`beat-${track.id}`}
       className={`overflow-hidden rounded-xl border transition-all duration-200 ${isPreview
-          ? 'border-white/20 bg-[#0D0D0A]'
+          ? 'border-white/20 bg-[#101010]'
           : isCurrent
-            ? 'border-white/20 bg-[#0D0D0A]'
-            : 'border-white/10 bg-white/[0.04] hover:border-white/10 hover:bg-[#0D0D0A]'
+            ? 'border-white/20 bg-[#101010]'
+            : 'border-white/10 bg-white/[0.04] hover:border-white/10 hover:bg-[#101010]'
         }`}
       style={
         isPreview
@@ -198,7 +198,7 @@ function BeatListRowImpl({
           )}
           <button
             onClick={onPreview}
-            className="hidden sm:flex w-8 h-8 rounded-md items-center justify-center text-white/40 hover:text-black bg-white font-semibold shadow-md hover:bg-white/90 border border-white/[0.04] transition-all"
+            className="hidden sm:flex w-8 h-8 rounded-md items-center justify-center text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-colors"
             title="Preview"
           >
             <ExternalLink size={11} />

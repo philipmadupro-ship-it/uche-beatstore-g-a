@@ -299,7 +299,7 @@ export default function ContactDetailPage({ params: paramsPromise }: { params: P
           {/* Left column — avatar disc + identity + actions. Sticky on
               tall viewports so the right column scrolls under it. */}
           <div className="lg:sticky lg:top-10 lg:self-start">
-            <div className="rounded-2xl bg-gradient-to-br from-[#0D0D0A] to-[#090907] border border-white/10 p-6 shadow-[0_8px_32px_rgba(0,0,0,0.4)] relative overflow-hidden">
+            <div className="rounded-2xl bg-gradient-to-br from-[#101010] to-[#090909] border border-white/10 p-6 shadow-[0_8px_32px_rgba(0,0,0,0.4)] relative overflow-hidden">
               {/* Warm radial wash in the corner — same lit-from-corner
                   pattern the drawer header + share modal use. */}
               <div
@@ -656,7 +656,7 @@ function ContactAvatar({ name, url, onChange }: { name: string; url: string | nu
           type="button"
           onClick={() => void onChange(null)}
           aria-label={`Remove ${name}'s photo`}
-          className="absolute -right-1 -top-1 hidden h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#0D0D0A] text-[11px] text-white/60 hover:text-white group-hover:flex group-focus-within:flex"
+          className="absolute -right-1 -top-1 hidden h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-[#101010] text-[11px] text-white/60 hover:text-white group-hover:flex group-focus-within:flex"
         >
           ✕
         </button>

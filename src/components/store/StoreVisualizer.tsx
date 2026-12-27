@@ -33,7 +33,7 @@ export function StoreVisualizer({ trackId, poster }: { trackId: string; poster?:
   const current = videos.find((v) => v.id === pick) ?? videos[0];
 
   return (
-    <section aria-label="Beat video" className="rounded-xl border border-white/10 bg-[#0D0D0A] p-3">
+    <section aria-label="Beat video" className="rounded-xl border border-white/10 bg-[#101010] p-3">
       <video
         key={current.id}
         src={current.src}

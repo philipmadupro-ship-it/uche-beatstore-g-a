@@ -98,10 +98,10 @@ export function DropCountdown({ accentColor }: { accentColor: string }) {
 
         <div className="flex flex-col md:flex-row md:items-center gap-4">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-14 h-14 rounded-lg overflow-hidden bg-[#090907] border border-white/[0.08] shrink-0">
+            <div className="w-14 h-14 rounded-lg overflow-hidden bg-black border border-white/[0.08] shrink-0">
               {next.cover_url
                 ? <img src={next.cover_url} alt="" className="w-full h-full object-cover" />
-                : <div className="w-full h-full bg-gradient-to-br from-white/10 to-[#090907]" />}
+                : <div className="w-full h-full bg-gradient-to-br from-white/10 to-black" />}
             </div>
             <div className="min-w-0">
               <p className="text-[9px] font-mono uppercase tracking-[0.3em]" style={{ color: accentColor }}>
@@ -137,7 +137,7 @@ export function DropCountdown({ accentColor }: { accentColor: string }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your@email.com"
-                  className="bg-[#090907] border border-white/10 rounded-full px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 min-w-0 w-44 md:w-56"
+                  className="bg-black border border-white/10 rounded-full px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20 min-w-0 w-44 md:w-56"
                 />
                 <button
                   type="button"

@@ -87,15 +87,15 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
       {hero ? (
         <img loading="eager" src={hero} alt="" className="absolute inset-0 z-0 w-full h-full object-cover" />
       ) : (
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-white/10 via-white/[0.04] to-[#090907]" />
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-white/10 via-white/[0.04] to-black" />
       )}
       {/* Gradient: darker at top so particles stand out against any hero image */}
-      <div className="absolute inset-0 z-[1] bg-gradient-to-b from-black/75 via-black/65 to-[#090907]" />
+      <div className="absolute inset-0 z-[1] bg-gradient-to-b from-black/75 via-black/65 to-black" />
       {/* Above the darkening gradient, below the type: the hero breathes with
           whatever the visitor is previewing. */}
       <MusicReactiveBackdrop className="inset-0 z-[2]" />
 
-      <div className="relative z-10 max-w-[1400px] mx-auto pt-8 pb-8 md:pt-20 md:pb-14">
+      <div className="relative z-10 mx-auto max-w-[1200px] py-6 text-center md:py-10">
         <div className="px-4 md:px-8">
           <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/80 mb-2">Beat store</p>
           <h1 className="sr-only">{creator?.display_name || 'Producer'}</h1>
@@ -106,7 +106,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
         {plainTitle ? (
           <p
             aria-hidden
-            className="px-4 font-heading text-[32px] leading-[1.05] md:px-8 md:text-[56px]"
+            className="px-4 font-heading break-words text-[32px] leading-[1.05] md:px-8 md:text-[56px]"
             style={{ color: accentColor || '#FFFFFF' }}
           >
             {creator?.display_name || 'Producer'}
@@ -115,7 +115,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
           <ParticleText
             text={creator?.display_name || 'Producer'}
             color={accentColor || '#FFFFFF'}
-            className="relative w-full h-[100px] md:h-[160px]"
+            className="relative w-full h-[80px] md:h-[140px]"
           />
         )}
         <div className="px-4 md:px-8">
@@ -125,7 +125,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
                 `storefrontThemeStyle`) at the 80% body copy uses; outside a
                 storefront root it falls back to exactly `text-white/80`. */}
             <p
-              className={`text-[14px] max-w-2xl leading-relaxed transition-all ${bioIsLong && !bioExpanded ? 'line-clamp-3' : ''}`}
+              className={`mx-auto max-w-2xl text-xs leading-relaxed transition-all ${bioIsLong && !bioExpanded ? 'line-clamp-3' : ''}`}
               style={{ color: 'color-mix(in srgb, var(--store-text, #FFFFFF) 80%, transparent)' }}
             >
               {creator.bio}
@@ -133,7 +133,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
             {bioIsLong && (
               <button
                 onClick={() => setBioExpanded((o) => !o)}
-                className="mt-1.5 text-[11px] font-mono text-white/60 hover:text-white/80 transition-colors flex items-center gap-1"
+                className="mx-auto mt-1.5 text-[11px] font-mono text-white/60 hover:text-white/80 transition-colors flex items-center gap-1"
               >
                 {bioExpanded ? 'Read less' : 'Read more'}
                 <ChevronDown size={10} className={`transition-transform ${bioExpanded ? 'rotate-180' : ''}`} />
@@ -142,10 +142,10 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
           </div>
         )}
         {creator?.license_notes && (
-          <div className="mt-5 max-w-2xl">
+          <div className="mx-auto mt-4 max-w-2xl">
             <button
               onClick={() => setLicenseExpanded((o) => !o)}
-              className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 hover:text-white/80 transition-colors"
+              className="mx-auto flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 hover:text-white/80 transition-colors"
             >
               License Terms
               <ChevronDown size={11} className={`transition-transform ${licenseExpanded ? 'rotate-180' : ''}`} />
@@ -160,18 +160,18 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
 
         {/* Calm chrome: one quiet text link + icon-only socials, so the
             hero stays a gallery header, not a button bar. */}
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           {creator?.display_name && (
             <Link
               href={`/store/producer/${slugify(creator.display_name)}`}
-              className="tap group inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-3 text-[11px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/20 hover:text-white"
+              className="tap group inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-md border border-white/15 bg-gradient-to-b from-white/10 to-white/[0.03] px-2.5 text-[9px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/20 hover:text-white"
             >
               View full profile
               <ArrowRight size={11} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}
           {socialLinks.length > 0 && (
-            <span className="flex items-center gap-1.5">
+            <span className="flex flex-wrap justify-center items-center gap-1.5">
               {socialLinks.map(({ href, label, icon, color }) => (
                 <a
                   key={href}
@@ -180,7 +180,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
                   rel="noopener noreferrer"
                   title={label}
                   aria-label={label}
-                  className={`tap flex w-9 h-9 items-center justify-center rounded-full text-white/60 ${color} transition-colors`}
+                  className={`tap flex w-9 h-9 items-center justify-center rounded-md hover:bg-white/5 text-white/60 ${color} transition-colors`}
                 >
                   {icon}
                 </a>

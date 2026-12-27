@@ -297,7 +297,7 @@ export function StorefrontBuilder({
   return (
     <div
       ref={rootRef}
-      className="relative grid h-[calc(100vh-10.5rem)] grid-rows-[2.75rem_minmax(0,1fr)_1.75rem] overflow-hidden rounded-xl border border-white/10 bg-[#090907]"
+      className="relative grid h-[calc(100vh-10.5rem)] grid-rows-[2.75rem_minmax(0,1fr)_1.75rem] overflow-hidden rounded-xl border border-white/10 bg-black"
     >
       {/* ── Toolbar ─────────────────────────────────────────────────────── */}
       <header className="flex min-w-0 items-center gap-2 border-b border-white/10 px-3">
@@ -381,7 +381,7 @@ export function StorefrontBuilder({
         {/* Left: sections / theme */}
         {/* Tool rail — Photoshop's panel strip: icons switch what the panel
             beside them shows, so the panel carries no tab row of its own. */}
-        <nav aria-label="Editor panels" className="flex min-h-0 flex-col items-center gap-1 border-r border-white/10 bg-[#0D0D0A] py-2">
+        <nav aria-label="Editor panels" className="flex min-h-0 flex-col items-center gap-1 border-r border-white/10 bg-[#101010] py-2">
           {([
             ['sections', Layers, 'Layers'],
             ['theme', Palette, 'Theme'],
@@ -405,7 +405,7 @@ export function StorefrontBuilder({
         </nav>
 
         <aside className={cn(
-          'flex min-h-0 flex-col border-r border-white/10 bg-[#0D0D0A]',
+          'flex min-h-0 flex-col border-r border-white/10 bg-[#101010]',
           compact && 'absolute inset-y-0 left-11 z-30 w-64 border-r shadow-[0_0_40px_rgba(0,0,0,0.6)]',
         )}
         >
@@ -536,7 +536,7 @@ export function StorefrontBuilder({
           // A plain, darker pasteboard — Photoshop's, not graph paper. The
           // grid competed with the storefront for attention and read as
           // decoration; the device frame is what should hold the eye.
-          className="min-h-0 overflow-auto bg-[#050504] px-10 py-12"
+          className="min-h-0 overflow-auto bg-black px-10 py-12"
         >
           <div className="mx-auto" style={{ width: width * zoom }}>
             {/* The frame is the real device width; zoom is a visual scale on
@@ -544,7 +544,7 @@ export function StorefrontBuilder({
                 actual device rather than at whatever the panel happens to be. */}
             <div
               className={cn(
-                'origin-top overflow-hidden bg-[#090907] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)]',
+                'origin-top overflow-hidden bg-black shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8)]',
                 // A phone and a tablet read as devices, not as a narrow desktop.
                 breakpoint === 'desktop' ? 'border border-white/15' : 'rounded-[20px] border-[6px] border-white/[0.08] ring-1 ring-white/15',
               )}
@@ -579,7 +579,7 @@ export function StorefrontBuilder({
                         labelled, rather than vanishing — otherwise hiding
                         something on mobile makes it unselectable to unhide. */}
                     {!settings.visible ? (
-                      <span className="pointer-events-none absolute right-2 top-2 z-10 border border-white/20 bg-[#090907] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
+                      <span className="pointer-events-none absolute right-2 top-2 z-10 border border-white/20 bg-black px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-white/50">
                         Hidden on {breakpoint}
                       </span>
                     ) : null}
@@ -650,7 +650,7 @@ export function StorefrontBuilder({
           // overflow-hidden + the inspector's h-full: without a bounded height
           // here the inspector never scrolled, and whatever did not fit (the
           // video link, on a 768px-tall laptop) was clipped out of reach.
-          'min-h-0 overflow-hidden border-l border-white/10 bg-[#0D0D0A]',
+          'min-h-0 overflow-hidden border-l border-white/10 bg-[#101010]',
           compact && 'absolute inset-y-0 right-0 z-30 w-72 shadow-[0_0_40px_rgba(0,0,0,0.6)]',
         )}
         >
@@ -705,7 +705,7 @@ export function StorefrontBuilder({
 
       {/* ── Status bar ─ zoom lives down here, as in Photoshop: it is a view
           setting, not an edit, and it crowded the toolbar. ─────────────── */}
-      <footer className="flex min-w-0 items-center gap-3 border-t border-white/10 bg-[#0D0D0A] px-3">
+      <footer className="flex min-w-0 items-center gap-3 border-t border-white/10 bg-[#101010] px-3">
           <label className="flex shrink-0 items-center gap-1.5" title="Zoom">
             <span className="font-mono text-[10px] tabular-nums text-white/40">{Math.round(zoom * 100)}%</span>
             <input

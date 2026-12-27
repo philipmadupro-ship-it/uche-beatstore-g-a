@@ -39,16 +39,13 @@ export type StoreTheme = {
 };
 
 /**
- * The theme that reproduces the storefront as it looks today.
- *
- * These are the app's documented tokens — near-black surfaces, white-at-alpha
- * text, tan accent — rather than a fresh palette, so an untouched storefront
- * is byte-for-byte the current design and "open the editor" is not a restyle.
+ * Neutral defaults for new storefronts. The stock accent is the existing
+ * sentinel for inheriting a producer's profile accent.
  */
 export const defaultStoreTheme: StoreTheme = {
   accent: '#c8a47a',
-  background: '#090907',
-  surface: '#0D0D0A',
+  background: '#000000',
+  surface: '#101010',
   text: '#FFFFFF',
   muted: 'rgba(255,255,255,0.6)',
   border: 'rgba(255,255,255,0.1)',

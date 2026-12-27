@@ -337,13 +337,13 @@ export function TrackListingEditor({ track, onSaved }: Props) {
   return (
     <div className="mb-10">
       <div className="flex items-center gap-2 mb-3">
-        <Globe size={11} className={storeListed ? 'text-[#c8a47a]' : 'text-white/40'} />
+        <Globe size={11} className={storeListed ? 'text-[#cccccc]' : 'text-white/40'} />
         <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">Storefront Publishing Hub</p>
       </div>
 
       <div className="bg-white/[0.04] border border-white/10 rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] relative overflow-hidden">
         {storeListed && !exclusiveSold && (
-          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#c8a47a] to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#cccccc] to-transparent" />
         )}
 
         {/* ── Header: status + publish/relist ── */}
@@ -365,7 +365,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
               <button
                 onClick={relist}
                 disabled={saving === 'relist'}
-                className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 rounded-full font-bold border border-[#3d3020] bg-[#1f1a10] text-[#c8a47a] hover:bg-[#221d3d] transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 rounded-full font-bold border border-[#383838] bg-[#161616] text-[#cccccc] hover:bg-[#221d3d] transition-colors disabled:opacity-50"
               >
                 {saving === 'relist' ? <Loader2 size={11} className="animate-spin" /> : <RotateCcw size={11} />}
                 Re-list
@@ -373,7 +373,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
             ) : (
               <>
                 <span className={`text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded-full font-bold border ${
-                  storeListed ? 'text-[#c8a47a] bg-[#1f1a10] border-[#3d3020]' : 'text-white/40 bg-white/[0.02] border-white/10'
+                  storeListed ? 'text-[#cccccc] bg-[#161616] border-[#383838]' : 'text-white/40 bg-white/[0.02] border-white/10'
                 }`}>
                   {storeListed ? 'Published' : 'Draft'}
                 </span>
@@ -382,7 +382,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                   disabled={saving === 'store_listed'}
                   title={!storeListed && !canPublish ? 'Set a price before publishing' : undefined}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out outline-none ${
-                    storeListed ? 'bg-[#c8a47a]' : !canPublish ? 'bg-white/20 opacity-60' : 'bg-white/20'
+                    storeListed ? 'bg-[#cccccc]' : !canPublish ? 'bg-white/20 opacity-60' : 'bg-white/20'
                   }`}
                 >
                   <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
@@ -432,7 +432,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                 <Calendar size={11} className="text-white/60" />
                 {scheduledAt ? (
                   <>
-                    <span className="text-[10px] font-mono text-[#c8a47a]">
+                    <span className="text-[10px] font-mono text-[#cccccc]">
                       Scheduled · {new Date(scheduledAt).toLocaleString()}
                     </span>
                     <button onClick={clearSchedule} disabled={saving === 'scheduled_publish_at'}
@@ -447,12 +447,12 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                       type="datetime-local"
                       value={scheduleInput}
                       onChange={(e) => setScheduleInput(e.target.value)}
-                      className="bg-[#090907] border border-white/10 rounded-md px-2 py-1 text-[10px] text-white focus:outline-none focus:border-white/50 font-mono"
+                      className="bg-[#090909] border border-white/10 rounded-md px-2 py-1 text-[10px] text-white focus:outline-none focus:border-white/50 font-mono"
                     />
                     <button
                       onClick={scheduleDrop}
                       disabled={!scheduleInput || saving === 'scheduled_publish_at'}
-                      className="text-[9px] font-mono uppercase tracking-wider px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white hover:bg-[#332b1d] transition-colors disabled:opacity-40"
+                      className="text-[9px] font-mono uppercase tracking-wider px-2 py-1 rounded-md bg-white/10 border border-white/20 text-white hover:bg-[#333333] transition-colors disabled:opacity-40"
                     >
                       Set
                     </button>
@@ -467,7 +467,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
           {/* ── Pricing & licensing (with resolved-price preview) ── */}
           <Section id="pricing" title="Pricing & Licensing" icon={<DollarSign size={11} className="text-white/80" />}
             summary={priceLabel} open={openSections.has('pricing')} onToggle={() => toggleSection('pricing')}>
-            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-[#100d09] border border-white/10">
+            <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-[#101010] border border-white/10">
               <span className="text-[9px] font-mono uppercase tracking-wider text-white/40">Buyers see</span>
               <span className="text-[11px] font-mono font-bold text-white">{priceLabel}</span>
               {bundleNote && <span className="text-[9px] font-mono text-[#6DC6A4]">{bundleNote}</span>}
@@ -524,7 +524,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
             summary={coverUrlInput ? 'Set' : 'Recommended'} open={openSections.has('cover')} onToggle={() => toggleSection('cover')}>
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
               <div onClick={() => fileInputRef.current?.click()}
-                className="w-16 h-16 rounded-lg bg-[#0D0D0A] border border-white/10 overflow-hidden shrink-0 cursor-pointer hover:border-white/20 transition-colors relative group">
+                className="w-16 h-16 rounded-lg bg-[#222222] border border-white/10 overflow-hidden shrink-0 cursor-pointer hover:border-white/20 transition-colors relative group">
                 {coverUrlInput ? (
                   <NextImage src={coverUrlInput} alt="" fill sizes="64px" className="object-cover" />
                 ) : (
@@ -548,7 +548,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                 </div>
                 <input type="url" value={coverUrlInput} onChange={(e) => setCoverUrlInput(e.target.value)}
                   onBlur={(e) => persistIfChanged('cover_url', e.target.value)} placeholder="Paste URL or click thumbnail to upload…"
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors" />
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors" />
               </div>
             </div>
           </Section>
@@ -561,18 +561,18 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                 <label className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-1 block">BPM</label>
                 <input type="number" value={bpmInput} onChange={(e) => setBpmInput(e.target.value)} onBlur={(e) => persistIfChanged('bpm', e.target.value)}
                   placeholder={track.bpm != null ? String(track.bpm) : '—'}
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono" />
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono" />
               </div>
               <div>
                 <label className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-1 block">Key</label>
                 <input type="text" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} onBlur={(e) => persistIfChanged('key', e.target.value)}
                   placeholder={track.key ?? '—'}
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono uppercase" />
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono uppercase" />
               </div>
               <div>
                 <label className="text-[9px] font-mono uppercase tracking-wider text-white/40 mb-1 block">Scale</label>
                 <select value={scaleInput} onChange={(e) => { setScaleInput(e.target.value); persist('scale', e.target.value); }}
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-white/50 transition-colors font-mono">
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-white/50 transition-colors font-mono">
                   <option value="minor">Minor</option>
                   <option value="major">Major</option>
                 </select>
@@ -592,7 +592,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                 on={featured} onColor="bg-white" busy={saving === 'store_featured'}
                 onToggle={async () => { const next = !featured; setFeatured(next); await persist('store_featured', next); toast.success(next ? 'Marked as a featured pick.' : 'Removed from picks.'); }} />
               <ToggleRow label="Voice tag on preview" hint="Overlay your producer tag on the store preview to deter rips. Clean file still delivers on purchase."
-                on={voiceTag} onColor="bg-[#c8a47a]" busy={saving === 'voice_tag_enabled'}
+                on={voiceTag} onColor="bg-[#cccccc]" busy={saving === 'voice_tag_enabled'}
                 onToggle={async () => { const next = !voiceTag; setVoiceTag(next); await persist('voice_tag_enabled', next); toast.success(next ? 'Voice tag enabled on preview.' : 'Voice tag disabled.'); }} />
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -603,7 +603,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
                   <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}
                     onBlur={(e) => { if (e.target.value !== (track.store_sort_order != null ? String(track.store_sort_order) : '')) persist('store_sort_order', e.target.value); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} placeholder="—"
-                    className="w-20 bg-[#090907] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono text-center" />
+                    className="w-20 bg-[#090909] border border-white/10 rounded-md px-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono text-center" />
                   <SaveStateChip state={saving === 'store_sort_order' ? 'saving' : recentlySaved === 'store_sort_order' ? 'saved' : 'idle'} />
                 </div>
               </div>
@@ -665,7 +665,7 @@ function LicenseTierRow({
         disabled={saving}
         onClick={() => onChange(!row.enabled, priceOverride)}
         className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border border-transparent transition-colors duration-150 ${
-          row.enabled ? 'bg-[#c8a47a]' : 'bg-white/20'
+          row.enabled ? 'bg-[#cccccc]' : 'bg-white/20'
         }`}
         aria-label={row.enabled ? 'Disable tier' : 'Enable tier'}
       >
@@ -694,7 +694,7 @@ function LicenseTierRow({
           onBlur={() => { if (row.enabled || priceOverride !== '') onChange(row.enabled, priceOverride); }}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
           placeholder="Base price"
-          className="w-full bg-[#090907] border border-white/10 rounded-md pl-5 pr-2 py-1 text-[10px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 font-mono transition-colors"
+          className="w-full bg-[#090909] border border-white/10 rounded-md pl-5 pr-2 py-1 text-[10px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 font-mono transition-colors"
         />
       </div>
 
@@ -728,7 +728,7 @@ function PriceInput({
           onBlur={(e) => onCommit(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
           placeholder={placeholder}
-          className="w-full bg-[#090907] border border-white/10 rounded-md pl-7 pr-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono"
+          className="w-full bg-[#090909] border border-white/10 rounded-md pl-7 pr-2.5 py-1.5 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors font-mono"
         />
       </div>
     </div>

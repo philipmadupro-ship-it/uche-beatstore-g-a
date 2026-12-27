@@ -58,7 +58,7 @@ export function ReleasesStrip() {
               className="group block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
               data-testid="release-tile"
             >
-              <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-[#0D0D0A] transition-colors group-hover:border-white/20">
+              <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-[#101010] transition-colors group-hover:border-white/20">
                 <ArtworkFallback src={r.cover_url} seed={r.id} kind="project" sizes="(min-width: 1280px) 16vw, (min-width: 768px) 25vw, 50vw" className="object-cover">
                   <Disc3 size={28} aria-hidden="true" />
                 </ArtworkFallback>

@@ -214,7 +214,7 @@ export function ProjectCommentsPanel({ projectId, tracks = [], pinnedTrackId = n
   };
 
   return (
-    <div className={compact ? '' : 'border border-white/10 rounded-lg bg-[#090907]'}>
+    <div className={compact ? '' : 'border border-white/10 rounded-lg bg-[#090909]'}>
       {!compact && (
         <header className="flex items-center justify-between px-5 py-4 border-b border-white/10">
           <div className="flex items-center gap-2">
@@ -232,7 +232,7 @@ export function ProjectCommentsPanel({ projectId, tracks = [], pinnedTrackId = n
             {/* Track filter — only when no external pin is forced. The pinned
                 drawer embed hides this since its filter is fixed by props. */}
             {pinnedTrackId === null && tracks.length > 0 && (
-              <div className="flex items-center gap-1.5 bg-[#090907] border border-white/10 rounded-md px-2 py-1">
+              <div className="flex items-center gap-1.5 bg-[#090909] border border-white/10 rounded-md px-2 py-1">
                 <Filter size={10} className="text-white/40" />
                 <select
                   value={filterTrackId}
@@ -279,7 +279,7 @@ export function ProjectCommentsPanel({ projectId, tracks = [], pinnedTrackId = n
                 className={`group rounded-md px-4 py-3 border ${
                   isOwner
                     ? 'bg-white/10 border-white/20'
-                    : 'bg-[#090907] border-white/10'
+                    : 'bg-[#090909] border-white/10'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3 mb-1.5">
@@ -358,7 +358,7 @@ export function ProjectCommentsPanel({ projectId, tracks = [], pinnedTrackId = n
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Reply or post a note for collaborators…"
             rows={2}
-            className="w-full bg-[#090907] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
+            className="w-full bg-[#090909] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
           />
           <div className="flex items-center justify-between mt-2">
             <p className="text-[9px] text-white/40">
@@ -370,7 +370,7 @@ export function ProjectCommentsPanel({ projectId, tracks = [], pinnedTrackId = n
             <button
               onClick={submit}
               disabled={posting || !draft.trim()}
-              className="flex items-center gap-1.5 bg-white hover:bg-white/80 disabled:opacity-40 text-white text-[10px] font-bold uppercase tracking-widest px-4 py-2 rounded transition-colors"
+              className="flex items-center gap-1.5 bg-white hover:bg-white/80 disabled:opacity-40 text-black text-[10px] font-bold uppercase tracking-widest px-4 py-2 rounded transition-colors"
             >
               {posting ? <Loader2 size={11} className="animate-spin" /> : <Send size={10} />}
               Post

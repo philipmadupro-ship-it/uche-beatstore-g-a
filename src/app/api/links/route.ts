@@ -36,6 +36,7 @@ type ShareListItem = {
   token: string;
   title: string | null;
   content_title: string | null;
+  parent_id?: string | null;
   kind: string;
   /** client | producer | rapper | friend; null when the row does not carry it. */
   recipient_kind: string | null;
@@ -143,6 +144,7 @@ function localLinks(): ShareListItem[] {
     return {
       id: share.id,
       source: 'project_shares',
+      parent_id: parent?.id ?? null,
       token: share.token,
       title: share.label ?? parent?.name ?? parent?.title ?? null,
       content_title: parent?.name ?? parent?.title ?? null,
@@ -314,6 +316,7 @@ export async function GET() {
       return {
         id: share.id,
         source: 'project_shares',
+        parent_id: parent?.id ?? null,
         token: share.token,
         title: share.label ?? parent?.name ?? parent?.title ?? null,
         content_title: parent?.name ?? parent?.title ?? null,

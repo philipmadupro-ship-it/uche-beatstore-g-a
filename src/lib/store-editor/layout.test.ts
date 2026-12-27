@@ -52,11 +52,11 @@ describe('the default layout', () => {
     }
   });
 
-  it('uses the app’s documented tokens rather than a fresh palette', () => {
+  it('uses neutral black surfaces and retains the profile accent sentinel', () => {
     // An untouched storefront must be the page that exists today; opening the
     // editor is not supposed to be a restyle.
-    expect(defaultStoreTheme.background).toBe('#090907');
-    expect(defaultStoreTheme.surface).toBe('#0D0D0A');
+    expect(defaultStoreTheme.background).toBe('#000000');
+    expect(defaultStoreTheme.surface).toBe('#101010');
     expect(defaultStoreTheme.accent).toBe('#c8a47a');
   });
 

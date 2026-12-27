@@ -81,7 +81,7 @@ export function FreeDownloadLeads() {
     <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Download size={13} className="text-[#6DC6A4]" aria-hidden />
+          <Download size={13} className="text-[#dddddd]" aria-hidden />
           <h2 className="text-[11px] font-mono uppercase tracking-[0.18em] text-white/60">
             Free download leads
           </h2>
@@ -95,7 +95,7 @@ export function FreeDownloadLeads() {
             type="button"
             onClick={promoteAll}
             disabled={promoting}
-            className="flex items-center gap-1.5 rounded-lg border border-[#D4BFA0]/30 bg-[#D4BFA0]/[0.10] px-3 py-1.5 text-[11px] text-[#E8DCC8] transition-colors hover:border-[#D4BFA0]/50 hover:bg-[#D4BFA0]/[0.16] disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-lg border border-[#dddddd]/30 bg-[#dddddd]/[0.10] px-3 py-1.5 text-[11px] text-[#eeeeee] transition-colors hover:border-[#dddddd]/50 hover:bg-[#dddddd]/[0.16] disabled:opacity-50"
           >
             {promoting ? <Loader2 size={12} className="animate-spin" /> : <UserPlus size={12} />}
             Add {newLeads.length} to contacts
@@ -119,7 +119,7 @@ export function FreeDownloadLeads() {
             <div className="flex shrink-0 items-center gap-3">
               {/* Repeat downloaders are the warm ones — worth calling out. */}
               {lead.downloads > 1 ? (
-                <span className="rounded border border-[#6DC6A4]/25 bg-[#6DC6A4]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#6DC6A4]">
+                <span className="rounded border border-[#dddddd]/25 bg-[#dddddd]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#dddddd]">
                   {lead.downloads}x
                 </span>
               ) : null}

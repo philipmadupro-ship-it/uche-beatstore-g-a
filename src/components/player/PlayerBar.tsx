@@ -23,6 +23,9 @@ import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { routeBoundOverlay } from '@/lib/ui/route-bound-overlay';
 import { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import { focusLyricsSection, lyricsStudioHref } from '@/lib/library/lyrics-link';
+import { BookOpen } from '@/lib/ui/silverline';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { CoverImage } from '@/components/ui/CoverImage';
@@ -76,6 +79,7 @@ function QueueIcon({ size }: { size: number }) {
 
 export function PlayerBar({
   publicStore = false,
+  enableLyrics = false,
 }: {
   /**
    * Mounted by the public store layout. Buyers have no session, so spectral
@@ -83,6 +87,7 @@ export function PlayerBar({
    * back to the session-gated /api/audio proxy (a 401 for every buyer).
    */
   publicStore?: boolean;
+  enableLyrics?: boolean;
 } = {}) {
   const {
     currentTrack, isPlaying, togglePlay, next, prev,
@@ -197,6 +202,14 @@ export function PlayerBar({
     trackType: currentTrack.type,
     bpm: currentTrack.bpm,
   });
+  const lyricsHref = enableLyrics && !publicStore && currentTrack.id ? lyricsStudioHref(currentTrack.id) : null;
+  const openLyrics = () => {
+    setNowPlayingOpen(false);
+    // A same-page hash change doesn't remount the track page.
+    if (lyricsHref === pathname + '#lyrics') {
+      requestAnimationFrame(() => focusLyricsSection(document, '#lyrics'));
+    }
+  };
   const handlePrimaryPlay = () => {
     if (!streamStatus.canAttemptPlayback) return;
     togglePlay();
@@ -284,7 +297,7 @@ export function PlayerBar({
             <button
               onClick={toggleShuffle}
               className={cn(
-                'hidden sm:flex w-7 h-7 items-center justify-center transition-all rounded-full active:scale-90 hover:bg-white/[0.05]',
+                'hidden sm:flex w-7 h-7 items-center justify-center transition-colors rounded-md active:scale-95 hover:bg-white/10 aria-pressed:bg-white/10',
                 shuffle ? 'text-white' : 'text-white/60 hover:text-white',
               )}
               aria-label="Shuffle"
@@ -300,10 +313,10 @@ export function PlayerBar({
             <button
               onClick={cycleRepeat}
               className={cn(
-                'hidden sm:flex relative w-7 h-7 items-center justify-center transition-all rounded-full active:scale-90 hover:bg-white/[0.05]',
+                'hidden sm:flex relative w-7 h-7 items-center justify-center transition-colors rounded-md active:scale-95 hover:bg-white/10 aria-pressed:bg-white/10',
                 repeat !== 'off' ? 'text-white' : 'text-white/60 hover:text-white',
               )}
-              aria-label={`Repeat ${repeat}`}
+              aria-label={`Repeat ${repeat}`} aria-pressed={repeat !== 'off'}
               title={
                 repeat === 'off' ? 'Repeat off' :
                 repeat === 'all' ? 'Repeat all' : 'Repeat one'
@@ -314,6 +327,13 @@ export function PlayerBar({
                 <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold leading-none">1</span>
               )}
             </button>
+            {lyricsHref && (
+              <Link href={lyricsHref} prefetch={false} onNavigate={openLyrics}
+                aria-label="Lyrics Studio" title={`Lyrics Studio · ${currentTrack.title}`}
+                className="hidden size-8 items-center justify-center rounded-md text-white/75 transition-colors hover:bg-white/10 hover:text-white lg:flex">
+                <BookOpen size={16} />
+              </Link>
+            )}
             <button
               onClick={() => setQueueOpen(true)}
               className="relative hidden min-[360px]:flex items-center gap-1 size-9 justify-center sm:w-auto sm:px-2 sm:h-7 text-white/75 hover:text-white transition-colors rounded-full hover:bg-white/[0.04]"
@@ -408,9 +428,16 @@ export function PlayerBar({
               >
                 <ChevronDown size={18} />
               </button>
-              <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/75">
-                <StudioMark name="orbit" size={18} /> Now Playing
-              </p>
+              {lyricsHref ? (
+                <Link href={lyricsHref} prefetch={false} onNavigate={openLyrics}
+                  className="tap inline-flex h-9 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 font-mono text-[11px] text-white transition-colors hover:bg-white/10">
+                  <BookOpen size={15} /> Lyrics Studio
+                </Link>
+              ) : (
+                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/75">
+                  <StudioMark name="orbit" size={18} /> Now Playing
+                </p>
+              )}
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
                 className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
@@ -463,7 +490,7 @@ export function PlayerBar({
 
             {/* Title, centred under the cover. */}
             <div className="mt-3 pb-1 text-center lg:pb-0">
-              <h2 className="font-heading text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
+              <h2 className="font-heading text-2xl font-semibold text-white tracking-tight leading-tight truncate px-2">
                 {currentTrack.title || 'Untitled'}
               </h2>
               <div data-testid="now-playing-meta" className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px] leading-4 text-white/75">

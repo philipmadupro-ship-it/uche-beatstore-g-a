@@ -66,13 +66,11 @@ function kindOf(link: LinkSettingsLink): ShareRecipientKind {
 export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, formatDate }: Props<T>) {
   const [kind, setKind] = useState<ShareRecipientKind>(kindOf(link));
   const [sales, setSales] = useState(link.sales_enabled === true);
-  const [tracks, setTracks] = useState(link.tracks);
   const [expiry, setExpiry] = useState<string>(link.expires_at ? KEEP : '0');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [clearPassword, setClearPassword] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   // The page merges each server response into `link`; follow it. Adjusting
   // state while rendering (not in an effect) is React's pattern for "reset when
@@ -83,7 +81,6 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
     setSeen(signature);
     setKind(kindOf(link));
     setSales(link.sales_enabled === true);
-    setTracks(link.tracks);
     setExpiry(link.expires_at ? KEEP : '0');
   }
 
@@ -105,24 +102,6 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
     setSales(next);
     const ok = await onPatch(link, { sales_enabled: next });
     if (!ok) setSales(!next);
-  };
-
-  const saveTracks = async (next: LinkSettingsTrack[]) => {
-    if (next.length === 0) { toast.error('A link needs at least one track'); return; }
-    const before = tracks;
-    setTracks(next);
-    setBusy(true);
-    const ok = await onPatch(link, { track_ids: next.map((t) => t.id) });
-    setBusy(false);
-    if (!ok) setTracks(before);
-  };
-
-  const move = (index: number, delta: number) => {
-    const to = index + delta;
-    if (to < 0 || to >= tracks.length) return;
-    const next = tracks.slice();
-    [next[index], next[to]] = [next[to], next[index]];
-    void saveTracks(next);
   };
 
   const dirty = expiry !== (link.expires_at ? KEEP : '0') || clearPassword || password.length > 0;
@@ -161,7 +140,7 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
             value={kind}
             onChange={(v) => void changeKind(v as ShareRecipientKind)}
             options={SHARE_RECIPIENT_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] }))}
-            className="w-full rounded-lg border border-white/10 bg-[#090907] px-2.5 py-2 text-[11px] text-white"
+            className="w-full rounded-lg border border-white/10 bg-neutral-950 px-2.5 py-2 text-[11px] text-white"
           />
         </div>
         <div>
@@ -199,7 +178,7 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
           value={expiry}
           onChange={setExpiry}
           options={expiryOptions}
-          className="w-full rounded-lg border border-white/10 bg-[#090907] px-2.5 py-2 text-[11px] text-white"
+          className="w-full rounded-lg border border-white/10 bg-neutral-950 px-2.5 py-2 text-[11px] text-white"
         />
       </div>
 
@@ -228,7 +207,7 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
             disabled={clearPassword}
             maxLength={200}
             placeholder={link.password_protected ? 'Type a new password to replace it' : 'No password'}
-            className="w-full rounded-lg border border-white/10 bg-[#090907] py-2 pl-2.5 pr-9 text-[11px] text-white placeholder:text-white/30 focus:border-white/50 focus:outline-none disabled:opacity-40"
+            className="w-full rounded-lg border border-white/10 bg-neutral-950 py-2 pl-2.5 pr-9 text-[11px] text-white placeholder:text-white/30 focus:border-white/50 focus:outline-none disabled:opacity-40"
           />
           <button
             type="button"
@@ -255,7 +234,7 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
       <div className="border-t border-white/[0.06] pt-4">
         <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">Tracks</p>
         {isToken ? (
-          <TrackEditor tracks={tracks} busy={busy} onMove={move} onRemove={(i) => void saveTracks(tracks.filter((_, j) => j !== i))} onAdd={(t) => void saveTracks([...tracks, t])} />
+          <LinkTracks link={link} onPatch={onPatch} />
         ) : (
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">
             This link points at a {link.kind}, so its tracks follow it. Edit the {link.kind} to change what is on the link.
@@ -264,6 +243,36 @@ export function LinkSettingsForm<T extends LinkSettingsLink>({ link, onPatch, fo
       </div>
     </div>
   );
+}
+
+export function LinkTracks<T extends LinkSettingsLink>({ link, onPatch }: Pick<Props<T>, 'link' | 'onPatch'>) {
+  const [tracks, setTracks] = useState(link.tracks);
+  const [busy, setBusy] = useState(false);
+  const [previous, setPrevious] = useState(link.tracks);
+  if (previous !== link.tracks) {
+    setPrevious(link.tracks);
+    setTracks(link.tracks);
+  }
+
+  const saveTracks = async (next: LinkSettingsTrack[]) => {
+    if (next.length === 0) { toast.error('A link needs at least one track'); return; }
+    const before = tracks;
+    setTracks(next);
+    setBusy(true);
+    const ok = await onPatch(link, { track_ids: next.map((t) => t.id) });
+    setBusy(false);
+    if (!ok) setTracks(before);
+  };
+
+  const move = (index: number, delta: number) => {
+    const to = index + delta;
+    if (to < 0 || to >= tracks.length) return;
+    const next = tracks.slice();
+    [next[index], next[to]] = [next[to], next[index]];
+    void saveTracks(next);
+  };
+
+  return <TrackEditor tracks={tracks} busy={busy} onMove={move} onRemove={(i) => void saveTracks(tracks.filter((_, j) => j !== i))} onAdd={(t) => void saveTracks([...tracks, t])} />;
 }
 
 function TrackEditor({
@@ -313,9 +322,9 @@ function TrackEditor({
         {tracks.map((t, i) => (
           <li key={t.id} className="flex items-center gap-1.5 text-[11px] text-white">
             <span className="min-w-0 flex-1 truncate">{t.title}</span>
-            <button type="button" aria-label={`Move ${t.title} up`} disabled={busy || i === 0} onClick={() => onMove(i, -1)} className="flex size-6 items-center justify-center text-white/40 hover:text-white disabled:opacity-30"><ArrowUp size={11} /></button>
-            <button type="button" aria-label={`Move ${t.title} down`} disabled={busy || i === tracks.length - 1} onClick={() => onMove(i, 1)} className="flex size-6 items-center justify-center text-white/40 hover:text-white disabled:opacity-30"><ArrowDown size={11} /></button>
-            <button type="button" aria-label={`Remove ${t.title}`} disabled={busy || tracks.length === 1} title={tracks.length === 1 ? 'A link needs at least one track' : undefined} onClick={() => onRemove(i)} className="flex size-6 items-center justify-center text-white/40 hover:text-red-400 disabled:opacity-30"><X size={11} /></button>
+            <button type="button" aria-label={`Move ${t.title} up`} disabled={busy || i === 0} onClick={() => onMove(i, -1)} className="flex size-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30"><ArrowUp size={11} /></button>
+            <button type="button" aria-label={`Move ${t.title} down`} disabled={busy || i === tracks.length - 1} onClick={() => onMove(i, 1)} className="flex size-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-30"><ArrowDown size={11} /></button>
+            <button type="button" aria-label={`Remove ${t.title}`} disabled={busy || tracks.length === 1} title={tracks.length === 1 ? 'A link needs at least one track' : undefined} onClick={() => onRemove(i)} className="flex size-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-white/75 hover:bg-white/10 hover:text-red-400 disabled:opacity-30"><X size={11} /></button>
           </li>
         ))}
       </ul>
@@ -327,7 +336,7 @@ function TrackEditor({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search your tracks"
             aria-label="Search tracks to add"
-            className="w-full rounded-lg border border-white/10 bg-[#090907] px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:border-white/50 focus:outline-none"
+            className="w-full rounded-lg border border-white/10 bg-neutral-950 px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:border-white/50 focus:outline-none"
           />
           {state === 'failed' ? (
             <p className="text-[10px] text-red-400">Couldn’t search tracks.</p>

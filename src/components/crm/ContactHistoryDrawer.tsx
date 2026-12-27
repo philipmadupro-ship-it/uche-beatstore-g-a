@@ -243,7 +243,7 @@ export function ContactHistoryDrawer({ contact, sends, onClose, onSendAgain }: P
 
                   {/* Message preview */}
                   {s.message && (
-                    <p className="text-[11px] text-white/80 leading-relaxed bg-[#090907] border-l-2 border-white/40 pl-3 py-1.5 my-2 italic">
+                    <p className="text-[11px] text-white/80 leading-relaxed bg-[#090909] border-l-2 border-white/40 pl-3 py-1.5 my-2 italic">
                       {s.message}
                     </p>
                   )}

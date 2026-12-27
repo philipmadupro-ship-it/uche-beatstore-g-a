@@ -69,7 +69,7 @@ export function BuyerLibraryTile({
       aria-label={track ? `Open ${title}` : 'Browse available beats'}
       className="group flex min-h-[72px] gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-2 transition-colors hover:border-white/20 hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
     >
-      <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-white/10 bg-[#090907] text-white/40">
+      <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border border-white/10 bg-black text-white/40">
         {track ? (
           <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" sizes="48px" className="object-cover">
             <Music size={13} aria-hidden="true" />

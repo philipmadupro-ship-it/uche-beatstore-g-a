@@ -176,7 +176,7 @@ export function ImportContactsModal({ onClose, onSuccess }: Props) {
         aria-modal="true"
         aria-label="Import contacts"
         tabIndex={-1}
-        className="bg-[#090907] border border-white/10 rounded-lg w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col focus:outline-none"
+        className="bg-[#090909] border border-white/10 rounded-lg w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 h-12 border-b border-white/10">
@@ -291,7 +291,7 @@ export function ImportContactsModal({ onClose, onSuccess }: Props) {
 
               {/* Rows */}
               <div className="border border-white/10 rounded-md overflow-hidden">
-                <div className="grid grid-cols-[24px_1.4fr_1.5fr_120px_140px_120px_60px] gap-2 px-3 h-9 items-center bg-[#090907] border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/40">
+                <div className="grid grid-cols-[24px_1.4fr_1.5fr_120px_140px_120px_60px] gap-2 px-3 h-9 items-center bg-[#090909] border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/40">
                   <span></span>
                   <span>Name</span>
                   <span>Email / Phone</span>
@@ -384,7 +384,7 @@ export function ImportContactsModal({ onClose, onSuccess }: Props) {
                         <select
                           value={c.category || 'other'}
                           onChange={(e) => updateContact(i, { category: e.target.value })}
-                          className={`text-[10px] px-1.5 py-1 rounded border bg-[#090907] focus:outline-none focus:border-white/40 ${
+                          className={`text-[10px] px-1.5 py-1 rounded border bg-[#090909] focus:outline-none focus:border-white/40 ${
                             CAT_COLORS[c.category || 'other'] || CAT_COLORS.other
                           }`}
                         >

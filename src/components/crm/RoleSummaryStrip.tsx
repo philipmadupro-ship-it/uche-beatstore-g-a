@@ -63,7 +63,7 @@ export function RoleSummaryStrip({ group, onSend, excludeIds, heading }: {
   if (rows.length === 0) {
     if (heading) return null;
     return (
-      <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+      <p className="mb-6 rounded-xl border border-white/10 bg-[#101010] px-4 py-6 text-center text-[11px] text-white/40">
         {group === 'producer'
           ? 'No producers yet. Set a contact’s role (or extra role) to Producer to see loops sent and shared credits here.'
           : 'No labels or A&R yet. Set a contact’s role (or extra role) to Label, A&R or Manager to see toplines and packs sent here.'}
@@ -77,7 +77,7 @@ export function RoleSummaryStrip({ group, onSend, excludeIds, heading }: {
     {heading && (
       <h2 className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">{heading} · {rows.length}</h2>
     )}
-    <ListContainer className="bg-[#0D0D0A]">
+    <ListContainer className="bg-[#101010]">
       <div data-testid={`role-strip-${group}`} className="divide-y divide-white/10">
         {shown.map((s) => {
           const badge = otherRoleBadge(s.contact, false, group);

@@ -147,7 +147,7 @@ export function ProjectFilesSection({ projectId, org }: { projectId: string; org
   return (
     <section
       aria-labelledby="project-files-heading"
-      className={`mb-8 rounded-xl border p-4 transition-colors ${dragging ? 'border-white/30 bg-white/[0.06]' : 'border-white/10 bg-[#0D0D0A]'}`}
+      className={`mb-8 rounded-xl border p-4 transition-colors ${dragging ? 'border-white/30 bg-white/[0.06]' : 'border-white/10 bg-[#101010]'}`}
       data-testid="project-files"
       onDragOver={(e) => { if (canAdd && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }}

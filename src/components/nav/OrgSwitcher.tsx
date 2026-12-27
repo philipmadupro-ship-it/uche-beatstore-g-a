@@ -16,7 +16,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Building2, Check, ChevronsUpDown } from '@/lib/ui/silverline';
+import { Building2, Check } from '@/lib/ui/silverline';
 import { Popover } from '@/components/ui/Popover';
 import { useLabelOsEnabled } from '@/components/labelos/LabelOsFlag';
 import { useOrgShell } from '@/components/labelos/OrgShellContext';
@@ -61,19 +61,15 @@ export function OrgSwitcher() {
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-label={current ? `Organization: ${current.name}. Switch organization` : 'Switch organization'}
+          title={current ? `Switch organization · ${current.name}` : 'Switch organization'}
           className={cn(
-            // Icon-only on a phone: the bar's right cluster (session, search,
-            // bell, menu, profile) already fills 390px, and a named pill
-            // pushed the menu button off-screen. The name stays in the label.
-            'flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-medium tracking-tight transition-colors sm:max-w-[14rem] sm:justify-start sm:px-2.5',
+            'grid size-9 shrink-0 place-items-center rounded-md border transition-colors',
             open
               ? 'border-white/30 bg-white/[0.14] text-white'
               : 'border-white/10 bg-white/[0.06] text-white/80 hover:border-white/20 hover:bg-white/[0.10] hover:text-white',
           )}
         >
-          <Building2 size={15} aria-hidden="true" className="shrink-0 sm:hidden" />
-          <span className="hidden truncate sm:inline">{current?.name ?? 'Organizations'}</span>
-          <ChevronsUpDown size={13} aria-hidden="true" className="hidden shrink-0 text-white/60 sm:block" />
+          <Building2 size={16} aria-hidden="true" />
         </button>
       )}
     >

@@ -23,12 +23,12 @@ const STATUS_CONFIG: Record<string, { icon: typeof Mail; dot: string; text: stri
 
 // Fallback tags for contacts without tags
 const TAG_PELLETS = [
-  { bg: 'bg-[#1f1a10]', text: 'text-[#c8a47a]', border: 'border-[#3d3020]/30' },
+  { bg: 'bg-[#1c1c1c]', text: 'text-[#d0d0d0]', border: 'border-[#484848]/30' },
   { bg: 'bg-[#0a1f0f]', text: 'text-[#6DC6A4]', border: 'border-[#1f5a4a]/40' },
-  { bg: 'bg-[#1f1a0a]', text: 'text-amber-400', border: 'border-[#3a2f1f]/60' },
+  { bg: 'bg-[#1f1f1f]', text: 'text-amber-400', border: 'border-[#333333]/60' },
   { bg: 'bg-[#1f0f0a]', text: 'text-[#e87a6a]', border: 'border-[#6a2a1f]/40' },
   { bg: 'bg-[#0a1420]', text: 'text-[#7aa8e8]', border: 'border-[#3a4a6a]/40' },
-  { bg: 'bg-[#1a1410]', text: 'text-white', border: 'border-white/30' },
+  { bg: 'bg-[#161616]', text: 'text-white', border: 'border-white/30' },
 ];
 
 function relativeDays(iso: string, nowMs: number): string {
@@ -50,7 +50,7 @@ export function BeatLog({ sends, contacts = [] }: BeatLogProps) {
   );
 
   return (
-    <div className="w-full bg-[#090907] border border-white/10 rounded-xl overflow-hidden">
+    <div className="w-full bg-[#090909] border border-white/10 rounded-xl overflow-hidden">
       {/* Header */}
       <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between">
         <div>
@@ -62,7 +62,7 @@ export function BeatLog({ sends, contacts = [] }: BeatLogProps) {
 
       {/* Table header */}
       <div className="overflow-x-auto">
-        <div className="grid grid-cols-[40px_1.8fr_0.9fr_1fr_100px_60px] items-center gap-4 px-5 h-8 border-b border-white/10 text-[9px] font-mono uppercase tracking-wider text-white/40 bg-[#090907]">
+        <div className="grid grid-cols-[40px_1.8fr_0.9fr_1fr_100px_60px] items-center gap-4 px-5 h-8 border-b border-white/10 text-[9px] font-mono uppercase tracking-wider text-white/40 bg-[#090909]">
           <span />
           <span>Contact</span>
           <span>Tracks</span>

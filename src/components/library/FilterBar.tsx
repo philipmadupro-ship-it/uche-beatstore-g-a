@@ -44,6 +44,11 @@ export interface LibraryFilters {
    * outgrows what the producer can hold in their head. See lib/library/triage.
    */
   triage: Set<TriageStage>;
+  // Inclusive local calendar dates, matching the Date added column.
+  addedFrom?: string;
+  addedTo?: string;
+  playsMin?: number;
+  playsMax?: number;
   // Advanced
   bpmMin: number | null;
   bpmMax: number | null;
@@ -77,6 +82,8 @@ export function hasActiveFilters(f: LibraryFilters): boolean {
     f.tags.size > 0 ||
     f.statuses.size > 0 ||
     f.triage.size > 0 ||
+    !!f.addedFrom || !!f.addedTo ||
+    f.playsMin != null || f.playsMax != null ||
     f.bpmMin != null ||
     f.bpmMax != null ||
     f.keys.size > 0 ||
@@ -93,6 +100,8 @@ export function activeFilterCount(f: LibraryFilters): number {
     f.tags.size > 0,
     f.statuses.size > 0,
     f.triage.size > 0,
+    !!f.addedFrom || !!f.addedTo,
+    f.playsMin != null || f.playsMax != null,
     f.bpmMin != null || f.bpmMax != null,
     f.keys.size > 0,
     f.scale !== 'all',
@@ -109,6 +118,10 @@ export function serializeFilters(f: LibraryFilters): Record<string, unknown> {
     tags: Array.from(f.tags),
     statuses: Array.from(f.statuses),
     triage: Array.from(f.triage),
+    addedFrom: f.addedFrom,
+    addedTo: f.addedTo,
+    playsMin: f.playsMin,
+    playsMax: f.playsMax,
     bpmMin: f.bpmMin,
     bpmMax: f.bpmMax,
     keys: Array.from(f.keys),
@@ -127,6 +140,10 @@ type SerializedLibraryFilters = {
   tags?: unknown;
   statuses?: unknown;
   triage?: unknown;
+  addedFrom?: unknown;
+  addedTo?: unknown;
+  playsMin?: unknown;
+  playsMax?: unknown;
   bpmMin?: unknown;
   bpmMax?: unknown;
   keys?: unknown;
@@ -134,6 +151,16 @@ type SerializedLibraryFilters = {
   rating?: unknown;
   ratingMatch?: unknown;
 };
+
+function dateValue(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : undefined;
+}
+
+function playCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
 
 /** Rehydrate filters from a stored JSON object (arrays → Sets). */
 export function deserializeFilters(raw: unknown): LibraryFilters {
@@ -162,6 +189,10 @@ export function deserializeFilters(raw: unknown): LibraryFilters {
         (s): s is TriageStage => TRIAGE_STAGE_ORDER.includes(s as TriageStage),
       ),
     ),
+    addedFrom: dateValue(r.addedFrom),
+    addedTo: dateValue(r.addedTo),
+    playsMin: playCount(r.playsMin),
+    playsMax: playCount(r.playsMax),
     bpmMin: typeof r.bpmMin === 'number' ? r.bpmMin : null,
     bpmMax: typeof r.bpmMax === 'number' ? r.bpmMax : null,
     keys: new Set<string>(Array.isArray(r.keys) ? r.keys : []),
@@ -328,6 +359,35 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
         )}
       </FacetMenu>}
 
+      {!recipient && <FacetMenu label="Activity" width={276} count={
+        Number(!!(filters.addedFrom || filters.addedTo)) + Number(filters.playsMin != null || filters.playsMax != null)
+      }>
+        {() => (
+          <div className="space-y-3 p-3 [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border [&_input]:border-white/15 [&_input]:bg-white/5 [&_input]:px-2 [&_input]:py-2 [&_input]:font-mono [&_input]:text-[11px] [&_input]:text-white">
+            <fieldset>
+              <legend className="mb-2 text-[10px] text-white/80">Date added</legend>
+              <div className="grid grid-cols-[auto_1fr] items-center gap-2 text-[10px] text-white/65">
+                <label htmlFor="added-from">From</label>
+                <input id="added-from" aria-label="Added from" type="date" max={filters.addedTo}
+                  value={filters.addedFrom ?? ''} onChange={(e) => set({ addedFrom: e.target.value || undefined })} />
+                <label htmlFor="added-to">To</label>
+                <input id="added-to" aria-label="Added through" type="date" min={filters.addedFrom}
+                  value={filters.addedTo ?? ''} onChange={(e) => set({ addedTo: e.target.value || undefined })} />
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[10px] text-white/80">Number of plays</legend>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="number" min={0} step={1} placeholder="Min" aria-label="Minimum plays"
+                  value={filters.playsMin ?? ''} onChange={(e) => set({ playsMin: playCount(e.target.valueAsNumber) })} />
+                <input type="number" min={0} step={1} placeholder="Max" aria-label="Maximum plays"
+                  value={filters.playsMax ?? ''} onChange={(e) => set({ playsMax: playCount(e.target.valueAsNumber) })} />
+              </div>
+            </fieldset>
+          </div>
+        )}
+      </FacetMenu>}
+
       <FacetMenu label="Advanced" count={advancedCount} width={288}>
         {() => (
           <div className="space-y-3 p-3">
@@ -473,6 +533,12 @@ export function FilterBar({ filters, onChange, embedded = false, triageCounts = 
             const opt = STATUS_OPTIONS.find((o) => o.value === v);
             return <Chip key={v} label={opt?.label ?? v} onRemove={() => toggleStatus(v)} />;
           })}
+          {(filters.addedFrom || filters.addedTo) && (
+            <Chip label={`Added ${filters.addedFrom ?? '…'} – ${filters.addedTo ?? '…'}`} onRemove={() => set({ addedFrom: undefined, addedTo: undefined })} />
+          )}
+          {(filters.playsMin != null || filters.playsMax != null) && (
+            <Chip label={`Plays ${filters.playsMin ?? 0}–${filters.playsMax ?? '∞'}`} onRemove={() => set({ playsMin: undefined, playsMax: undefined })} />
+          )}
           {(filters.bpmMin != null || filters.bpmMax != null) && (
             <Chip label={`BPM ${filters.bpmMin ?? '?'}–${filters.bpmMax ?? '?'}`} onRemove={() => set({ bpmMin: null, bpmMax: null })} />
           )}

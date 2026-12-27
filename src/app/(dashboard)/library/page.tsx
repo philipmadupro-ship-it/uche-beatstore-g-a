@@ -89,12 +89,14 @@ type SortMode = LibrarySortMode;
 
 const SORT_OPTIONS: { value: SortMode; label: string }[] = [
   { value: 'recent', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
   { value: 'title', label: 'Title A→Z' },
   { value: 'bpm', label: 'BPM ↑' },
   { value: 'bpm-desc', label: 'BPM ↓' },
   { value: 'key', label: 'Key' },
   { value: 'rating', label: 'Rating ↓' },
   { value: 'plays', label: 'Most played' },
+  { value: 'least-played', label: 'Least played' },
   { value: 'store_order', label: 'Store Order ↕' },
 ];
 
@@ -191,22 +193,6 @@ function LibraryWorkspace() {
   const { columnIds } = useColumnLayout(isMobileViewport);
   const activeColumns = useMemo(() => resolveColumns(columnIds), [columnIds]);
 
-  /* Plays, downloads and revenue live on three other tables, so they are
-     fetched separately and only when a column actually needs them — joining
-     them into the catalogue query would slow every load to serve the case
-     where those columns are switched on. Failure is silent: the columns show
-     a dash, the rest of the library is unaffected. */
-  const [columnStats, setColumnStats] = useState<TrackStatsMap>({});
-  const needsStats = activeColumns.some((c) => ['plays', 'downloads', 'revenue'].includes(c.id));
-  useEffect(() => {
-    if (!needsStats) return;
-    let cancelled = false;
-    fetch('/api/tracks/stats')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (!cancelled && j?.stats) setColumnStats(j.stats); })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [needsStats]);
   const [filters, setFilters] = useState<LibraryFilters>(() => ({
     ...DEFAULT_FILTERS,
     genres: new Set<string>(),
@@ -218,6 +204,24 @@ function LibraryWorkspace() {
     triage: new Set<TriageStage>(),
   }));
 
+  /* Plays, downloads and revenue live on three other tables, so they are
+     fetched separately and only when a column, filter or sort needs them — joining
+     them into the catalogue query would slow every load to serve the case
+     where those columns are switched on. Failure is silent: the columns show
+     a dash, the rest of the library is unaffected. */
+  const [columnStats, setColumnStats] = useState<TrackStatsMap>({});
+  const needsStats = sortMode === 'plays' || sortMode === 'least-played'
+    || filters.playsMin != null || filters.playsMax != null
+    || activeColumns.some((c) => ['plays', 'downloads', 'revenue'].includes(c.id));
+  useEffect(() => {
+    if (!needsStats) return;
+    let cancelled = false;
+    fetch('/api/tracks/stats')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (!cancelled && j?.stats) setColumnStats(j.stats); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [needsStats]);
   // Re-read the cached-id list when the offline facet is switched on. The old
   // Offline pill refreshed on click; without this the filter could show a stale
   // set for anything cached since the page loaded.
@@ -530,7 +534,12 @@ function LibraryWorkspace() {
   // Light analytics summary for the dashboard — plays, sales, gross.
   const [analyticsStats, setAnalyticsStats] = useState<{ plays: number; sales_count: number; gross_usd: number } | null>(null);
   // Per-track play counts for "most played" sort in config rows
-  const [playsByTrack, setPlaysByTrack] = useState<Record<string, number>>({});
+  const [leaderboard, setLeaderboard] = useState<Record<string, number>>({});
+  // Analytics only reports its top 25. Once full stats arrive, use the same
+  // numbers as the Plays column, including zero-play tracks.
+  const playsByTrack = useMemo(() => Object.keys(columnStats).length
+    ? Object.fromEntries(Object.entries(columnStats).map(([id, stats]) => [id, stats.plays]))
+    : leaderboard, [columnStats, leaderboard]);
   useEffect(() => {
     fetch('/api/analytics')
       .then((r) => r.ok ? r.json() : null)
@@ -539,7 +548,7 @@ function LibraryWorkspace() {
         if (d?.by_track) {
           const map: Record<string, number> = {};
           for (const row of d.by_track) map[row.track_id] = row.plays;
-          setPlaysByTrack(map);
+          setLeaderboard(map);
         }
       })
       .catch(() => undefined);
@@ -573,9 +582,9 @@ function LibraryWorkspace() {
   // then apply their own discovery rules and ordering.
   const matched = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const context = { cachedIds, hasDefaultPrice };
+    const context = { cachedIds, hasDefaultPrice, playsByTrack };
     return tracks.filter(t => matchesLibraryFilters(t, filters, context) && matchesLibrarySearch(t, query));
-  }, [tracks, search, filters, cachedIds, hasDefaultPrice]);
+  }, [tracks, search, filters, cachedIds, hasDefaultPrice, playsByTrack]);
 
   const visibleHistory = useMemo(() => {
     if (!search.trim() && !hasActiveFilters(filters)) return history;
@@ -604,10 +613,13 @@ function LibraryWorkspace() {
       case 'rating':
         sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
         break;
+      case 'oldest':
+        sorted.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+        break;
+      case 'least-played':
       case 'plays':
-        // Most played first; never-played tracks keep newest-first among themselves.
         sorted.sort((a, b) =>
-          (playsByTrack[b.id] ?? 0) - (playsByTrack[a.id] ?? 0)
+          ((playsByTrack[b.id] ?? 0) - (playsByTrack[a.id] ?? 0)) * (sortMode === 'plays' ? 1 : -1)
           || String(b.created_at).localeCompare(String(a.created_at)));
         break;
       case 'store_order':
@@ -1222,22 +1234,22 @@ function LibraryWorkspace() {
 
   const trackActions = (
     <div className={compactTools && !selectMode ? 'hidden' : 'flex items-center gap-2 flex-wrap'}>
-      <LiquidGlassButton onClick={playAll} disabled={!filtered.length}>
-        <PlayGlyph size={12} className="mr-1.5" /> Play all
+      <LiquidGlassButton active size="md" onClick={playAll} disabled={!filtered.length}>
+        <PlayGlyph size={14} aria-hidden /> Play all
       </LiquidGlassButton>
-      <LiquidGlassButton onClick={shuffleAll} disabled={!filtered.length}>
-        <Shuffle size={12} className="mr-1.5" /> Shuffle
+      <LiquidGlassButton size="md" onClick={shuffleAll} disabled={!filtered.length}>
+        <Shuffle size={14} aria-hidden /> Shuffle
       </LiquidGlassButton>
       {stale.length > 0 && (
-        <LiquidGlassButton onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
-          {bulkAnalyzing ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>{bulkAnalyzing.done}/{bulkAnalyzing.total}</span></> : <><Sparkles size={12} className="mr-1.5" /><span>Analyze {stale.length}</span></>}
+        <LiquidGlassButton size="md" onClick={runBulkAnalyze} disabled={!!bulkAnalyzing}>
+          {bulkAnalyzing ? <><Loader2 size={14} className="animate-spin" aria-hidden /><span>{bulkAnalyzing.done}/{bulkAnalyzing.total}</span></> : <><Sparkles size={14} aria-hidden /><span>Analyze {stale.length}</span></>}
         </LiquidGlassButton>
       )}
       {autoTagPlan && autoTagPlan.tracksAffected > 0 && (
-        <LiquidGlassButton onClick={runAutoTag} disabled={autoTagging}>
+        <LiquidGlassButton size="md" onClick={runAutoTag} disabled={autoTagging}>
           {autoTagging
-            ? <><Loader2 size={12} className="animate-spin mr-1.5" /><span>Tagging…</span></>
-            : <><Tag size={12} className="mr-1.5" /><span>Auto-tag {autoTagPlan.tracksAffected}</span></>}
+            ? <><Loader2 size={14} className="animate-spin" aria-hidden /><span>Tagging…</span></>
+            : <><Tag size={14} aria-hidden /><span>Auto-tag {autoTagPlan.tracksAffected}</span></>}
         </LiquidGlassButton>
       )}
       <LiquidGlassButton
@@ -1431,15 +1443,13 @@ function LibraryWorkspace() {
         )}
 
         {/* ── Library section header + browse toggle ─────────────── */}
-        <div className="flex flex-wrap gap-2 items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Music size={13} className="text-white/60" />
+        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
+          <div className="flex items-center gap-2 sm:col-start-2 sm:row-start-1 sm:justify-self-center">
             <h2 className="text-[13px] min-[360px]:text-[16px] font-bold text-white">Library</h2>
-            <span className="hidden min-[360px]:inline text-[9px] font-mono text-white/40 tabular-nums">· {tracks.length}</span>
+            <span className="text-[11px] font-mono text-white/65 tabular-nums">{tracks.length}{hasMoreTracks && '+'}</span>
           </div>
-          <div className="flex items-center gap-3">
           {/* Browse mode toggle */}
-          <div className="hidden sm:flex items-center bg-white/[0.04] border border-white/[0.06] rounded-md p-0.5">
+          <div className="hidden sm:col-start-1 sm:row-start-1 sm:flex justify-self-start items-center bg-white/[0.04] border border-white/[0.06] rounded-md p-0.5">
             <button
               onClick={() => setBrowseMode('sections')}
               aria-pressed={effectiveBrowseMode === 'sections'}
@@ -1452,13 +1462,12 @@ function LibraryWorkspace() {
               className={`px-3 py-1 rounded-md text-[10px] font-medium transition-colors ${effectiveBrowseMode === 'all' ? 'bg-white/[0.14] text-white' : 'text-white/60 hover:text-white'}`}
             >All tracks</button>
           </div>
-          <GlassTabs label="Library layout" className="flex w-[128px] min-[360px]:w-[146px] sm:w-[300px]"
+          <GlassTabs label="Library layout" className="flex justify-self-end w-[128px] min-[360px]:w-[146px] sm:w-[250px] lg:w-[300px]"
             options={isMobileViewport ? ['list', 'grid'] as const : ['list', 'grid', 'portfolio'] as const}
             value={effectiveBrowseMode === 'sections' ? null : effectiveViewMode}
             onChange={mode => { setBrowseMode('all'); chooseLayout(mode); }}
             title={mode => mode[0].toUpperCase() + mode.slice(1) + ' view'}
             render={mode => <>{mode === 'list' ? <LayoutList size={16} /> : mode === 'grid' ? <LayoutGrid size={16} /> : <Disc3 size={17} />}{mode}</>} />
-          </div>
         </div>
 
         {/* ── Sections view (Browse mode) ────────────────────────── */}
@@ -1621,7 +1630,12 @@ function LibraryWorkspace() {
             <TrackListHeader
               columns={activeColumns}
               sortMode={sortMode}
-              onSort={setSortMode}
+              onSort={(mode) => {
+                if (mode === sortMode && mode === 'recent') setSortMode('oldest');
+                else if (mode === sortMode && mode === 'plays') setSortMode('least-played');
+                else if (mode === sortMode && mode === 'bpm-desc') setSortMode('bpm');
+                else setSortMode(mode);
+              }}
               leading={(
                 <>
                 {sortMode === 'store_order' ? (

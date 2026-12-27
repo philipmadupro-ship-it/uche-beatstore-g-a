@@ -99,7 +99,7 @@ export function ShareCardModal({
           {trackTitle}
         </h3>
 
-        <div className="rounded-xl overflow-hidden border border-white/[0.06] bg-[#090907] mb-4">
+        <div className="rounded-xl overflow-hidden border border-white/[0.06] bg-black mb-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={cardUrl}

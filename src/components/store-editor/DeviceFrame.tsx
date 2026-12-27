@@ -57,7 +57,7 @@ export function DeviceFrame({ width, title, children, onWindow }: Props) {
       if (theme) doc.documentElement.setAttribute('data-theme', theme);
       syncStyles(doc);
       doc.body.style.margin = '0';
-      doc.body.style.background = '#090907';
+      doc.body.style.background = '#000000';
       doc.body.className = document.body.className;
       let root = doc.getElementById('frame-root');
       if (!root) {
@@ -92,7 +92,7 @@ export function DeviceFrame({ width, title, children, onWindow }: Props) {
       <iframe
         ref={iframeRef}
         title={title}
-        style={{ width, height, border: 0, display: 'block', background: '#090907' }}
+        style={{ width, height, border: 0, display: 'block', background: '#000000' }}
       />
       {mount ? createPortal(children, mount) : null}
     </>

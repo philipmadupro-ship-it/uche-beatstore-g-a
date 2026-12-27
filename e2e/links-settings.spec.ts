@@ -50,3 +50,21 @@ test('a client link shows its selling switch on', async ({ page }) => {
   await expect(form.getByRole('button', { name: /Recipient kind/ })).toContainText('Client');
   await expect(form.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
 });
+
+test('edit tracks from the link detail without deleting a Library track', async ({ page }) => {
+  const song = { id: 't2', title: 'Cold Front', type: 'beat', cover_url: null };
+  const tracks = [...link({}).tracks, song];
+  await page.route('**/api/links', route => route.fulfill({ json: { links: [link({ tracks, track_ids: ['t1', 't2'] })] } }));
+  await page.route('**/api/share/tok1abcd', route => route.fulfill({ json: { share: { tracks: [song], track_ids: ['t2'] } } }));
+  await page.goto('/links');
+  await page.getByText(/2 tracks ·/i).filter({ visible: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Edit tracks' }).click();
+  const patch = page.waitForRequest(r => r.method() === 'PATCH' && r.url().endsWith('/api/share/tok1abcd'));
+  await dialog.getByRole('button', { name: 'Remove Night Shift' }).click();
+  expect((await patch).postDataJSON()).toEqual({ track_ids: ['t2'] });
+  await expect(dialog.getByRole('button', { name: 'Remove Cold Front' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Done editing' }).click();
+  await expect(dialog.getByText('Cold Front')).toBeVisible();
+  await expect(dialog.getByText('Night Shift')).toHaveCount(0);
+});

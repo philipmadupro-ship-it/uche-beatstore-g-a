@@ -190,7 +190,7 @@ export function LicenseTemplateEditor({
       </div>
 
       {problems.length > 0 && (
-        <ul data-testid="license-template-problems" className="space-y-0.5 text-[10px] text-[#c8a47a]">
+        <ul data-testid="license-template-problems" className="space-y-0.5 text-[10px] text-[#cccccc]">
           {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
@@ -225,7 +225,7 @@ export function LicenseTemplateEditor({
           </div>
           <pre
             data-testid="license-template-preview"
-            className="bg-[#090907] border border-white/10 rounded-lg p-4 text-[11px] text-white leading-relaxed whitespace-pre-wrap font-sans max-h-[480px] overflow-auto"
+            className="bg-black border border-white/10 rounded-lg p-4 text-[11px] text-white leading-relaxed whitespace-pre-wrap font-sans max-h-[480px] overflow-auto"
           >
             {filledPreview}
           </pre>
@@ -245,7 +245,7 @@ export function LicenseTemplateEditor({
         <p className="text-[10px] text-white/40 leading-relaxed">
           Added to the end of every contract from the tier the buyer picks (shown for {selected.label}). Where it and your wording differ, it governs.
         </p>
-        <pre className="bg-[#090907] border border-white/10 rounded-lg p-3 text-[11px] text-white/60 leading-relaxed whitespace-pre-wrap break-words font-sans max-h-40 overflow-auto">
+        <pre className="bg-black border border-white/10 rounded-lg p-3 text-[11px] text-white/60 leading-relaxed whitespace-pre-wrap break-words font-sans max-h-40 overflow-auto">
           {built.schedule}
         </pre>
       </div>

@@ -54,7 +54,7 @@ function Label({ children, overridden, onReset }: {
           type="button"
           onClick={onReset}
           title="Reset to the desktop value"
-          className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#c8a47a] transition-colors hover:text-white/90"
+          className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#cccccc] transition-colors hover:text-white/90"
         >
           <RotateCcw size={9} /> Override
         </button>
@@ -175,7 +175,7 @@ export function SectionInspector({
                   value={section.content?.videoUrl ?? ''}
                   onChange={(event) => onContent({ videoUrl: event.target.value })}
                   placeholder="https://youtu.be/…"
-                  className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none placeholder:text-white/25 focus:border-white/40"
+                  className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none placeholder:text-white/25 focus:border-white/40"
                 />
               </label>
             ) : null}
@@ -188,7 +188,7 @@ export function SectionInspector({
                   value={section.content?.imageUrl ?? ''}
                   onChange={(event) => onContent({ imageUrl: event.target.value })}
                   placeholder="https://…"
-                  className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none placeholder:text-white/25 focus:border-white/40"
+                  className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none placeholder:text-white/25 focus:border-white/40"
                 />
               </label>
             ) : null}
@@ -217,7 +217,7 @@ export function SectionInspector({
               <input
                 value={section.content?.heading ?? ''}
                 onChange={(event) => onContent({ heading: event.target.value })}
-                className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+                className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
               />
             </label>
             {section.kind === 'text' ? (
@@ -227,7 +227,7 @@ export function SectionInspector({
                   <textarea
                     value={section.content?.body ?? ''}
                     onChange={(event) => onContent({ body: event.target.value })}
-                    className="min-h-24 border border-white/10 bg-[#090907] p-2 text-[11px] leading-relaxed text-white/90 outline-none focus:border-white/40"
+                    className="min-h-24 border border-white/10 bg-black p-2 text-[11px] leading-relaxed text-white/90 outline-none focus:border-white/40"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -236,7 +236,7 @@ export function SectionInspector({
                     <input
                       value={section.content?.ctaLabel ?? ''}
                       onChange={(event) => onContent({ ctaLabel: event.target.value })}
-                      className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+                      className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
                     />
                   </label>
                   <label className="grid gap-1.5">
@@ -244,7 +244,7 @@ export function SectionInspector({
                     <input
                       value={section.content?.ctaHref ?? ''}
                       onChange={(event) => onContent({ ctaHref: event.target.value })}
-                      className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+                      className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
                     />
                   </label>
                 </div>
@@ -456,7 +456,7 @@ export function SectionInspector({
                             <textarea
                               value={block.text ?? ''}
                               onChange={(event) => onBlocks(updateCanvasBlock(blocks, block.id, { text: event.target.value }))}
-                              className="min-h-16 border border-white/10 bg-[#090907] p-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+                              className="min-h-16 border border-white/10 bg-black p-2 text-[11px] text-white/90 outline-none focus:border-white/40"
                             />
                           </label>
                           <label className="grid gap-1.5">
@@ -480,7 +480,7 @@ export function SectionInspector({
                           <input
                             value={block.imageUrl ?? ''}
                             onChange={(event) => onBlocks(updateCanvasBlock(blocks, block.id, { imageUrl: event.target.value }))}
-                            className="h-9 border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+                            className="h-9 border border-white/10 bg-black px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
                           />
                         </label>
                       ) : null}
@@ -488,7 +488,7 @@ export function SectionInspector({
                       {block.kind !== 'image' ? (
                         <label className="grid gap-1.5">
                           <Label>Colour</Label>
-                          <span className="flex items-center gap-2 border border-white/10 bg-[#090907] p-1 focus-within:border-white/40">
+                          <span className="flex items-center gap-2 border border-white/10 bg-black p-1 focus-within:border-white/40">
                             <input
                               type="color"
                               value={/^#[0-9a-f]{6}$/i.test(block.color ?? '') ? block.color : '#FFFFFF'}

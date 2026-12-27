@@ -322,6 +322,29 @@ test.describe('dashboard player', () => {
     });
   }
 
+  test('mobile Lyrics Studio follows the playing track after Next and keeps playback running', async ({ page, context, baseURL }) => {
+    test.skip(!stubSupabase, 'needs the stub Supabase');
+    await context.addCookies([signInCookie(baseURL!)]);
+    await stub(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const song = { ...track(2), track_tags: [], created_at: '2026-09-01T00:00:00Z' };
+    await page.route('/api/tracks/' + song.id, route => route.fulfill({ json: song }));
+    await page.addInitScript(queue => localStorage.setItem('antigravity-player', JSON.stringify({
+      state: { currentTrack: queue[0], queue, volume: 0.8, muted: false, shuffle: false, shuffleOrder: [], shuffleSeed: 1, repeat: 'off' },
+      version: 1,
+    })), [track(1), song]);
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Open Now Playing' }).click();
+    const player = page.getByRole('dialog', { name: 'Now playing' });
+    await player.getByRole('button', { name: 'Next track' }).click();
+    await expectPlaying(page, 2);
+    const start = (await audible(page))[0].time;
+    await player.getByRole('link', { name: 'Lyrics Studio' }).click();
+    await expect(page).toHaveURL('/library/' + song.id + '#lyrics');
+    await expect(page.locator('#lyrics[open]')).toBeFocused();
+    await expectPlaying(page, 2, start);
+  });
+
   test('the share page plays alone, and Back returns paused at the same position', async ({ page, context, baseURL }) => {
     test.skip(!stubSupabase, 'needs the stub Supabase (NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321)');
     await context.addCookies([signInCookie(baseURL!)]);

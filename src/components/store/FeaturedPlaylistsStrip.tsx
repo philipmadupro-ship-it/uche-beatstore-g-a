@@ -180,7 +180,7 @@ export function FeaturedPlaylistsStrip({
                 const lp = priceFor(t, 'lease');
                 const ep = priceFor(t, 'exclusive');
                 return (
-                  <div key={t.id} className={`flex items-center gap-3 px-4 py-2.5 hover:bg-[#0D0D0A] transition-colors ${isCur ? 'bg-[#0D0D0A]' : ''}`}>
+                  <div key={t.id} className={`flex items-center gap-3 px-4 py-2.5 hover:bg-[#101010] transition-colors ${isCur ? 'bg-[#101010]' : ''}`}>
                     <button
                       onClick={() => { if (pl) onPlay(t, pl); }}
                       className="glass-play-surface w-6 h-6 rounded-full flex items-center justify-center shrink-0"
@@ -190,7 +190,7 @@ export function FeaturedPlaylistsStrip({
                         ? <PauseGlyph size={11} />
                         : <PlayGlyph size={11} className="ml-0.5" />}
                     </button>
-                    <div className="relative w-8 h-8 rounded shrink-0 bg-[#090907] overflow-hidden">
+                    <div className="relative w-8 h-8 rounded shrink-0 bg-black overflow-hidden">
                       <ArtworkFallback src={t.cover_url} seed={t.id} kind="track" sizes="32px" className="object-cover">
                         <Music size={12} aria-hidden="true" />
                       </ArtworkFallback>

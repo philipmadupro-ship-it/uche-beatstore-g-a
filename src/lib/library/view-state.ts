@@ -59,6 +59,10 @@ export function encodeLibraryView(state: LibraryViewState): string {
   for (const v of f.statuses) p.append('status', v);
   for (const v of f.triage) p.append('stage', v);
   for (const v of f.keys) p.append('key', v);
+  for (const key of ['addedFrom', 'addedTo', 'playsMin', 'playsMax'] as const) {
+    const value = state.filters[key];
+    if (value != null) p.set(key, String(value));
+  }
   if (f.offlineOnly) p.set('offline', '1');
   if (f.bpmMin != null) p.set('bpmMin', String(f.bpmMin));
   if (f.bpmMax != null) p.set('bpmMax', String(f.bpmMax));
@@ -90,6 +94,10 @@ export function decodeLibraryView(search: string): LibraryViewState {
     statuses: p.getAll('status').filter((s) => (STATUSES as readonly string[]).includes(s)),
     triage: p.getAll('stage'),
     keys: p.getAll('key').filter(Boolean),
+    addedFrom: p.get('addedFrom'),
+    addedTo: p.get('addedTo'),
+    playsMin: num(p.get('playsMin')),
+    playsMax: num(p.get('playsMax')),
     offlineOnly: p.get('offline') === '1',
     bpmMin: num(p.get('bpmMin')),
     bpmMax: num(p.get('bpmMax')),
@@ -107,6 +115,6 @@ export function decodeLibraryView(search: string): LibraryViewState {
 /** True when the query string carries anything the codec understands. */
 export function hasLibraryViewParams(search: string): boolean {
   const p = new URLSearchParams(search);
-  return ['view', 'sort', 'type', 'genre', 'tag', 'status', 'stage', 'key', 'offline', 'bpmMin', 'bpmMax', 'scale', 'rating']
+  return ['view', 'sort', 'addedFrom', 'addedTo', 'playsMin', 'playsMax', 'type', 'genre', 'tag', 'status', 'stage', 'key', 'offline', 'bpmMin', 'bpmMax', 'scale', 'rating']
     .some((k) => p.has(k));
 }

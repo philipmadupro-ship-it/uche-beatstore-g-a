@@ -33,7 +33,9 @@ import { LyricsStudio } from '@/components/lyrics/LyricsStudio';
 import { StudioMasterFX } from '@/components/studio/sections/StudioMasterFX';
 import { StudioTrackPicker } from '@/components/studio/sections/StudioTrackPicker';
 import { StudioTransport } from '@/components/studio/sections/StudioTransport';
-import { StudioWaveform } from '@/components/studio/sections/StudioWaveform';
+import { TrackPanel } from '@/components/ui/TrackPanel';
+import { SignalView } from '@/components/player/SignalView';
+import { StudioAnalysis } from '@/components/studio/sections/StudioAnalysis';
 import { StudioArrangement } from '@/components/studio/sections/StudioArrangement';
 import { StudioMixer } from '@/components/studio/sections/StudioMixer';
 import { StudioLastTake } from '@/components/studio/sections/StudioLastTake';
@@ -597,20 +599,20 @@ export function StudioWorkstation() {
           <h1 className="font-heading text-[28px] leading-none text-white">Studio</h1>
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <span className="hidden rounded-full border border-white/10 bg-white/[0.02] px-3 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/40 sm:inline-flex">
-            Loop · EQ · record
+          <span className="hidden rounded-md border border-white/10 bg-white/[0.02] px-3 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white/40 sm:inline-flex">
+            Spectrum · Waveform
           </span>
           {recording ? (
             <button
               onClick={stopRecording}
-              className="flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-red-600 px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-red-700"
+              className="flex min-h-10 shrink-0 items-center gap-2 rounded-md bg-red-600 px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-red-700"
             >
               <Square size={11} fill="currentColor" /> Stop
             </button>
           ) : (
             <button
               onClick={startRecording}
-              className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-red-900/50 bg-[#1f0a0a] px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-red-300 transition-colors hover:bg-red-950"
+              className="flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-white/10"
             >
               <Circle size={9} fill="currentColor" /> Record
             </button>
@@ -618,7 +620,7 @@ export function StudioWorkstation() {
           {active && (
             <button
               onClick={reset}
-              className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-white/80 transition-colors hover:text-white"
+              className="flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-white/80 transition-colors hover:text-white"
             >
               <RotateCcw size={11} /> Reset
             </button>
@@ -626,7 +628,7 @@ export function StudioWorkstation() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
         {/* Track picker — extracted to sections/StudioTrackPicker. */}
         <div className={active ? 'order-2 lg:order-1' : 'order-1'}>
           <StudioTrackPicker
@@ -660,10 +662,10 @@ export function StudioWorkstation() {
               {/* Session console — track identity + waveform first, with
                   utility controls kept small so the waveform remains the
                   studio's primary work surface. */}
-              <div className="rounded-2xl border border-[#0D0D0A] bg-[#090907] p-3 sm:p-4">
+              <div className="rounded-xl border border-white/10 bg-black p-3 sm:p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 sm:h-12 sm:w-12">
+                  <div className="relative h-11 w-11 shadow-lg shrink-0 overflow-hidden rounded-lg border border-white/10 sm:h-12 sm:w-12">
                     <ArtworkFallback
                       src={active.cover_url ? audioSrc(active.cover_url) || active.cover_url : null}
                       seed={active.id}
@@ -676,9 +678,9 @@ export function StudioWorkstation() {
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1 text-[9px] font-mono uppercase tracking-[0.18em] text-white/40 sm:text-[10px] sm:tracking-[0.2em]">
-                      Now in studio
+                      Source
                     </p>
-                    <h2 className="truncate text-[14px] font-medium text-white sm:text-[16px]">{active.title}</h2>
+                    <h2 className="truncate text-lg font-heading text-white sm:text-2xl">{active.title}</h2>
                     <p className="mt-1 truncate text-[10px] font-mono uppercase tracking-wider text-white/40 sm:text-[11px]">
                       {assetSource
                         ? [STUDIO_SOURCE_LABEL[assetSource.kind], assetSource.from, assetSource.offlineOnly ? 'Offline copy' : null].filter(Boolean).join(' · ')
@@ -691,7 +693,8 @@ export function StudioWorkstation() {
                   </div>
                 </div>
                 <GlassPlayButton
-                  size="lg"
+                  size="md"
+                  className="!rounded-md"
                   playing={isPlaying}
                   onClick={togglePlay}
                   label={isPlaying ? 'Pause loop' : 'Play loop'}
@@ -731,23 +734,26 @@ export function StudioWorkstation() {
                 )}
               </div>
 
-              {/* Waveform — mirrored amplitude bars with played/unplayed
-                  color split. Click anywhere on the strip to scrub.
-                  Reads peaks from a precomputed sidecar if the track
-                  has one, else decodes the audio in the browser and
-                  caches the result. */}
-              {active?.audio_url && (
-                  <div>
-                  <StudioWaveform
-                    url={active.audio_url}
-                    skipDecode={!!assetSource && !shouldDecodeWaveform(assetSource.sizeBytes)}
-                    peaksUrl={active.peaks_url ?? null}
-                    currentTime={currentTime}
-                    duration={duration}
-                    onSeek={seek}
-                      height={58}
-                      className="rounded-xl"
+              {active.audio_url && (!assetSource || shouldDecodeWaveform(assetSource.sizeBytes)) && (
+                <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_276px] xl:gap-5">
+                  <SignalView
+                    src={active.audio_url}
+                    bpm={active.bpm}
+                    height={164}
+                    scrubber={{
+                      trackId: assetSource?.cacheId ?? active.id,
+                      audioUrl: active.audio_url,
+                      peaksUrl: active.peaks_url,
+                      progress: duration > 0 ? Math.min(1, currentTime / duration) : 0,
+                      isPlaying,
+                      canSeek: duration > 0,
+                      onSeek: fraction => seek(fraction * duration),
+                      label: active.title,
+                      durationSeconds: duration,
+                    }}
                   />
+                  <StudioAnalysis bpm={active.bpm ?? null} rate={effectiveRate} duration={duration}
+                    position={currentTime} loop={loopOn && loopB > loopA ? [loopA, loopB] : null} />
                 </div>
               )}
 
@@ -777,7 +783,7 @@ export function StudioWorkstation() {
                   the document keydown listener below; triggerPad
                   routes through the engine the same way. */}
 
-              <details className="group rounded-2xl border border-[#0D0D0A] bg-[#090907]">
+              <details className="group rounded-xl border border-white/10 bg-black">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 marker:hidden">
                   <div>
                     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-white">Mix + effects</p>
@@ -785,12 +791,12 @@ export function StudioWorkstation() {
                       {useStems ? 'Stem EQ' : 'Master EQ'} · sends · returns
                     </p>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-mono uppercase tracking-[0.16em] text-white/60 transition-colors group-open:text-white">
+                  <span className="rounded-md border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-mono uppercase tracking-[0.16em] text-white/60 transition-colors group-open:text-white">
                     <span className="group-open:hidden">Open</span>
                     <span className="hidden group-open:inline">Close</span>
                   </span>
                 </summary>
-                <div className="grid grid-cols-1 gap-4 border-t border-[#0D0D0A] p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+                <div className="grid grid-cols-1 gap-4 border-t border-white/10 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_280px]">
                   <StudioMixer
                     useStems={useStems}
                     stemsLoading={stemsLoading}
@@ -831,15 +837,9 @@ export function StudioWorkstation() {
                   /api/tracks/[id]/lyrics, so we just need to mount it with
                   the active track id. */}
               {!assetSource && (
-              <div className="border border-[#0D0D0A] rounded-lg p-5 bg-[#090907]">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white">Lyrics</p>
-                    <p className="text-[10px] text-white/40 mt-1">Auto-saves as you type</p>
-                  </div>
-                </div>
-                <LyricsStudio trackId={active.id} />
-              </div>
+                <TrackPanel title="Lyrics Studio">
+                  <LyricsStudio title={active.title} key={active.id} trackId={active.id} />
+                </TrackPanel>
               )}
 
               {/* Last take — extracted to sections/StudioLastTake. */}

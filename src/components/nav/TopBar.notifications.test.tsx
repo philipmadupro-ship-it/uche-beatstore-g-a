@@ -67,6 +67,17 @@ describe('TopBar bell', () => {
     expect(screen.getByText(/2 beats need attention/)).toBeTruthy();
   });
 
+  it('dismiss marks a producer notification read and hides it without navigation', async () => {
+    render(<TopBar />);
+    fireEvent.click(bell());
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss New sale' }));
+    expect(urls).toContain('PATCH /api/notifications?action=read');
+    expect(screen.queryByText('New sale')).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    expect(bell().getAttribute('aria-label')).toBe('Notifications');
+    localStorage.removeItem('u2c.notifications.dismissed');
+  });
+
   it('under an org it shows THAT org\'s asks and calls no producer route', async () => {
     render(<OrgShellProvider value={shell()}><TopBar /></OrgShellProvider>);
     await waitFor(() => expect(urls).toContain('GET /api/org/o1/notifications'));
@@ -92,7 +103,7 @@ describe('TopBar bell', () => {
   it('clicking an unread ask reads it through the org route and opens the song it is about', async () => {
     render(<OrgShellProvider value={shell()}><TopBar /></OrgShellProvider>);
     fireEvent.click(bell());
-    fireEvent.click(await screen.findByRole('button', { name: /Ada assigned you a task/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Unread.*Ada assigned you a task/ }));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/o/night-shift/songs/${SONG}`));
     expect(urls).toContain('PATCH /api/org/o1/notifications?action=read');
   });

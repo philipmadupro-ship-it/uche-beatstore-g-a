@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Search, SlidersHorizontal, X, Plus, Pencil, Trash2, Check, Loader2, Folder } from '@/lib/ui/silverline';
+import { Search, SlidersHorizontal, X, Plus, Pencil, Trash2, Check, Loader2, Folder, ChevronDown } from '@/lib/ui/silverline';
 import { CONTENT_BUCKET_OPTIONS, TAG_TAXONOMY, PROJECT_TYPE_OPTIONS } from '@/lib/types/tags';
 import { toast, confirmToast } from '@/hooks/useToast';
 import { Drawer } from '@/components/ui/Drawer';
@@ -175,9 +175,9 @@ export function ProjectFilterBar({
 
   const folderPanel = (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <FolderContainerCard label="All projects" active={value.folder === 'all'} onClick={() => { set({ folder: 'all' }); setFolderMenuOpen(false); setFolderDrawerOpen(false); }} />
-        <FolderContainerCard label="Unfiled" active={value.folder === 'unfiled'} onClick={() => { set({ folder: 'unfiled' }); setFolderMenuOpen(false); setFolderDrawerOpen(false); }} />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <FolderContainerCard compact label="All projects" active={value.folder === 'all'} onClick={() => { set({ folder: 'all' }); setFolderMenuOpen(false); setFolderDrawerOpen(false); }} />
+        <FolderContainerCard compact label="Unfiled" active={value.folder === 'unfiled'} onClick={() => { set({ folder: 'unfiled' }); setFolderMenuOpen(false); setFolderDrawerOpen(false); }} />
         {folders.map((f) => (
           <div key={f.id} className="relative">
             {editingId === f.id ? (
@@ -190,7 +190,7 @@ export function ProjectFilterBar({
                 className="h-10 w-full rounded-xl border border-white/30 bg-white/[0.04] px-3 text-[11px] text-white focus:outline-none"
               />
             ) : (
-              <FolderContainerCard
+              <FolderContainerCard compact
                 label={f.name}
                 active={value.folder === f.id}
                 color={f.color}
@@ -235,13 +235,17 @@ export function ProjectFilterBar({
         <div className="relative">
           <button
             onClick={() => isMobile ? setFolderDrawerOpen(true) : setFolderMenuOpen((v) => !v)}
-            className={`flex min-h-10 items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-medium transition-colors ${
+            aria-expanded={folderMenuOpen || folderDrawerOpen}
+            aria-haspopup="dialog"
+            className={`workspace-pill flex min-h-9 max-w-full items-center gap-2 px-3 py-2 text-[11px] transition-colors ${
               folderMenuOpen || folderDrawerOpen || value.folder !== 'all'
                 ? 'bg-white/[0.14] text-white border-white/30'
                 : 'bg-white/[0.04] border-white/10 text-white/60 hover:text-white hover:border-white/20'
             }`}
           >
-            <Folder size={12} /> {selectedFolderLabel}
+            <Folder size={12} />
+            <span className="max-w-[150px] truncate font-sans">{selectedFolderLabel}</span>
+            <ChevronDown size={11} className={folderMenuOpen || folderDrawerOpen ? 'rotate-180' : ''} />
           </button>
           {folderMenuOpen && (
             <>
@@ -250,7 +254,7 @@ export function ProjectFilterBar({
                 ref={folderPanelRef}
                 role="dialog"
                 aria-label="Filter by project folder"
-                className="absolute left-0 top-full z-40 mt-2 w-[420px] max-w-[calc(100vw-2rem)] rounded-2xl border border-white/10 bg-[#0E0C09] p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
+                className="absolute left-0 top-full z-40 mt-2 w-[368px] max-w-[calc(100vw-2rem)] max-h-[60vh] overflow-y-auto rounded-lg border border-white/15 bg-neutral-900/90 backdrop-blur-xl p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
               >
                 {folderPanel}
               </div>
@@ -269,13 +273,15 @@ export function ProjectFilterBar({
         </div>
         <button
           onClick={() => isMobile ? setMobileFilters(true) : setOpen((v) => !v)}
-          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-medium border transition-colors min-h-10 ${
+          aria-expanded={open || mobileFilters}
+          className={`workspace-pill flex items-center gap-1.5 px-3 py-2 text-[11px] font-medium transition-colors ${
             open || mobileFilters || activeCount > 0 ? 'bg-white/[0.14] text-white border-white/30' : 'bg-white/[0.04] border-white/10 text-white/60 hover:text-white hover:border-white/20'
           }`}
         >
-          <SlidersHorizontal size={12} /> Filters{activeCount > 0 ? ` · ${activeCount}` : ''}
+          <SlidersHorizontal size={12} /> <span className="font-sans">Filters{activeCount > 0 ? ` · ${activeCount}` : ''}</span>
         </button>
         <Dropdown
+          className="workspace-pill min-h-9 [&>span]:font-sans"
           value={value.sort}
           onChange={(v) => set({ sort: v as ProjectSortMode })}
           options={SORTS.map((s) => ({ value: s.value, label: s.label }))}

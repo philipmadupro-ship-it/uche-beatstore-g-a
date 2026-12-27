@@ -13,7 +13,7 @@ import { DISCLAIMER, type Analysis, type Finding, type Severity } from '@/lib/li
 const SEVERITY_LABEL: Record<Severity, string> = { risk: 'Risk', warn: 'Warning', info: 'Note' };
 const SEVERITY_DOT: Record<Severity, string> = {
   risk: 'bg-[#ff8b73]',
-  warn: 'bg-[#c8a47a]',
+  warn: 'bg-[#cccccc]',
   info: 'bg-white/40',
 };
 const VISIBLE = 5;

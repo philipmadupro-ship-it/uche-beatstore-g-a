@@ -147,7 +147,7 @@ export function SectionsPanel({
                 aria-hidden
                 className={cn(
                   'mx-2 grid size-6 shrink-0 place-items-center rounded-[3px] border',
-                  isSelected ? 'border-white/40 bg-white/[0.12] text-white/90' : 'border-white/10 bg-[#090907] text-white/50',
+                  isSelected ? 'border-white/40 bg-white/[0.12] text-white/90' : 'border-white/10 bg-black text-white/50',
                 )}
               >
                 <Icon size={12} />
@@ -167,7 +167,7 @@ export function SectionsPanel({
                       if (event.key === 'Enter') { onRename(section.id, event.currentTarget.value); setRenaming(null); }
                       if (event.key === 'Escape') setRenaming(null);
                     }}
-                    className="w-full rounded-[3px] border border-white/30 bg-[#090907] px-1 py-0.5 text-[11px] text-white/90 outline-none"
+                    className="w-full rounded-[3px] border border-white/30 bg-black px-1 py-0.5 text-[11px] text-white/90 outline-none"
                   />
                 ) : (
                   <span className={cn(

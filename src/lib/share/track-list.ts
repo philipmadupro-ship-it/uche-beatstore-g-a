@@ -119,14 +119,17 @@ export function isDefaultShareView(v: ShareViewState): boolean {
 }
 
 function stripOwnerFacets(f: LibraryFilters): LibraryFilters {
-  return { ...f, statuses: new Set(), triage: new Set(), offlineOnly: false, rating: null };
+  return {
+    ...f, statuses: new Set(), triage: new Set(), offlineOnly: false, rating: null,
+    addedFrom: undefined, addedTo: undefined, playsMin: undefined, playsMax: undefined,
+  };
 }
 
 // ── URL ──────────────────────────────────────────────────────────────────
 // The Library's keys plus `q` for search; `sort=share` is implicit. Params a
 // share page owns for other reasons (`purchase`, `session_id`…) are kept.
 
-const LIBRARY_KEYS = ['view', 'sort', 'type', 'genre', 'tag', 'status', 'stage', 'key', 'offline', 'bpmMin', 'bpmMax', 'scale', 'rating', 'ratingMatch'];
+const LIBRARY_KEYS = ['view', 'sort', 'addedFrom', 'addedTo', 'playsMin', 'playsMax', 'type', 'genre', 'tag', 'status', 'stage', 'key', 'offline', 'bpmMin', 'bpmMax', 'scale', 'rating', 'ratingMatch'];
 
 export function decodeShareView(search: string): ShareViewState {
   const p = new URLSearchParams(search);

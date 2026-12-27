@@ -138,7 +138,7 @@ export function TrackLicensePanel({ trackId, globalLicenses }: {
                     const val = e.target.value.trim() === '' ? null : parseFloat(e.target.value);
                     save(gl.id, { price_override_usd: val });
                   }}
-                  className="w-16 bg-[#090907] border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white focus:outline-none focus:border-white/20 font-mono tabular-nums"
+                  className="w-16 bg-black border border-white/10 rounded px-1.5 py-0.5 text-[11px] text-white focus:outline-none focus:border-white/20 font-mono tabular-nums"
                 />
               </div>
             )}

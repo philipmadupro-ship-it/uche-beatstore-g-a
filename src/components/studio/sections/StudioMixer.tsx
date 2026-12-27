@@ -53,7 +53,7 @@ interface MixerProps {
  */
 export function StudioMixer({ useStems, stemsLoading, channels, setChannel }: MixerProps) {
   return (
-    <div className="rounded-2xl border border-[#0D0D0A] bg-[#090907] p-3 sm:p-4">
+    <div className="rounded-2xl border border-white/10 bg-black p-3 sm:p-4">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sliders size={12} className="text-white" />
@@ -101,7 +101,7 @@ interface ChannelStripProps {
 
 function ChannelStrip({ name, color, state, onChange }: ChannelStripProps) {
   return (
-    <div className="rounded-xl border border-[#0D0D0A] bg-[#0D0B09] p-3">
+    <div className="rounded-xl border border-white/10 bg-neutral-950 p-3">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${color}`} />
@@ -113,7 +113,7 @@ function ChannelStrip({ name, color, state, onChange }: ChannelStripProps) {
             className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border transition-colors ${
               state.muted
                 ? 'bg-red-950/40 border-red-900/50 text-red-300'
-                : 'bg-[#0D0D0A] border-white/10 text-white/60 hover:text-white'
+                : 'bg-neutral-900 border-white/10 text-white/60 hover:text-white'
             }`}
           >M</button>
           <button
@@ -121,7 +121,7 @@ function ChannelStrip({ name, color, state, onChange }: ChannelStripProps) {
             className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border transition-colors ${
               state.solo
                 ? 'bg-white/10 border-white/20 text-white'
-                : 'bg-[#0D0D0A] border-white/10 text-white/60 hover:text-white'
+                : 'bg-neutral-900 border-white/10 text-white/60 hover:text-white'
             }`}
           >S</button>
         </div>
@@ -178,10 +178,10 @@ function ChannelStrip({ name, color, state, onChange }: ChannelStripProps) {
           sliders below mutate, so adjustments are reflected in real
           time. Adds a strong visual cue ("I'm scooping the mids")
           on top of the numeric value the slider already shows. */}
-      <div className="mb-3 rounded-lg border border-[#17130F] bg-[#090907] p-2">
+      <div className="mb-3 rounded-lg border border-white/10 bg-black p-2">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[8px] font-mono uppercase tracking-[0.18em] text-white/40">EQ</span>
-          <span className="text-[8px] font-mono uppercase tracking-[0.14em] text-[#4F473B]">Lo · Mid · Hi</span>
+          <span className="text-[8px] font-mono uppercase tracking-[0.14em] text-[#505050]">Lo · Mid · Hi</span>
         </div>
         <EqCurve low={state.eqLow} mid={state.eqMid} high={state.eqHigh} height={36} />
         <div className="mt-2 grid grid-cols-3 gap-1.5">
