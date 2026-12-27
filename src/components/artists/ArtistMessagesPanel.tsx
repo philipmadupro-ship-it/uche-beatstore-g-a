@@ -128,7 +128,7 @@ export function ArtistMessagesPanel({ contactId, contactName, onCountsChanged }:
 
   if (!ready) {
     return (
-      <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+      <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-6 text-center text-[11px] text-white/40">
         Messages need migration 130 applied on Supabase.
       </p>
     );
@@ -140,7 +140,7 @@ export function ArtistMessagesPanel({ contactId, contactName, onCountsChanged }:
       {open.length > 0 && (
         <section aria-labelledby="ws-requests">
           <h2 id="ws-requests" className={`${LABEL} mb-3`}>Open requests · {open.length}</h2>
-          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
             {open.map((m) => (
               <li key={m.id} className="flex flex-wrap items-start gap-3 px-4 py-3" data-testid="open-request">
                 <div className="min-w-0 flex-1">
@@ -162,11 +162,11 @@ export function ArtistMessagesPanel({ contactId, contactName, onCountsChanged }:
       <section aria-labelledby="ws-messages">
         <h2 id="ws-messages" className={`${LABEL} mb-3`}>Messages</h2>
         {thread.length === 0 ? (
-          <p className="mb-4 rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+          <p className="mb-4 rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-6 text-center text-[11px] text-white/40">
             No messages yet. What you write here shows in {contactName}’s portal, and {contactName} can write back or ask you for something there.
           </p>
         ) : (
-          <ol ref={listRef} className="mb-4 max-h-[28rem] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-[#0D0D0A] p-4" aria-live="polite">
+          <ol ref={listRef} className="mb-4 max-h-[28rem] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-[#0D0D0D] p-4" aria-live="polite">
             {thread.map((m) => {
               const mine = m.author === 'producer';
               return (

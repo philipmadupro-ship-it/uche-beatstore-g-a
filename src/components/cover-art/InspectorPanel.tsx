@@ -252,7 +252,7 @@ function TextInspector({ layer, onPatch }: { layer: TextArtworkLayer; onPatch: (
         <textarea
           value={layer.text}
           onChange={(event) => onPatch({ text: event.target.value })}
-          className="min-h-20 border border-white/10 bg-[#090907] p-2 text-sm text-white/90 outline-none focus:border-white/40"
+          className="min-h-20 border border-white/10 bg-[#090909] p-2 text-sm text-white/90 outline-none focus:border-white/40"
         />
       </label>
       <FontPicker

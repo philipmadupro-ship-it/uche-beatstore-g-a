@@ -593,13 +593,13 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
 
   // ── states ──────────────────────────────────────────────────────────
   if (loading) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center">
       <Loader2 size={20} className="animate-spin text-white/40" />
     </div>
   );
 
   if (requiresPassword) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center p-6">
       <form onSubmit={handleUnlock} className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center">
@@ -627,7 +627,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
   );
 
   if (error) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center p-6">
       <div className="text-center max-w-sm">
         <Shield size={28} className="text-red-400 mx-auto mb-4" />
         <h1 className="text-[18px] font-medium text-white mb-2">Link unavailable</h1>
@@ -916,9 +916,9 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
     <ArtworkThemeProvider theme={artworkTheme}>
     <>
     {purchaseBannerNode}
-    <div className="min-h-screen bg-[#090907] text-white flex flex-col">
+    <div className="min-h-screen bg-[#090909] text-white flex flex-col">
       {/* Header */}
-      <header className="px-4 sm:px-8 py-5 border-b border-[#0D0D0A] flex items-center justify-between gap-3">
+      <header className="px-4 sm:px-8 py-5 border-b border-[#0D0D0D] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-6 h-6 rounded-[5px] bg-white flex items-center justify-center shrink-0">
             <span className="text-[9px] font-black text-black">AG</span>
@@ -943,7 +943,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
         {/* Project header */}
         {project && (
           <div className="flex items-end gap-4 sm:gap-5">
-            <div className="w-16 h-16 sm:w-24 sm:h-24 bg-[#0D0D0A] rounded-xl overflow-hidden border border-white/10 shrink-0">
+            <div className="w-16 h-16 sm:w-24 sm:h-24 bg-[#0D0D0D] rounded-xl overflow-hidden border border-white/10 shrink-0">
               {project.cover_url
                 ? <Image src={project.cover_url} alt="" width={96} height={96} className="w-full h-full object-cover" unoptimized />
                 : <div className="w-full h-full flex items-center justify-center text-white/30 text-3xl font-black">{project.name.charAt(0)}</div>
@@ -975,7 +975,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
                     onChange={(e) => setDescDraft(e.target.value)}
                     placeholder="Project description (what is this, where is it going, what feedback are you after…)"
                     rows={3}
-                    className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
+                    className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
                   />
                   <div className="flex items-center gap-2">
                     <button
@@ -1009,7 +1009,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
         {activeTrack && (
           <div className="bg-white/[0.02] border border-white/10 rounded-xl p-4 sm:p-6">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#0D0D0A] rounded border border-white/10 overflow-hidden shrink-0">
+              <div className="w-10 h-10 bg-[#0D0D0D] rounded border border-white/10 overflow-hidden shrink-0">
                 {activeTrack.cover_url
                   ? <Image src={activeTrack.cover_url} alt="" width={40} height={40} className="w-full h-full object-cover" unoptimized />
                   : <div className="w-full h-full flex items-center justify-center text-white/30"><Music size={14} /></div>
@@ -1182,7 +1182,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
                     </div>
                   )}
 
-                  <div className="w-7 h-7 bg-[#0D0D0A] rounded border border-white/10 overflow-hidden shrink-0">
+                  <div className="w-7 h-7 bg-[#0D0D0D] rounded border border-white/10 overflow-hidden shrink-0">
                     {t.cover_url
                       ? <Image src={t.cover_url} alt="" width={28} height={28} className="w-full h-full object-cover" unoptimized />
                       : <div className="w-full h-full flex items-center justify-center text-white/30"><Music size={11} /></div>
@@ -1273,14 +1273,14 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder="Your name"
-                className="w-full bg-[#090907] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
+                className="w-full bg-[#090909] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
               />
               <textarea
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={`Leave feedback${activeTrack ? ` on ${activeTrack.title}` : ''}…`}
                 rows={3}
-                className="w-full bg-[#090907] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
+                className="w-full bg-[#090909] border border-white/10 rounded px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 resize-none"
               />
               {pinnedRegion && (
                 // Drag-to-create on the waveform sets a region pin for
@@ -1313,7 +1313,7 @@ export default function ProjectSharePage({ params: paramsPromise }: { params: Pr
               </div>
             </div>
           ) : (
-            <div className="bg-[#090907] border border-[#161616] rounded-md px-4 py-3 flex items-center gap-2 text-white/40">
+            <div className="bg-[#090909] border border-[#161616] rounded-md px-4 py-3 flex items-center gap-2 text-white/40">
               <Eye size={11} />
               <span className="text-[11px]">This link is view-only — the sender didn&apos;t enable comments.</span>
             </div>

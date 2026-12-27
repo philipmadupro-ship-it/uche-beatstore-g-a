@@ -17,7 +17,7 @@ import { keyFit, tempoFit, type MatchableTrack } from '@/lib/audio/session-match
  */
 
 /** Musical key gets the warm accent; tempo stays white at alpha. */
-const KEY_ACCENT = '#c8a47a';
+const KEY_ACCENT = '#d0d0d0';
 
 const KEY_FIT_COPY = {
   same: { label: 'Same key as your session', icon: 'check' },

@@ -770,7 +770,7 @@ export function StudioCanvas({
         paddingLeft: showRulers ? RULER_SIZE + 40 : undefined,
       }}
       className={cn(
-        'relative grid h-full min-h-0 overflow-auto bg-[#090907] p-10',
+        'relative grid h-full min-h-0 overflow-auto bg-[#090909] p-10',
         spaceHeld && 'cursor-grab',
       )}
       onPointerMove={(event) => {
@@ -871,7 +871,7 @@ export function StudioCanvas({
                       aria-valuemin={-180}
                       aria-valuemax={180}
                       onPointerDown={beginRotate}
-                      className="pointer-events-auto absolute left-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-8 cursor-grab rounded-full border border-white/70 bg-[#090907] hover:bg-white/80"
+                      className="pointer-events-auto absolute left-1/2 top-0 h-4 w-4 -translate-x-1/2 -translate-y-8 cursor-grab rounded-full border border-white/70 bg-[#090909] hover:bg-white/80"
                     />
                     <span aria-hidden className="absolute left-1/2 top-0 h-6 -translate-x-1/2 -translate-y-6 border-l border-white/70" />
                   </>
@@ -883,7 +883,7 @@ export function StudioCanvas({
                     tabIndex={-1}
                     aria-label={`Resize ${handle}`}
                     onPointerDown={(event) => beginResize(event, handle)}
-                    className="pointer-events-auto absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 border border-[#090907] bg-white/80"
+                    className="pointer-events-auto absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 border border-[#090909] bg-white/80"
                     style={{ ...handlePosition[handle], cursor: handleCursor[handle] }}
                   />
                 ))}

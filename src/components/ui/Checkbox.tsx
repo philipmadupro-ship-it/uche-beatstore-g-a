@@ -32,7 +32,7 @@ export function Checkbox({ indeterminate = false, className, ...rest }: Props) {
           'peer size-4 cursor-pointer appearance-none rounded-[3px] border border-white/20 bg-white/[0.06] transition-colors',
           'hover:border-white/30 hover:bg-white/[0.10]',
           'checked:border-white checked:bg-white indeterminate:border-white/60 indeterminate:bg-white/60',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-1 focus-visible:ring-offset-[#090907]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-offset-1 focus-visible:ring-offset-[#090909]',
           'disabled:cursor-not-allowed disabled:opacity-40',
           "after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']",
         )}

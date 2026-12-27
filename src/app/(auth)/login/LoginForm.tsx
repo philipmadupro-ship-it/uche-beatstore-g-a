@@ -149,8 +149,8 @@ export function LoginForm({ labelOs }: { labelOs: boolean }) {
   const formDisabled = isLoading || googleLoading;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#090907] p-4 text-white">
-      <div className={`w-full ${askFace ? 'max-w-lg' : 'max-w-sm'} space-y-8 bg-[#0D0D0A] p-8 rounded-lg border border-white/10`}>
+    <div className="flex min-h-screen items-center justify-center bg-[#090909] p-4 text-white">
+      <div className={`w-full ${askFace ? 'max-w-lg' : 'max-w-sm'} space-y-8 bg-[#0D0D0D] p-8 rounded-lg border border-white/10`}>
         <div className="text-center">
           <h1 className="text-2xl font-bold tracking-tight uppercase">U2C Beatstore</h1>
           <p className="mt-2 text-sm text-white/80">
@@ -192,7 +192,7 @@ export function LoginForm({ labelOs }: { labelOs: boolean }) {
               disabled={formDisabled}
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? "email-error" : undefined}
-              className={`w-full bg-[#090907] border ${errors.email ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
+              className={`w-full bg-[#090909] border ${errors.email ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
               placeholder="you@example.com"
               {...register('email')}
             />
@@ -213,7 +213,7 @@ export function LoginForm({ labelOs }: { labelOs: boolean }) {
                 disabled={formDisabled}
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? "password-error" : undefined}
-                className={`w-full bg-[#090907] border ${errors.password ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 pr-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
+                className={`w-full bg-[#090909] border ${errors.password ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 pr-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
                 placeholder="••••••••"
                 {...register('password')}
               />
@@ -256,7 +256,7 @@ export function LoginForm({ labelOs }: { labelOs: boolean }) {
                   disabled={formDisabled}
                   aria-invalid={!!errors.confirmPassword}
                   aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
-                  className={`w-full bg-[#090907] border ${errors.confirmPassword ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
+                  className={`w-full bg-[#090909] border ${errors.confirmPassword ? 'border-red-500/50' : 'border-white/10'} px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
                   placeholder="••••••••"
                   {...register('confirmPassword')}
                 />

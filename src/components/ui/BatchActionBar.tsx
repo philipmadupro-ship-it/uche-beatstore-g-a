@@ -39,7 +39,7 @@ export function BatchActionBar({ count, noun, onClear, actions, busy }: Props) {
  <div className="fixed bottom-28 left-1/2 -translate-x-1/2 z-40 ui-pop-up duration-200 max-w-[calc(100vw-1rem)]">
       {/* Inner pill scrolls horizontally so a long action row is never clipped
           off a phone's edge (the whole bar is content-width + centered). */}
-      <div className="flex items-center gap-2 px-3 py-2 rounded-full backdrop-blur-2xl bg-[#090907]/90 border border-white/[0.08] shadow-[0_10px_40px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] overflow-x-auto scrollbar-hide">
+      <div className="flex items-center gap-2 px-3 py-2 rounded-full backdrop-blur-2xl bg-[#090909]/90 border border-white/[0.08] shadow-[0_10px_40px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)_inset] overflow-x-auto scrollbar-hide">
         <button
           onClick={onClear}
           className="flex items-center justify-center w-7 h-7 shrink-0 rounded-full text-white/60 hover:text-white hover:bg-white/[0.06] transition-colors"

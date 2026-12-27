@@ -35,7 +35,7 @@ function LayerThumb({ layer, palette }: { layer: ArtworkLayer; palette: ArtworkD
   // from what the canvas shows.
   const scale = 36 / Math.max(layer.width, layer.height);
   return (
-    <span className="relative block h-9 w-9 shrink-0 overflow-hidden border border-white/10 bg-[#090907]">
+    <span className="relative block h-9 w-9 shrink-0 overflow-hidden border border-white/10 bg-[#090909]">
       <span
         className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2"
         style={{ width: layer.width * scale, height: layer.height * scale }}
@@ -125,7 +125,7 @@ export function LayersPanel({
                   if (event.key === 'Enter') event.currentTarget.blur();
                   if (event.key === 'Escape') setRenamingId(null);
                 }}
-                className="h-7 w-full border border-white/30 bg-[#090907] px-1.5 text-[11px] text-white/90 outline-none"
+                className="h-7 w-full border border-white/30 bg-[#090909] px-1.5 text-[11px] text-white/90 outline-none"
               />
             ) : (
               <button
@@ -148,7 +148,7 @@ export function LayersPanel({
             {/* Absolutely positioned, not a grid column: as a column the six
                 buttons reserved ~150px of a 250px row and squeezed every layer
                 name down to a single letter. */}
-            <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 bg-[#0D0D0A] pl-1 opacity-0 shadow-[-8px_0_8px_-4px_#0D0D0A] transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+            <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 bg-[#0D0D0D] pl-1 opacity-0 shadow-[-8px_0_8px_-4px_#0D0D0D] transition-opacity focus-within:opacity-100 group-hover:opacity-100">
               <IconAction
                 label={index === 0 ? 'Already at front' : `Bring ${layer.name} forward`}
                 disabled={index === 0}

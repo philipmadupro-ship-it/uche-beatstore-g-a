@@ -84,9 +84,9 @@ for (const vp of [
       });
       console.log(`LAYOUT@${vp.name} ${JSON.stringify(m)}`);
       const limit = Math.min(m.vh, m.dialog.bottom);
-      expect(m.title.top).toBeGreaterThan(m.cover.bottom);
+      if (vp.width < 1024) expect(m.title.top).toBeGreaterThan(m.cover.bottom);
       expect(m.meta.top - m.title.bottom).toBe(4);
-      if (vp.width < 1024) expect(m.stage.top).toBeGreaterThan(m.meta.bottom);
+      expect(m.stage.top).toBeGreaterThan(m.meta.bottom);
       expect(m.scrubber.bottom).toBeLessThanOrEqual(limit);
       expect(m.transportBottom).toBeLessThanOrEqual(limit);
       expect(m.volume.bottom).toBeLessThanOrEqual(limit);

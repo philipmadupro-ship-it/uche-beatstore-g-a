@@ -65,7 +65,7 @@ export function PlayerPill({
             aria-label="Open Now Playing" onClick={onOpenNowPlaying} />
         )}
         <div
-          className="w-10 h-10 md:w-11 md:h-11 bg-white/[0.04] rounded-[9px] overflow-hidden flex-shrink-0 border border-white/[0.08] relative transition-transform duration-200 group-active/cover:scale-95"
+          className="w-9 h-9 md:w-11 md:h-11 bg-white/[0.04] rounded-[9px] overflow-hidden flex-shrink-0 border border-white/[0.08] relative transition-transform duration-200 group-active/cover:scale-95"
         >
           {/* The player is on screen on every route, so a coverless beat
               showed a grey glyph app-wide while its own row two inches
@@ -85,7 +85,7 @@ export function PlayerPill({
           </div>}
         </div>
         <div className="min-w-0 flex-1 md:flex-auto md:w-[160px]">
-          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[11px] font-semibold text-white leading-tight" />
+          <MarqueeText text={track.title || 'Untitled'} className="font-mono text-[13px] font-semibold text-white leading-tight md:relative md:z-10 md:w-[calc(100%+50px)] md:-translate-y-1" />
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span className="text-[10px] font-mono text-white/65 truncate">
               {metaLabel}
@@ -109,11 +109,11 @@ export function PlayerPill({
           when available else a synthetic shape — never the WaveSurfer
           decode that used to crash playback). Audio plays via the
           headless SimpleAudioEngine; this is purely the visual + seek. */}
-      <div className="hidden md:flex items-center gap-2.5 min-w-0">
+      <div className="hidden md:flex items-center gap-2.5 min-w-0 mt-3">
         <span className="text-[10px] font-mono text-white/80 tabular-nums w-9 text-right shrink-0">
           {formatPillTime(currentSeconds)}
         </span>
-        <div className="w-[clamp(90px,18vw,210px)] h-8 flex items-center px-1.5 rounded-xl bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]">
+        <div className="w-[clamp(90px,18vw,210px)] h-7 flex items-center px-1.5 rounded-xl bg-black/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]">
           {waveform}
         </div>
         <span className="text-[10px] font-mono text-white/40 tabular-nums w-9 shrink-0">

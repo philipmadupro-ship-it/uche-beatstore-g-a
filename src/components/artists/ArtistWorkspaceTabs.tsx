@@ -201,11 +201,11 @@ function OverviewTab({ workspace, contactName, tasks, onOpen }: {
           </p>
         </div>
         {moving.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+          <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-6 text-center text-[11px] text-white/40">
             Nothing moving yet. When {contactName} taps Interested in their portal, or you set a decision on the Beats tab, it shows here.
           </p>
         ) : (
-          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
             {moving.map((b) => (
               <li key={b.track.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="min-w-0 flex-1 truncate text-[13px] text-white/80">{b.track.title}</span>
@@ -238,7 +238,7 @@ function OverviewTab({ workspace, contactName, tasks, onOpen }: {
 
 function ProjectCardMini({ project }: { project: WorkspaceProject }) {
   return (
-    <Link href={`/projects/${project.id}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-3 transition-colors hover:border-white/20">
+    <Link href={`/projects/${project.id}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-3 transition-colors hover:border-white/20">
       <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
         <ArtworkFallback src={project.cover_url} seed={project.id} kind="project" sizes="48px" className="object-cover">
           <Layers size={16} className="text-white/30" aria-hidden="true" />
@@ -404,13 +404,13 @@ function ProjectsTab({ contactId, contactName, audience, workspace, onChanged }:
       </div>
 
       {workspace.projects.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-8 text-center text-[11px] text-white/40">
+        <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-8 text-center text-[11px] text-white/40">
           No projects yet. Create one for {contactName}, add beats, then share it — their portal shows everything you add from then on.
         </p>
       ) : (
         <ul className="space-y-3">
           {workspace.projects.map((p) => (
-            <li key={p.id} className="rounded-xl border border-white/10 bg-[#0D0D0A] p-4" data-testid={`ws-project-${p.id}`}>
+            <li key={p.id} className="rounded-xl border border-white/10 bg-[#0D0D0D] p-4" data-testid={`ws-project-${p.id}`}>
               <div className="flex items-start gap-3">
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                   <ArtworkFallback src={p.cover_url} seed={p.id} kind="project" sizes="56px" className="object-cover">
@@ -523,7 +523,7 @@ function BeatsTab({ contactId, beats, onChanged }: { contactId: string; beats: W
   });
 
   if (beats.length === 0) {
-    return <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-8 text-center text-[11px] text-white/40">No beats yet. Beats arrive here when you send them or add them to one of this artist’s projects.</p>;
+    return <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-8 text-center text-[11px] text-white/40">No beats yet. Beats arrive here when you send them or add them to one of this artist’s projects.</p>;
   }
 
   return (
@@ -543,7 +543,7 @@ function BeatsTab({ contactId, beats, onChanged }: { contactId: string; beats: W
         <span className="text-[11px] text-white/40">{shown.length} of {beats.length}</span>
       </div>
 
-      <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+      <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
         {shown.map((b) => (
           <li key={b.track.id} className="flex items-center gap-3 px-3 py-3" data-testid={`ws-beat-${b.track.id}`}>
             <input
@@ -659,14 +659,14 @@ function SongsTab({ songs, beats, onChanged }: { songs: WorkspaceSong[]; beats: 
 
   if (songs.length === 0) {
     return (
-      <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-8 text-center text-[11px] text-white/40">
+      <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-8 text-center text-[11px] text-white/40">
         No songs yet. Upload a demo as a song in the Library, add it to one of this artist’s projects, then set the beat it’s built on here.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+    <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
       {songs.map((s) => (
         <li key={s.track.id} className="flex items-center gap-3 px-3 py-3" data-testid={`ws-song-${s.track.id}`}>
           <div className="min-w-0 flex-1">
@@ -727,11 +727,11 @@ function FilesTab({ contactName, workspace, onChanged }: { contactName: string; 
       <section aria-labelledby="ws-project-files">
         <h2 id="ws-project-files" className={`${LABEL} mb-3`}>Project files</h2>
         {!workspace.filesReady ? (
-          <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+          <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-6 text-center text-[11px] text-white/40">
             Project files need migration 127 applied on Supabase.
           </p>
         ) : byProject.length === 0 ? (
-          <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-6 text-center text-[11px] text-white/40">
+          <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-6 text-center text-[11px] text-white/40">
             No project files yet. Add references, artwork or lyric sheets on a project page, switch them into the portal, and {contactName} can open them.
           </p>
         ) : (
@@ -739,7 +739,7 @@ function FilesTab({ contactName, workspace, onChanged }: { contactName: string; 
             {byProject.map(([projectId, g]) => (
               <div key={projectId}>
                 <Link href={`/projects/${projectId}`} className="mb-1.5 inline-block text-[11px] text-white/50 hover:text-white">{g.name}</Link>
-                <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+                <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
                   {g.files.map((f) => (
                     <li key={f.id} className="flex items-center gap-3 px-3 py-2.5" data-testid={`ws-file-${f.id}`}>
                       <FileText size={14} className="shrink-0 text-white/40" aria-hidden="true" />
@@ -771,7 +771,7 @@ function FilesTab({ contactName, workspace, onChanged }: { contactName: string; 
         {workspace.trackFiles.length === 0 ? (
           <p className="text-[11px] text-white/40">No WAVs or stems on this artist’s beats and songs yet.</p>
         ) : (
-          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+          <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
             {workspace.trackFiles.map((t) => (
               <li key={t.trackId} className="flex items-center gap-3 px-3 py-2.5">
                 <Music size={14} className="shrink-0 text-white/40" aria-hidden="true" />

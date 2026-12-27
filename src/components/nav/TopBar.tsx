@@ -253,7 +253,7 @@ function WorkspaceNavigation() {
     <>
       <header className="fixed top-0 left-0 right-0 bg-black/70 backdrop-blur-xl border-b border-white/[0.09] z-30">
         {/* ── Row 1: brand · hubs · utilities ─────────────────────── */}
-        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-2 px-3 md:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] md:px-4 lg:px-6">
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-4 md:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] md:px-5 lg:px-7 xl:px-8">
           <div className="flex items-center gap-2 lg:gap-3">
           {/* Brand — the producer's logo when they have set one. Contained
               rather than covered: a wide wordmark cropped to fill loses its
@@ -289,7 +289,7 @@ function WorkspaceNavigation() {
             ))}
           </nav>
 
-          <div className="flex items-center justify-end gap-1 lg:gap-2">
+          <div className="flex items-center justify-end gap-2 min-[375px]:gap-3 md:gap-2.5 lg:gap-3 xl:gap-4">
           {/* Search (⌘K) — desktop. /api/search is producer-only. */}
           {producerChrome && (<button
             onClick={() => openPalette(true)}

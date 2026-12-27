@@ -115,13 +115,13 @@ export function ShareWaveformVinyl({
 
         {/* Center label — slightly inset, holds the cover art with a
             tiny spindle hole punched through. */}
-        <div className={`${dim.inner} rounded-full overflow-hidden border-4 border-[#090907] relative`}>
+        <div className={`${dim.inner} rounded-full overflow-hidden border-4 border-[#090909] relative`}>
           <ArtworkFallback src={cover} seed={track?.id ?? 'vinyl'} kind="track" sizes={size === 'compact' ? '192px' : '288px'} className="object-cover">
             <Music size={32} aria-hidden="true" />
           </ArtworkFallback>
           {/* Spindle hole — the bit that holds the record on the
               turntable. Drawn as a tiny inset circle. */}
-          <div className="absolute inset-0 m-auto w-3 h-3 rounded-full bg-[#090907] border border-black/60" />
+          <div className="absolute inset-0 m-auto w-3 h-3 rounded-full bg-[#090909] border border-black/60" />
         </div>
 
         {/* Center play button — appears on hover OR when paused, so

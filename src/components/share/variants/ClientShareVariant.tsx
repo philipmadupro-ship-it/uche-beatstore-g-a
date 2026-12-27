@@ -280,7 +280,7 @@ export function ClientShareVariant({
       {cartCount > 0 ? (
         <>
           <span className="font-mono tabular-nums">${cartTotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-white/20 bg-[#090907] text-[8px] font-bold leading-none text-white/70">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-white/20 bg-[#090909] text-[8px] font-bold leading-none text-white/70">
             {cartCount}
           </span>
         </>

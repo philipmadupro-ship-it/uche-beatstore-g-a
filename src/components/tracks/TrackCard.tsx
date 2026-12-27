@@ -5,6 +5,7 @@ import { libraryGenre } from '@/lib/library/tag-filter';
 import { cn } from '@/lib/utils';
 import { Track } from '@/lib/types';
 import { Star, Music, ChevronUp, ChevronDown, Check } from '@/lib/ui/silverline';
+import { trackDestinations } from '@/lib/library/track-destinations';
 import { ActionMenu, type MenuSection } from '@/components/ui/ActionMenu';
 import { trackActionHref, type TrackAddonAction } from '@/lib/addons/track-actions';
 import { InlineText } from '@/components/ui/InlineText';
@@ -340,21 +341,11 @@ function TrackCardImpl({
           hidden: !editable,
           onSelect: () => setRenaming(true),
         },
-        {
-          id: 'details', label: 'View details', shortcut: 'I', shortcutKey: 'i',
-          hidden: !onClickDetails,
-          onSelect: () => onClickDetails?.(track),
-        },
-        {
-          id: 'lyrics', label: 'Lyrics Studio', shortcut: 'L', shortcutKey: 'l',
-          hidden: !onOpenLyrics,
-          onSelect: () => onOpenLyrics?.(track),
-        },
-        {
-          id: 'studio', label: 'Send to studio', shortcut: 'S', shortcutKey: 's',
-          hidden: !onOpenStudio,
-          onSelect: () => onOpenStudio?.(track),
-        },
+        ...trackDestinations(
+          onClickDetails && (() => onClickDetails(track)),
+          onOpenLyrics && (() => onOpenLyrics(track)),
+          onOpenStudio && (() => onOpenStudio(track)),
+        ),
       ],
     },
     {

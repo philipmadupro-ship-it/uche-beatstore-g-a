@@ -193,7 +193,7 @@ export function ShareTrackDetailsDrawer({
       >
 
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-[#0e0c09]">
+        <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between bg-[#0E0E0E]">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/80 bg-white/20 px-2 py-0.5 rounded">
@@ -202,8 +202,8 @@ export function ShareTrackDetailsDrawer({
               {track.key && (
                 <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
                   isMinor
-                    ? 'text-[#c8a47a] bg-[#1f1a10]/60 border border-[#3d3020]/30'
-                    : 'text-[#c8a47a] bg-[#1f1a10]/60 border border-[#3d3020]/40'
+                    ? 'text-[#d0d0d0] bg-[#1F1F1F]/60 border border-[#3D3D3D]/30'
+                    : 'text-[#d0d0d0] bg-[#1F1F1F]/60 border border-[#3D3D3D]/40'
                 }`}>
                   {track.key}{isMinor ? 'm' : ''}
                 </span>
@@ -380,8 +380,8 @@ function StatCell({ label, value, accent }: { label: string; value: string; acce
     <div className="bg-white/[0.04] border border-white/20 rounded-xl p-3 text-center">
       <p className="text-[8px] font-mono uppercase tracking-widest text-white/40">{label}</p>
       <p className={`text-[13px] font-bold mt-1 font-mono ${
-        accent === 'minor' ? 'text-[#c8a47a]' :
-        accent === 'major' ? 'text-[#c8a47a]' :
+        accent === 'minor' ? 'text-[#d0d0d0]' :
+        accent === 'major' ? 'text-[#d0d0d0]' :
         'text-white'
       }`}>
         {value}
@@ -408,7 +408,7 @@ function LicenseCard({
   return (
     <div className={`rounded-xl border p-4 space-y-3 relative overflow-hidden ${
       isExclusive
-        ? 'border-white/20 bg-gradient-to-br from-[#0D0D0A] to-transparent'
+        ? 'border-white/20 bg-gradient-to-br from-[#0D0D0D] to-transparent'
         : 'border-white/10 bg-white/[0.04]'
     }`}>
       {badge && !isExclusive && (

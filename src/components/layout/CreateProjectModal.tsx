@@ -148,7 +148,7 @@ export function CreateProjectModal({ kind = 'project', onClose, onSuccess }: Cre
                   className={cn(
                     'rounded-full border px-3 py-2 text-[11px] font-medium transition-all',
                     active
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[#090907]'
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[#090909]'
                       : 'border-[var(--border)] bg-[var(--bg-page)] text-[var(--text-readable)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]',
                   )}
                 >

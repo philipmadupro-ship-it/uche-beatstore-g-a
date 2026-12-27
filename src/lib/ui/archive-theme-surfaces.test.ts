@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The light `de-roche-archive` layer re-points `text-white/NN` to the dark text token inside `.labelos-shell`.
- * A surface written as a near-black literal (`bg-[#0D0D0A]`) is not a token, so it stayed dark while its text
+ * A surface written as a near-black literal (`bg-[#0D0D0D]`) is not a token, so it stayed dark while its text
  * turned dark too: about 1.03:1 on the active nav item and the roster cards (review G18 / G19). Every near-black
  * literal surface used by the shell's components must therefore be re-pointed in that layer.
  */
@@ -37,7 +37,7 @@ describe('de-roche-archive: near-black literal surfaces in the Label OS shell', 
   }
 
   it('finds the literals this guard exists for', () => {
-    expect(used.has('0d0d0a')).toBe(true);
+    expect(used.has('0d0d0d')).toBe(true);
   });
 
   it.each([...used])('re-points bg-[#%s] to a surface token in the archive layer', (hex) => {

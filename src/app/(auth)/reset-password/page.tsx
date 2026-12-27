@@ -35,8 +35,8 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#090907] p-4 text-white">
-      <div className="w-full max-w-sm space-y-6 bg-[#0D0D0A] p-8 rounded-lg border border-white/10">
+    <div className="flex min-h-screen items-center justify-center bg-[#090909] p-4 text-white">
+      <div className="w-full max-w-sm space-y-6 bg-[#0D0D0D] p-8 rounded-lg border border-white/10">
         <div>
           <Link
             href="/login"
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
                 disabled={isLoading}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#090907] border border-white/10 px-3 py-2 pl-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors"
+                className="w-full bg-[#090909] border border-white/10 px-3 py-2 pl-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors"
                 placeholder="you@example.com"
               />
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />

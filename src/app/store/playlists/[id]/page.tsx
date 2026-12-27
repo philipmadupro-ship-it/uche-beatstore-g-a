@@ -222,7 +222,7 @@ export default function PlaylistPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-white/40" />
       </div>
     );
@@ -230,7 +230,7 @@ export default function PlaylistPage({
 
   if (error || !playlist) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
         <ListMusic size={36} />
         <p className="text-[14px] text-center">{error || 'Playlist not found.'}</p>
         <Link href="/store" className="text-[11px] underline hover:text-white">
@@ -381,7 +381,7 @@ export default function PlaylistPage({
 
                         {/* Cover + title */}
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090907] border border-white/[0.06] shrink-0">
+                          <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090909] border border-white/[0.06] shrink-0">
                             <ArtworkFallback src={t.cover_url} seed={t.id} kind="track" sizes="40px" className="object-cover">
                               <Music size={14} aria-hidden="true" />
                             </ArtworkFallback>

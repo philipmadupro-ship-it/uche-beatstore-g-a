@@ -219,7 +219,7 @@ function ProducerCommandPalette() {
         aria-modal="true"
         aria-label="Command palette"
         tabIndex={-1}
- className="w-full max-w-xl bg-[#090907] border border-white/10 rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] overflow-hidden ui-pop duration-200 focus:outline-none"
+ className="w-full max-w-xl bg-[#090909] border border-white/10 rounded-xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] overflow-hidden ui-pop duration-200 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Input */}
@@ -256,7 +256,7 @@ function ProducerCommandPalette() {
                     onClick={item.action}
                     onMouseEnter={() => setActiveIdx(i)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${
-                      active ? 'bg-[#0D0D0A]' : 'hover:bg-[#101010]'
+                      active ? 'bg-[#0D0D0D]' : 'hover:bg-[#101010]'
                     }`}
                   >
                     <Icon size={13} className={active ? 'text-white' : 'text-white/60'} />

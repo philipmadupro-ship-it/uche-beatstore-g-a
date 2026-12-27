@@ -111,7 +111,7 @@ export default function AccountPage({ params }: { params: Promise<{ token: strin
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={20} className="animate-spin text-white/40" />
       </div>
     );
@@ -119,7 +119,7 @@ export default function AccountPage({ params }: { params: Promise<{ token: strin
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#090907] text-white flex items-center justify-center px-4">
+      <div className="min-h-screen bg-[#090909] text-white flex items-center justify-center px-4">
         <div className="max-w-sm text-center">
           <AlertCircle size={28} className="text-red-400 mx-auto mb-3" />
           <p className="text-[14px] font-medium text-white mb-1">Couldn&apos;t open your account</p>
@@ -142,7 +142,7 @@ export default function AccountPage({ params }: { params: Promise<{ token: strin
   const isEmpty = purchaseCount === 0;
 
   return (
-    <div className="min-h-screen bg-[#090907] text-white">
+    <div className="min-h-screen bg-[#090909] text-white">
       <div className="max-w-[760px] mx-auto px-4 py-10 md:py-14">
         <Link
           href="/store"
@@ -201,7 +201,7 @@ export default function AccountPage({ params }: { params: Promise<{ token: strin
                       key={b.id}
                       className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-3"
                     >
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[#090907] border border-white/10 shrink-0">
+                      <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-[#090909] border border-white/10 shrink-0">
                         {b.project.cover_url
                           ? <CoverImage src={b.project.cover_url} alt="" className="object-cover" sizes="48px" />
                           : <div className="w-full h-full flex items-center justify-center text-white/40"><Layers size={14} /></div>}
@@ -473,7 +473,7 @@ function BuyerLibrary({ token }: { token: string }) {
             placeholder="New project name"
             maxLength={80}
             onKeyDown={(e) => { if (e.key === 'Enter' && newPlaylistName.trim()) createMut.mutate(newPlaylistName.trim()); }}
-            className="flex-1 bg-[#090907] border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
+            className="flex-1 bg-[#090909] border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/20"
           />
           <button
             type="button"

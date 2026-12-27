@@ -29,6 +29,10 @@ import { useStudioAssetSource } from '@/hooks/useStudioAssetSource';
 import { OfflineFirstAudio } from '@/components/studio/OfflineFirstAudio';
 import { StudioEngine, playKick, playSnare, playHat, playClap } from '@/lib/audio/engine';
 import { toast } from '@/hooks/useToast';
+import { TrackWidgets } from '@/components/tracks/TrackWidgets';
+import { ToplineRecorder } from '@/components/lyrics/ToplineRecorder';
+import { LibraryMetadataGrid } from '@/components/library/LibraryMetadataGrid';
+import { TrackVersionsPanel } from '@/components/tracks/TrackVersionsPanel';
 import { LyricsStudio } from '@/components/lyrics/LyricsStudio';
 import { StudioMasterFX } from '@/components/studio/sections/StudioMasterFX';
 import { StudioTrackPicker } from '@/components/studio/sections/StudioTrackPicker';
@@ -126,6 +130,7 @@ export function StudioWorkstation() {
     if (requestedAppliedRef.current) return;
     if (!requestedTrackId) return;
     if (!tracks.some((t) => t.id === requestedTrackId)) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setActiveId(requestedTrackId);
     requestedAppliedRef.current = true;
   }, [requestedTrackId, tracks]);
@@ -213,13 +218,16 @@ export function StudioWorkstation() {
     return () => { cancelled = true; };
   }, []);
 
+  const [stemRevision, refreshStems] = useState(0);
   // Fetch stems on track change
   useEffect(() => {
-    if (!active) { setStems(null); return; }
+    if (!activeKey) { setStems(null); return; }
     setStems(null);
-    if (active.stems_status === 'done') {
+    setStemsLoading(false);
+    if (!assetSource && (active?.stems_status === 'done' || stemRevision > 0)) {
+      const controller = new AbortController();
       setStemsLoading(true);
-      fetch(`/api/stems?track_id=${active.id}`)
+      fetch(`/api/stems?track_id=${activeKey}`, { signal: controller.signal })
         .then((r) => r.json())
         .then((d) => {
           const s = d?.stem || d?.stems || d;
@@ -229,9 +237,11 @@ export function StudioWorkstation() {
             });
           }
         })
-        .finally(() => setStemsLoading(false));
+        .catch(() => { if (!controller.signal.aborted) toast.error('Could not load stems'); })
+        .finally(() => { if (!controller.signal.aborted) setStemsLoading(false); });
+      return () => controller.abort();
     }
-  }, [active]);
+  }, [activeKey, active?.stems_status, assetSource, stemRevision]);
 
   // Reset transport on track / stems change
   useEffect(() => {
@@ -642,7 +652,7 @@ export function StudioWorkstation() {
         </div>
 
         {/* Workstation */}
-        <main className={active ? 'order-1 lg:order-2' : 'order-2 lg:order-2'}>
+        <main className={active ? 'min-w-0 order-1 lg:order-2' : 'min-w-0 order-2 lg:order-2'}>
           {!active ? (
             <div className="border border-dashed border-white/10 rounded-lg py-20 sm:py-32 text-center px-4" data-testid="studio-empty">
               <Sliders size={28} className="text-white/30 mx-auto mb-4" />
@@ -680,7 +690,7 @@ export function StudioWorkstation() {
                     <p className="mb-1 text-[9px] font-mono uppercase tracking-[0.18em] text-white/40 sm:text-[10px] sm:tracking-[0.2em]">
                       Source
                     </p>
-                    <h2 className="truncate text-lg font-heading text-white sm:text-2xl">{active.title}</h2>
+                    <h2 className="line-clamp-2 break-words text-2xl font-heading leading-tight text-white sm:text-3xl">{active.title}</h2>
                     <p className="mt-1 truncate text-[10px] font-mono uppercase tracking-wider text-white/40 sm:text-[11px]">
                       {assetSource
                         ? [STUDIO_SOURCE_LABEL[assetSource.kind], assetSource.from, assetSource.offlineOnly ? 'Offline copy' : null].filter(Boolean).join(' · ')
@@ -693,8 +703,8 @@ export function StudioWorkstation() {
                   </div>
                 </div>
                 <GlassPlayButton
-                  size="md"
-                  className="!rounded-md"
+                  size="sm"
+                  className="!size-8 [&_svg]:size-4 [&_svg]:text-white"
                   playing={isPlaying}
                   onClick={togglePlay}
                   label={isPlaying ? 'Pause loop' : 'Play loop'}
@@ -820,7 +830,7 @@ export function StudioWorkstation() {
                   source track to that clip's start). Rounds 7/8 will
                   add the `arrangements` table and play-through-clips. */}
               {active?.audio_url && !assetSource && (
-                <StudioArrangement
+                <StudioArrangement key={active.id}
                   trackId={active.id}
                   url={active.audio_url}
                   peaksUrl={active.peaks_url ?? null}
@@ -832,19 +842,27 @@ export function StudioWorkstation() {
                 />
               )}
 
-              {/* Lyrics — full editor with auto-save + word tools. The
-                  component is self-contained: it fetches and persists via
-                  /api/tracks/[id]/lyrics, so we just need to mount it with
-                  the active track id. */}
-              {!assetSource && (
-                <TrackPanel title="Lyrics Studio">
-                  <LyricsStudio title={active.title} key={active.id} trackId={active.id} />
-                </TrackPanel>
-              )}
-
               {/* Last take — extracted to sections/StudioLastTake. */}
               {lastTake && (
                 <StudioLastTake take={lastTake} saving={savingTake} onSave={saveTakeToLibrary} />
+              )}
+
+              {!assetSource && (
+                <section key={active.id} aria-label="Track tools" className="min-w-0">
+                  <TrackWidgets track={active}
+                    onUpdate={patch => setTracks(list => list.map(t => t.id === active.id ? { ...t, ...patch } : t))}
+                    onStems={() => refreshStems(n => n + 1)} />
+                  <TrackVersionsPanel trackId={active.id} trackTitle={active.title} />
+                  <TrackPanel title="Asset Intelligence" lazy>
+                    <LibraryMetadataGrid track={active} />
+                  </TrackPanel>
+                  <TrackPanel title="Lyrics Studio" lazy>
+                    <LyricsStudio title={active.title} trackId={active.id} />
+                  </TrackPanel>
+                  <TrackPanel title="Topline" lazy>
+                    <ToplineRecorder trackId={active.id} />
+                  </TrackPanel>
+                </section>
               )}
             </div>
           )}

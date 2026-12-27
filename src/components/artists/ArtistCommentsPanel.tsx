@@ -83,7 +83,7 @@ export function ArtistCommentsPanel({ contactId, contactName, projects }: {
       </div>
 
       {threads.length === 0 ? (
-        <p className="mb-3 rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-5 text-center text-[11px] text-white/40">
+        <p className="mb-3 rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-5 text-center text-[11px] text-white/40">
           No comments yet. When {contactName} comments on a beat in their portal it shows here, and you can answer in the same thread.
         </p>
       ) : (
@@ -92,7 +92,7 @@ export function ArtistCommentsPanel({ contactId, contactName, projects }: {
             const c = byId.get(root.id)!;
             const key = `reply-${root.id}`;
             return (
-              <li key={root.id} className="rounded-xl border border-white/10 bg-[#0D0D0A] p-3" data-testid={`ws-comment-${root.id}`}>
+              <li key={root.id} className="rounded-xl border border-white/10 bg-[#0D0D0D] p-3" data-testid={`ws-comment-${root.id}`}>
                 <p className="mb-1 text-[11px] text-white/40">
                   <span className="text-white/70">{root.authorName}</span>
                   {' · '}<Link href={`/projects/${c.projectId}`} className="hover:text-white">{c.projectName}</Link>

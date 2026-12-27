@@ -155,7 +155,7 @@ export function PromoPackPage({ trackId }: { trackId: string }) {
         actions={<Button variant="primary" size="sm" loading={busy} disabled={!track || busy} leadingIcon={<Download size={13} aria-hidden />} onClick={() => void download()}>Download pack</Button>}
       />
 
-      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-5 md:grid-cols-2">
+      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-5 md:grid-cols-2">
         <PresetBar kind="promo" settings={settings} onApply={setSettings} />
         <div className="space-y-4">
           <div>

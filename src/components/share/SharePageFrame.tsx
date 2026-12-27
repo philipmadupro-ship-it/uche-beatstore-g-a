@@ -78,11 +78,11 @@ export function SharePageFrame<T extends ShareListItem>({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#090907] text-white">
+    <div className="min-h-screen bg-[#090909] text-white">
       <div className="mx-auto max-w-6xl px-4 pb-40 pt-8 sm:px-6 sm:pt-12 md:px-10">
         <header data-testid="share-header" className="mb-8 flex flex-col gap-8 sm:mb-10 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-end">
-            <div className="relative size-32 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0D0D0A] sm:size-44">
+            <div className="relative size-32 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0D0D0D] sm:size-44">
               <ArtworkFallback src={project.cover_url} seed={project.id} kind="project" sizes="176px" className="object-cover">
                 <Music size={20} aria-hidden="true" />
               </ArtworkFallback>

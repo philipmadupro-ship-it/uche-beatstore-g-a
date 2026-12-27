@@ -93,8 +93,8 @@ export function RapperShareVariant({ project, tracks, creator, onPlay, playingId
                 {currentTrack.key && (
                   <span className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg ${
                     currentTrack.scale === 'minor'
-                      ? 'text-[#c8a47a] bg-[#1f1a10]/60 border border-[#3d3020]/30'
-                      : 'text-[#c8a47a] bg-[#1f1a10]/60 border border-[#3d3020]/40'
+                      ? 'text-[#d0d0d0] bg-[#1F1F1F]/60 border border-[#3D3D3D]/30'
+                      : 'text-[#d0d0d0] bg-[#1F1F1F]/60 border border-[#3D3D3D]/40'
                   }`}>
                     {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
                   </span>
@@ -119,7 +119,7 @@ export function RapperShareVariant({ project, tracks, creator, onPlay, playingId
 
         <div className="flex flex-col gap-8">
           {/* Interactive Writers Notepad — lyric sheet style */}
-          <div className="bg-[#0e0c09] border border-white/10 rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] flex-1 flex flex-col overflow-hidden">
+          <div className="bg-[#0E0E0E] border border-white/10 rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] flex-1 flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.04]">
               <div className="flex items-center gap-2 text-white/80">
                 <Pencil size={12} />
@@ -142,7 +142,7 @@ export function RapperShareVariant({ project, tracks, creator, onPlay, playingId
 
             <div className="flex flex-1 min-h-[240px] font-mono text-xs">
               {/* Line numbers */}
-              <div className="shrink-0 w-8 bg-[#090907] border-r border-white/10 pt-3 pb-3 text-right pr-2 select-none">
+              <div className="shrink-0 w-8 bg-[#090909] border-r border-white/10 pt-3 pb-3 text-right pr-2 select-none">
                 {(sessionNotes || ' ').split('\n').map((_, i) => (
                   <div key={i} className="leading-6 text-[9px] text-white/30">{i + 1}</div>
                 ))}
@@ -154,7 +154,7 @@ export function RapperShareVariant({ project, tracks, creator, onPlay, playingId
                   onChange={(e) => setSessionNotes(e.target.value)}
                   autoFocus
                   placeholder={"Hook:\n\nVerse 1:\n\nBridge:"}
-                  className="flex-1 bg-[#090907] px-3 pt-3 pb-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none resize-none leading-6 tracking-wide"
+                  className="flex-1 bg-[#090909] px-3 pt-3 pb-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none resize-none leading-6 tracking-wide"
                   style={{ fontFamily: 'monospace' }}
                 />
               ) : (

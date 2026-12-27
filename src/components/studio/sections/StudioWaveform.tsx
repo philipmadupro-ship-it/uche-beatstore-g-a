@@ -225,7 +225,7 @@ export function StudioWaveform({
       onMouseLeave={handleLeave}
       className={cn(
         'relative w-full cursor-pointer select-none rounded-lg overflow-hidden',
-        'bg-gradient-to-b from-[#090907] to-[#070707] border border-white/[0.04]',
+        'bg-gradient-to-b from-[#090909] to-[#070707] border border-white/[0.04]',
         className,
       )}
       style={{ height }}

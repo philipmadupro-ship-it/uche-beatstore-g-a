@@ -65,7 +65,7 @@ export function StemsPackPage({ trackId }: { trackId: string }) {
           : undefined}
       />
 
-      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-5 md:grid-cols-2">
+      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-5 md:grid-cols-2">
         <PresetBar kind="stems" settings={settings} onApply={setSettings} />
         <div>
           <p className="mb-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">Include</p>

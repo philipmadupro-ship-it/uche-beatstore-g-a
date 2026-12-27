@@ -157,19 +157,19 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
       />
 
       {!studio && (
-        <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-4 text-[11px] leading-relaxed text-white/50">
+        <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-4 text-[11px] leading-relaxed text-white/50">
           The Studio add-on is not installed on this site yet. Render your video elsewhere (or in the cloud below) and send the MP4 here.
         </p>
       )}
       {!schemaReady && (
-        <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-4 text-[11px] text-white/60">
+        <p className="mb-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-4 text-[11px] text-white/60">
           Videos need database migration 206 applied before they can be saved.
         </p>
       )}
 
       <RenderPanel trackId={trackId} onFinished={load} />
 
-      <section className="mb-8 rounded-xl border border-white/10 bg-[#0D0D0A] p-4">
+      <section className="mb-8 rounded-xl border border-white/10 bg-[#0D0D0D] p-4">
         <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">Send a video to the cloud</h2>
         <input
           ref={input} type="file" accept="video/mp4,.mp4" className="sr-only" id="viz-file"
@@ -214,7 +214,7 @@ export function VisualizerWorkspace({ trackId }: { trackId: string }) {
         {items && items.length === 0 && <p className="text-sm text-white/40">No video for this beat yet.</p>}
         <ul className="grid gap-4 sm:grid-cols-2">
           {(items ?? []).map((v) => (
-            <li key={v.id} className="rounded-xl border border-white/10 bg-[#0D0D0A] p-3">
+            <li key={v.id} className="rounded-xl border border-white/10 bg-[#0D0D0D] p-3">
               <video
                 src={v.videoPath} controls preload="metadata" playsInline
                 className={cn('mx-auto w-full rounded-lg bg-black', v.aspect === '9:16' ? 'max-h-[480px] w-auto' : 'aspect-video')}

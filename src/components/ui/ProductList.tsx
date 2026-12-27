@@ -117,7 +117,7 @@ export function ProductListRow({
           <Link
             href={href}
             onClick={onOpen}
-            className="relative size-[52px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#090907] shadow-[0_10px_22px_rgba(0,0,0,0.34)] sm:size-14"
+            className="relative size-[52px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#090909] shadow-[0_10px_22px_rgba(0,0,0,0.34)] sm:size-14"
             aria-label={title}
           >
             {coverContent}
@@ -126,7 +126,7 @@ export function ProductListRow({
           <button
             type="button"
             onClick={onPress}
-            className="relative size-[52px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#090907] shadow-[0_10px_22px_rgba(0,0,0,0.34)] sm:size-14"
+            className="relative size-[52px] overflow-hidden rounded-xl border border-white/[0.08] bg-[#090909] shadow-[0_10px_22px_rgba(0,0,0,0.34)] sm:size-14"
             aria-label={title}
           >
             {coverContent}

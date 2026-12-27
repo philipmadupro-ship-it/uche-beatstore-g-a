@@ -258,7 +258,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
         aria-modal="true"
         aria-label="Quick share"
         onClick={(e) => e.stopPropagation()}
- className="w-full md:max-w-[560px] max-h-[90vh] rounded-t-3xl md:rounded-2xl overflow-hidden flex flex-col bg-gradient-to-b from-[#121214]/95 via-[#0e0e10]/95 to-[#090907]/98 backdrop-blur-2xl border border-white/[0.06] shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)_inset] ui-pop-up duration-300"
+ className="w-full md:max-w-[560px] max-h-[90vh] rounded-t-3xl md:rounded-2xl overflow-hidden flex flex-col bg-gradient-to-b from-[#121214]/95 via-[#0e0e10]/95 to-[#090909]/98 backdrop-blur-2xl border border-white/[0.06] shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)_inset] ui-pop-up duration-300"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.04]">
           <div>
@@ -314,7 +314,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
             {/* What am I sharing? Sits above the search because it changes
                 what the search even means. */}
             <div className="px-6 pt-4">
-              <div className="flex rounded-full border border-white/10 bg-[#090907] p-1" role="tablist">
+              <div className="flex rounded-full border border-white/10 bg-[#090909] p-1" role="tablist">
                 {TABS.map((t) => (
                   <button
                     key={t.id}
@@ -344,7 +344,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                         value={filters.search}
                         onChange={(e) => patchFilters({ search: e.target.value })}
                         placeholder="Search title, tag, key, BPM…"
-                        className="w-full bg-[#090907] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+                        className="w-full bg-[#090909] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
                       />
                     </div>
                     <button
@@ -355,7 +355,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                         'flex items-center gap-1.5 rounded-md border px-3 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors',
                         showFilters || hasActiveFilters(filters)
                           ? 'bg-white/10 border-white/20 text-white'
-                          : 'bg-[#090907] border-white/10 text-white/60 hover:text-white',
+                          : 'bg-[#090909] border-white/10 text-white/60 hover:text-white',
                       )}
                     >
                       <SlidersHorizontal size={11} />
@@ -379,7 +379,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: 'loop', label: 'Loop' },
                             { value: 'topline', label: 'Topline' },
                           ]}
-                          className="bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                         <Dropdown
                           value={filters.tag}
@@ -389,7 +389,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: '', label: 'Any tag' },
                             ...tagOptions.map((t) => ({ value: t, label: t })),
                           ]}
-                          className="bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                         <Dropdown
                           value={filters.key}
@@ -399,7 +399,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: '', label: 'Any key' },
                             ...keyOptions.map((k) => ({ value: k, label: k })),
                           ]}
-                          className="bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                         <Dropdown
                           value={String(filters.minRating)}
@@ -411,7 +411,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: '4', label: '4★ and up' },
                             { value: '5', label: '5★ only' },
                           ]}
-                          className="bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                       </div>
 
@@ -423,7 +423,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                           onChange={(e) => patchFilters({ bpmMin: e.target.value === '' ? null : Number(e.target.value) })}
                           placeholder="BPM min"
                           aria-label="Minimum BPM"
-                          className="w-full bg-[#090907] border border-white/10 rounded-md px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+                          className="w-full bg-[#090909] border border-white/10 rounded-md px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
                         />
                         <span className="text-white/30 text-[11px]">–</span>
                         <input
@@ -433,7 +433,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                           onChange={(e) => patchFilters({ bpmMax: e.target.value === '' ? null : Number(e.target.value) })}
                           placeholder="BPM max"
                           aria-label="Maximum BPM"
-                          className="w-full bg-[#090907] border border-white/10 rounded-md px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+                          className="w-full bg-[#090909] border border-white/10 rounded-md px-2.5 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
                         />
                       </div>
 
@@ -448,7 +448,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: '30', label: 'Last 30 days' },
                             { value: '90', label: 'Last 90 days' },
                           ]}
-                          className="flex-1 bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="flex-1 bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                         <Dropdown
                           value={filters.sort}
@@ -461,7 +461,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                             { value: 'bpm', label: 'BPM ↑' },
                             { value: 'rating', label: 'Rating' },
                           ]}
-                          className="flex-1 bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                          className="flex-1 bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                         />
                       </div>
 
@@ -562,7 +562,7 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                       value={collectionSearch}
                       onChange={(e) => setCollectionSearch(e.target.value)}
                       placeholder={`Search ${tab}…`}
-                      className="w-full bg-[#090907] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+                      className="w-full bg-[#090909] border border-white/10 rounded-md py-2 pl-8 pr-3 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
                     />
                   </div>
                   <p className="sticky top-0 z-10 -mx-6 border-y border-white/[0.04] bg-[#0e0e10]/95 px-6 py-2 text-[10px] font-mono uppercase tracking-wider text-white/40 backdrop-blur-sm">
@@ -631,12 +631,12 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
 
             </div>
 
-            <div className="shrink-0 px-6 py-4 border-t border-white/[0.04] space-y-3 bg-[#090907]/40">
+            <div className="shrink-0 px-6 py-4 border-t border-white/[0.04] space-y-3 bg-[#090909]/40">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Title (optional) — e.g. 'For Phil — March pack'"
-                className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+                className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
               />
               <div className="flex items-center gap-2">
                 <Dropdown
@@ -649,12 +649,12 @@ export function QuickShareModal({ onClose, onCreated }: Props) {
                     { value: '14', label: '14 days' },
                     { value: '30', label: '30 days' },
                   ]}
-                  className="flex-1 bg-[#090907] border border-white/10 rounded-md text-[11px] text-white"
+                  className="flex-1 bg-[#090909] border border-white/10 rounded-md text-[11px] text-white"
                 />
                 <button
                   onClick={() => setAllowDownloads((v) => !v)}
                   className={`px-3 py-2 rounded-md border text-[10px] font-mono uppercase tracking-wider transition-colors ${
-                    allowDownloads ? 'bg-white/10 border-white/20 text-white' : 'bg-[#090907] border-white/10 text-white/40'
+                    allowDownloads ? 'bg-white/10 border-white/20 text-white' : 'bg-[#090909] border-white/10 text-white/40'
                   }`}
                   title="Allow downloads"
                 >

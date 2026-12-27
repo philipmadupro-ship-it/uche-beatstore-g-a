@@ -104,7 +104,8 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
   // save effect doesn't fire on first paint (which would clobber the
   // server state with the default empty arrays before the GET landed).
   const [hydratedTrackId, setHydratedTrackId] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const lastSubmitted = useRef('');
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'unavailable'>('idle');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Trim state — non-null while the user is dragging a clip edge.
@@ -126,23 +127,18 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
     (async () => {
       try {
         const res = await fetch(`/api/tracks/${trackId}/arrangement`, { cache: 'no-store' });
-        if (!res.ok) {
-          // Don't surface an error toast — falling back to empty
-          // markers is a fine user experience.
-          if (!aborted) {
-            setMarkers([]);
-            setOrder([]);
-            setHydratedTrackId(trackId);
-          }
-          return;
-        }
+        if (!res.ok) throw new Error('Arrangement unavailable');
         const data = await res.json();
         if (aborted) return;
-        setMarkers(Array.isArray(data?.markers) ? data.markers : []);
-        setOrder(Array.isArray(data?.ordering) ? data.ordering : []);
+        const initialMarkers = Array.isArray(data?.markers) ? data.markers : [];
+        const initialOrder = Array.isArray(data?.ordering) ? data.ordering : [];
+        lastSubmitted.current = JSON.stringify([initialMarkers, initialOrder]);
+        setMarkers(initialMarkers);
+        setOrder(initialOrder);
         setHydratedTrackId(trackId);
       } catch {
-        if (!aborted) setHydratedTrackId(trackId);
+        // A failed read must never trigger a write of the empty defaults.
+        if (!aborted) setSaveState('unavailable');
       }
     })();
     return () => { aborted = true; };
@@ -184,15 +180,21 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
     return [...kept, ...added];
   }, [order, clipById, clipIds]);
 
+  const saving = saveState === 'saving';
   // ── Debounced save ──────────────────────────────────────────────────
   // Persists any change to markers / order 600ms after the last edit.
   // Skips while the component is hydrating (hydratedTrackId !== trackId)
   // so the server isn't asked to overwrite itself with the empty
   // defaults the client briefly holds before the GET lands.
   useEffect(() => {
-    if (hydratedTrackId !== trackId) return;
+    if (hydratedTrackId !== trackId || saving) return;
+    // Loading duration derives a new clip list without any user edit.
+    const input = JSON.stringify([markers, order]);
+    if (input === lastSubmitted.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
+      // Serialize writes. Recheck the latest edit (including undo) on settlement.
+      lastSubmitted.current = input;
       setSaveState('saving');
       try {
         const res = await fetch(`/api/tracks/${trackId}/arrangement`, {
@@ -203,7 +205,7 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
         setSaveState(res.ok ? 'saved' : 'error');
         // Flash "Saved" briefly then fall back to idle so the panel
         // doesn't permanently advertise success.
-        if (res.ok) setTimeout(() => setSaveState('idle'), 1200);
+        if (res.ok) setTimeout(() => setSaveState(state => state === 'saved' ? 'idle' : state), 1200);
       } catch {
         setSaveState('error');
       }
@@ -211,7 +213,7 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [markers, effectiveOrder, trackId, hydratedTrackId]);
+  }, [markers, order, effectiveOrder, trackId, hydratedTrackId, saving]);
 
   // ── Peaks for the ribbon (same fetch + decode strategy as StudioWaveform) ──
   useEffect(() => {
@@ -505,6 +507,9 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
           {saveState === 'saved' && (
             <span className="text-[9px] font-mono uppercase tracking-wider text-[#6DC6A4]">Saved</span>
           )}
+          {saveState === 'unavailable' && (
+            <span role="status" className="text-[11px] text-white/75">Arrangement unavailable · changes won’t save</span>
+          )}
           {saveState === 'error' && (
             <span className="text-[9px] font-mono uppercase tracking-wider text-red-400">Save failed</span>
           )}
@@ -537,7 +542,7 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
           <button
             onClick={splitAtPlayhead}
             disabled={duration <= 0}
-            className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2.5 py-1.5 rounded-md bg-white/10 border border-white/20 text-white hover:bg-[#221d4a] hover:border-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2.5 py-1.5 rounded-md bg-white/10 border border-white/20 text-white hover:bg-white/15 hover:border-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             title="Split at playhead (S)"
           >
             <Scissors size={11} /> Split
@@ -563,7 +568,7 @@ export function StudioArrangement({ trackId, url, duration, currentTime, onSeek,
           const r = ribbonRef.current.getBoundingClientRect();
           onSeek(Math.max(0, Math.min(duration, ((e.clientX - r.left) / r.width) * duration)));
         }}
-        className="relative w-full rounded-md bg-gradient-to-b from-[#090907] to-[#070707] border border-white/[0.04] cursor-pointer overflow-hidden mb-4"
+        className="relative w-full rounded-md bg-gradient-to-b from-[#090909] to-[#070707] border border-white/[0.04] cursor-pointer overflow-hidden mb-4"
         style={{ height: 56 }}
       >
         <canvas ref={ribbonCanvasRef} className="block w-full h-full" />

@@ -63,7 +63,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-white/10 bg-[#0D0D0A] p-5 md:p-6">
+    <section className="rounded-xl border border-white/10 bg-[#0D0D0D] p-5 md:p-6">
       <div className="mb-5">
         <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60">{title}</h2>
         {subtitle && <p className="mt-1 text-[11px] text-white/40">{subtitle}</p>}
@@ -239,7 +239,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:items-start">
 
           {/* ── Identity card: who the public sees, and how complete it is ── */}
-          <aside className="rounded-xl border border-white/10 bg-[#0D0D0A] p-5 lg:sticky lg:top-20">
+          <aside className="rounded-xl border border-white/10 bg-[#0D0D0D] p-5 lg:sticky lg:top-20">
             <div className="flex items-center gap-4 lg:flex-col lg:items-start">
               <button
                 type="button"
@@ -247,7 +247,7 @@ export default function ProfilePage() {
                 disabled={uploadingHero}
                 aria-label={profile.hero_image_url ? 'Replace hero photo' : 'Upload hero photo'}
                 aria-busy={uploadingHero}
-                className="group relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-[#090907] transition-colors hover:border-white/20 focus-visible:border-white/30 focus-visible:outline-none disabled:cursor-wait"
+                className="group relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-[#090909] transition-colors hover:border-white/20 focus-visible:border-white/30 focus-visible:outline-none disabled:cursor-wait"
               >
                 {profile.hero_image_url ? (
                   <img src={profile.hero_image_url} alt="" className="h-full w-full object-cover" />
@@ -487,7 +487,7 @@ export default function ProfilePage() {
             aria-modal="true"
             aria-label="Preview of your public profile"
             tabIndex={-1}
-            className="fixed right-0 top-0 bottom-0 z-50 flex w-full flex-col overflow-hidden border-l border-white/10 bg-[#090907] ui-drawer-right duration-300 focus:outline-none sm:w-[420px]"
+            className="fixed right-0 top-0 bottom-0 z-50 flex w-full flex-col overflow-hidden border-l border-white/10 bg-[#090909] ui-drawer-right duration-300 focus:outline-none sm:w-[420px]"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-5 py-3">
               <div>
@@ -504,13 +504,13 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
-              <div className="rounded-xl border border-white/10 bg-[#0D0D0A] p-6 text-center">
+              <div className="rounded-xl border border-white/10 bg-[#0D0D0D] p-6 text-center">
                 {profile.hero_image_url ? (
                   <div className="mx-auto h-20 w-20 overflow-hidden rounded-xl border border-white/10">
                     <img loading="lazy" src={profile.hero_image_url} alt="" className="h-full w-full object-cover" />
                   </div>
                 ) : (
-                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-white/20 bg-[#090907] text-white/40">
+                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-white/20 bg-[#090909] text-white/40">
                     <User size={28} />
                   </div>
                 )}

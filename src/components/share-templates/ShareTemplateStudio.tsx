@@ -43,7 +43,7 @@ function Frame({ svg, ratio, label }: { svg: string; ratio: number; label: strin
     <div
       role="img"
       aria-label={label}
-      className="w-full overflow-hidden rounded-lg bg-[#090907]"
+      className="w-full overflow-hidden rounded-lg bg-[#090909]"
       style={{ aspectRatio: String(ratio) }}
       // The markup is our own renderer's output; every user string is escaped there.
       dangerouslySetInnerHTML={{ __html: svg }}

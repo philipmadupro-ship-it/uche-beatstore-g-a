@@ -221,7 +221,7 @@ export function SimilarTracks({ trackId, onPick }: Props) {
             const tempoHit = r.breakdown.bpm <= TEMPO_MAX;
             const card = (
               <div className="group flex items-center gap-3 px-3 py-2.5 rounded-lg border border-white/10 bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.05] transition-colors cursor-pointer h-full">
-                <div className="relative w-10 h-10 rounded-md overflow-hidden bg-[#090907] border border-white/10 shrink-0">
+                <div className="relative w-10 h-10 rounded-md overflow-hidden bg-[#090909] border border-white/10 shrink-0">
                   <ArtworkFallback src={r.track.cover_url} seed={r.track.id} kind="track" sizes="40px" className="object-cover">
                     <Music size={14} aria-hidden="true" />
                   </ArtworkFallback>
@@ -235,7 +235,7 @@ export function SimilarTracks({ trackId, onPick }: Props) {
                   </p>
                   {(harmonicHit || tempoHit) && (
                     <div className="flex items-center gap-1 mt-1">
-                      {harmonicHit && <span className="text-[8px] font-mono uppercase tracking-wider text-[#c8a47a] bg-[#1f1a10]/60 px-1 py-0.5 rounded">key</span>}
+                      {harmonicHit && <span className="text-[8px] font-mono uppercase tracking-wider text-[#d0d0d0] bg-[#1F1F1F]/60 px-1 py-0.5 rounded">key</span>}
                       {tempoHit && <span className="text-[8px] font-mono uppercase tracking-wider text-black bg-white font-semibold shadow-md hover:bg-white/90 px-1 py-0.5 rounded">tempo</span>}
                     </div>
                   )}
@@ -244,8 +244,8 @@ export function SimilarTracks({ trackId, onPick }: Props) {
                   <span className={cn(
                     'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full tabular-nums',
                     pct >= 75 ? 'bg-white/15 text-white ring-1 ring-white/30'
-                      : pct >= 50 ? 'bg-white/[0.04] text-white/80 ring-1 ring-[#3d3020]'
-                        : 'bg-white/[0.02] text-white/40 ring-1 ring-[#1f1a10]',
+                      : pct >= 50 ? 'bg-white/[0.04] text-white/80 ring-1 ring-[#3D3D3D]'
+                        : 'bg-white/[0.02] text-white/40 ring-1 ring-[#1F1F1F]',
                   )}>
                     {pct}%
                   </span>
@@ -298,7 +298,7 @@ function Segment({ value, onChange, options }: { value: string; onChange: (v: st
       )}
     >
       {options.map(([v, label]) => (
-        <option key={v} value={v} className="bg-[#090907] text-white normal-case">{label}</option>
+        <option key={v} value={v} className="bg-[#090909] text-white normal-case">{label}</option>
       ))}
     </select>
   );

@@ -155,7 +155,7 @@ export function StudioTransport({
             <span className="text-right text-[10px] font-mono tabular-nums text-white/80">{fmtTime(loopA)}</span>
             <button
               onClick={() => setLoopA(currentTime)}
-              className="rounded-full border border-white/10 px-2 py-1 text-[9px] font-mono uppercase text-white/40 transition-colors hover:text-white"
+              className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-mono uppercase text-white/40 transition-colors hover:text-white"
             >Set A</button>
 
             <span className="text-[10px] font-mono uppercase tracking-wider text-white/40">B</span>
@@ -169,7 +169,7 @@ export function StudioTransport({
             <span className="text-right text-[10px] font-mono tabular-nums text-white/80">{fmtTime(loopB)}</span>
             <button
               onClick={() => setLoopB(currentTime)}
-              className="rounded-full border border-white/10 px-2 py-1 text-[9px] font-mono uppercase text-white/40 transition-colors hover:text-white"
+              className="rounded-md border border-white/10 px-2 py-1 text-[9px] font-mono uppercase text-white/40 transition-colors hover:text-white"
             >Set B</button>
           </div>
         </div>

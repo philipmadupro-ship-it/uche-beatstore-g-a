@@ -67,7 +67,7 @@ export function AddonHost({ manifest, trackId }: { manifest: AddonManifest; trac
       </div>
 
       {installed === false ? (
-        <p className="rounded-xl border border-white/10 bg-[#0D0D0A] p-6 text-[11px] leading-relaxed text-white/60">
+        <p className="rounded-xl border border-white/10 bg-[#0D0D0D] p-6 text-[11px] leading-relaxed text-white/60">
           {manifest.name} is not installed on this site yet. <Link href="/addons" className="underline">See how</Link>.
         </p>
       ) : (

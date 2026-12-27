@@ -183,7 +183,7 @@ export default function ProducerPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-white/40" />
       </div>
     );
@@ -191,7 +191,7 @@ export default function ProducerPage({
 
   if (notFound || !creator) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40">
         <Music size={36} />
         <p className="text-[14px]">Producer not found.</p>
         <Link href="/store" className="text-[11px] underline hover:text-white">← Back to store</Link>
@@ -202,7 +202,7 @@ export default function ProducerPage({
   return (
     <ArtworkThemeProvider theme={artworkTheme}>
     <div
-      className="store-ui min-h-screen bg-[#090907]"
+      className="store-ui min-h-screen bg-[#090909]"
       style={themeStyle}
     >
       {/* ── Hero ── */}
@@ -215,14 +215,14 @@ export default function ProducerPage({
               alt=""
               className="h-full w-full object-cover opacity-40"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#090907]/60 to-[#090907]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#090909]/60 to-[#090909]" />
           </div>
         ) : (
-          <div className="h-[104px] w-full bg-gradient-to-b from-[#0D0D0A] to-[#090907] md:h-[128px]" />
+          <div className="h-[104px] w-full bg-gradient-to-b from-[#0D0D0D] to-[#090909] md:h-[128px]" />
         )}
 
         {/* Scrim under the back link so it reads over any hero image. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-20 bg-gradient-to-b from-[#090907]/80 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-20 bg-gradient-to-b from-[#090909]/80 to-transparent" />
         <div className="absolute left-2 top-2 z-10 md:left-6">
           <Link
             href="/store"
@@ -237,7 +237,7 @@ export default function ProducerPage({
         <div className="relative z-10 mx-auto -mt-10 max-w-6xl px-4 md:-mt-12 md:px-10">
           <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 md:flex md:items-end md:gap-6">
             {/* The producer's mark — the logo from Settings → Brand artwork. */}
-            <div className="row-start-1 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[20px] border border-white/10 bg-[#0D0D0A] md:h-24 md:w-24">
+            <div className="row-start-1 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[20px] border border-white/10 bg-[#0D0D0D] md:h-24 md:w-24">
               {creator.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={creator.logo_url} alt="" className="h-full w-full object-cover" />
@@ -415,7 +415,7 @@ function CollectionCard({
       href={href}
       className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] transition-colors hover:border-white/20"
     >
-      <div className="relative aspect-square w-full bg-[#090907]">
+      <div className="relative aspect-square w-full bg-[#090909]">
         <ArtworkFallback src={cover} seed={id} kind={kind} alt={name} sizes="160px" className="h-full w-full object-cover">
           <Music size={18} aria-hidden="true" />
         </ArtworkFallback>
@@ -449,7 +449,7 @@ function TrackCard({
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] transition-colors hover:border-white/20">
       <Link href={`/store/${track.id}`} aria-label={track.title} className="absolute inset-0 z-0" />
-      <div className="pointer-events-none relative aspect-square w-full bg-[#090907]">
+      <div className="pointer-events-none relative aspect-square w-full bg-[#090909]">
         <ArtworkFallback
           src={track.cover_url}
           seed={track.id}

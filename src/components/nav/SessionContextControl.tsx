@@ -21,7 +21,7 @@ import { pushTap, tempoFromTaps } from '@/lib/audio/tap-tempo';
  */
 
 /** Musical key gets the warm accent; everything else stays white at alpha. */
-const KEY_ACCENT = '#c8a47a';
+const KEY_ACCENT = '#d0d0d0';
 
 const CONTROL_REST = 'bg-white/[0.06] border border-white/10 hover:bg-white/[0.10] hover:border-white/20';
 

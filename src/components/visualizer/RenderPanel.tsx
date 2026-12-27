@@ -91,7 +91,7 @@ export function RenderPanel({ trackId, onFinished }: { trackId: string; onFinish
   };
 
   return (
-    <section className="mb-8 rounded-xl border border-white/10 bg-[#0D0D0A] p-4">
+    <section className="mb-8 rounded-xl border border-white/10 bg-[#0D0D0D] p-4">
       <div className="flex items-center gap-2">
         <Cloud size={13} className="text-white/40" />
         <h2 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/40">Render in the cloud</h2>

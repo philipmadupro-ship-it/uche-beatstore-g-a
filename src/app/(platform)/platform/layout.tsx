@@ -17,8 +17,8 @@ export default async function PlatformLayout({ children }: { children: React.Rea
   if (!isLabelOsEnabled()) notFound();
   if (!(await platformAdminForPage())) notFound();
   return (
-    <div className="min-h-screen bg-[#090907]">
-      <header className="fixed left-0 right-0 top-0 z-30 border-b border-white/10 bg-[#090907]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#090909]">
+      <header className="fixed left-0 right-0 top-0 z-30 border-b border-white/10 bg-[#090909]/95 backdrop-blur-md">
         <div className="flex h-14 items-center gap-3 px-4 md:px-6">
           <Link href="/platform" className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white">
             Platform

@@ -72,8 +72,8 @@ export function UploadsTray() {
 
   return (
     <div className="fixed bottom-24 right-4 z-50 w-[360px] max-w-[calc(100vw-2rem)]">
-      <div className="bg-[#090907] border border-white/10 rounded-lg shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] overflow-hidden">
-        <div className="flex items-center gap-1 border-b border-[#0D0D0A]">
+      <div className="bg-[#090909] border border-white/10 rounded-lg shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] overflow-hidden">
+        <div className="flex items-center gap-1 border-b border-[#0D0D0D]">
           <button
             onClick={() => setExpanded((x) => !x)}
             className="tap flex-1 flex min-h-11 items-center gap-2 px-3 hover:bg-white/[0.04] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
@@ -176,7 +176,7 @@ function UploadRow({ u }: { u: UploadItem }) {
   };
 
   return (
-    <div className="px-3 py-2.5 border-b border-[#24211B] last:border-b-0">
+    <div className="px-3 py-2.5 border-b border-[#242424] last:border-b-0">
       {/* row 1: name + actions */}
       <div className="flex items-center gap-2 mb-1.5">
         <FileAudio size={11} className="text-white/40 shrink-0" />
@@ -215,7 +215,7 @@ function UploadRow({ u }: { u: UploadItem }) {
       </div>
 
       {/* row 2: progress bar */}
-      <div className="h-1 bg-[#0D0D0A] rounded-full overflow-hidden mb-1.5">
+      <div className="h-1 bg-[#0D0D0D] rounded-full overflow-hidden mb-1.5">
         <div
           className={`h-full transition-all duration-200 ${
             u.status === 'success'
@@ -224,7 +224,7 @@ function UploadRow({ u }: { u: UploadItem }) {
               ? 'bg-red-500'
               : u.status === 'paused'
               ? 'bg-white/80'
-              : 'bg-gradient-to-r from-[#FFFFFF] to-[#C7B89D]'
+              : 'bg-gradient-to-r from-[#FFFFFF] to-[#C7C7C7]'
           }`}
           style={{ width: `${pct}%` }}
         />

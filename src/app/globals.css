@@ -102,75 +102,32 @@
   font-display: swap;
 }
 
-/* Design tokens — luxury beige revision.
- * The interface keeps its private-studio darkness, but the old coffee /
- * brown undertone has been cooled into graphite, parchment, and champagne.
- * The beige is now the premium material, not a muddy amber.
- *
- * Component code should reference these vars and never hardcode the
- * hex. Legacy hardcoded values have been swept toward this palette. */
+/* Default workspace palette */
 :root {
-  /* De Roche primitive palette — source tokens for the dark luxury
-   * earth/stone direction. Component work should prefer the semantic
-   * aliases below instead of reaching for these directly. */
-  --dr-black-950: #0B0B0A;
-  --dr-black-900: #11110F;
-  --dr-charcoal-850: #181815;
-  --dr-charcoal-800: #1E1E1A;
-  --dr-basalt-750: #282722;
-  --dr-stone-700: #34322C;
-  --dr-earth-650: #413B32;
-  --dr-umber-600: #554A3D;
-  --dr-taupe-550: #6C6255;
-  --dr-stone-500: #80776A;
-  --dr-clay-450: #928779;
-  --dr-beige-400: #AA9C89;
-  --dr-sand-350: #B9AA95;
-  --dr-limestone-300: #C8BBA7;
-  --dr-bone-200: #D8CEBE;
-  --dr-chalk-150: #E6DED1;
-  --dr-paper-100: #EEE8DD;
-
-  /* De Roche semantic layer. These intentionally coexist with the
-   * legacy app tokens while components migrate incrementally. */
-  /* The three surface steps are the app's MEASURED values, not De Roche
-   * primitives. The primitives stay below as the source scale and still drive
-   * the light [data-theme="de-roche-archive"] inversion, but pointing the dark
-   * surfaces at them put the token layer a full shade away from the app:
-   * --surface-primary resolved to #181815 while 135 components hardcode
-   * #0D0D0A, so every ui/Card, Modal and Drawer rendered a visibly lighter
-   * panel than the hand-rolled panels beside it. Three different near-blacks
-   * painted on one page. CLAUDE.md's measured table is the reference — a value
-   * copied from the variables used to land off-palette against its neighbours,
-   * which is the whole reason components kept reaching for literals instead.
-   * Ramp: #090907 page -> #0D0D0A card -> #11110F hover, R=G with B two lower. */
-  --background-primary: #090907;
-  --background-secondary: var(--dr-black-900);
-  --background-elevated: var(--dr-charcoal-850);
-  --background-recessed: #070706;
-  --background-inverse: var(--dr-paper-100);
-  --surface-primary: #0D0D0A;
-  --surface-secondary: var(--dr-charcoal-800);
-  /* #11110F — the next step on the ramp, and an existing primitive rather than
-   * a fourth invented near-black. The old value (--dr-basalt-750 #282722) was
-   * four steps up and read as a grey flash on hover. */
-  --surface-hover: var(--dr-black-900);
-  --surface-active: var(--dr-stone-700);
-  --surface-selected: #2F2C25;
-  --surface-disabled: #201F1B;
-  --text-primary: var(--dr-chalk-150);
-  --text-secondary: var(--dr-bone-200);
-  --text-tertiary: var(--dr-beige-400);
-  --text-inverse: var(--dr-black-900);
-  --text-disabled: var(--dr-taupe-550);
-  --border-subtle: #24231E;
-  --border-default: var(--dr-basalt-750);
-  --border-strong: var(--dr-stone-700);
-  --border-focus: #C4B49C;
-  --brand-primary: #C4B49C;
-  --brand-primary-hover: #D0C2AE;
-  --brand-primary-active: #AA9980;
-  --brand-on-primary: var(--dr-black-900);
+  --background-primary: #090909;
+  --background-secondary: #111111;
+  --background-elevated: #181818;
+  --background-recessed: #070707;
+  --background-inverse: #EEEEEE;
+  --surface-primary: #0D0D0D;
+  --surface-secondary: #1E1E1E;
+  --surface-hover: #111111;
+  --surface-active: #343434;
+  --surface-selected: #2C2C2C;
+  --surface-disabled: #202020;
+  --text-primary: #EEEEEE;
+  --text-secondary: #D0D0D0;
+  --text-tertiary: #AAAAAA;
+  --text-inverse: #111111;
+  --text-disabled: #666666;
+  --border-subtle: #242424;
+  --border-default: #282828;
+  --border-strong: #343434;
+  --border-focus: #D0D0D0;
+  --brand-primary: #D0D0D0;
+  --brand-primary-hover: #EEEEEE;
+  --brand-primary-active: #B0B0B0;
+  --brand-on-primary: #111111;
   --wave-low: #A9412D;
   --wave-low-mid: #C88B46;
   --wave-mid: #9A6E83;
@@ -181,47 +138,28 @@
   --warning: #C88B46;
   --information: #71A4B5;
 
-  /* HSL base values for high-fidelity dynamic opacity blending */
-  /* Nothing consumes these today. They are kept in step with the surfaces
-   * above anyway: an unused declaration that disagrees with reality is exactly
-   * how the token layer drifted a shade away from the app in the first place. */
-  --bg-page-hsl: 60 10% 3%;
-  --bg-card-hsl: 60 13% 5%;
-  --bg-hover-hsl: 60 9% 6%;
-  --text-primary-hsl: 34 62% 92%;
-  --text-secondary-hsl: 36 27% 75%;
-  --accent-hsl: 37 46% 83%;
-  --accent-light-hsl: 37 59% 89%;
-  --accent-dim-hsl: 36 24% 72%;
-  --accent-tint-hsl: 37 14% 18%;
+  --bg-page-hsl: 0 0% 3.5%;
+  --bg-card-hsl: 0 0% 5%;
+  --bg-hover-hsl: 0 0% 6.7%;
+  --text-primary-hsl: 0 0% 93%;
+  --text-secondary-hsl: 0 0% 82%;
+  --accent-hsl: 0 0% 82%;
+  --accent-light-hsl: 0 0% 93%;
+  --accent-dim-hsl: 0 0% 69%;
+  --accent-tint-hsl: 0 0% 17%;
 
-  /* Page surfaces — dark graphite, not brown-black. */
   --bg-page: var(--background-primary);
   --bg-card: var(--surface-primary);
   --bg-hover: var(--surface-hover);
-  --text-primary: var(--dr-chalk-150);
-  --text-secondary: var(--dr-bone-200);
-  --text-tertiary: var(--dr-beige-400);
-  /* Readable floor for SMALL content text. The faded tertiary tints
-   * (#5a5142…#AAA294) are part of the mood but fail WCAG AA on the dark
-   * bg (1.5–3.8:1); use this (~5:1 on #090907) anywhere a user must read
-   * the value, while leaving purely-decorative fades alone. */
-  --text-readable: #AAA294;
-  /* Accent — champagne beige + two adjacents (lighter for hover/active,
-   * dimmer for pressed/borders). */
+  --text-readable: #AAAAAA;
   --accent: var(--brand-primary);
   --accent-light: var(--brand-primary-hover);
   --accent-dim: var(--brand-primary-active);
-  --accent-tint: #2F2C25;
+  --accent-tint: var(--surface-selected);
   --star: #FFFFFF;
-  /* Muted hint/placeholder/icon text — the canonical value for the dozens of
-   * ad-hoc `#706B61` usages. Slightly above the decorative tertiary fades. */
-  --text-muted: #706B61;
+  --text-muted: #858585;
   --border: var(--border-default);
   --border-hover: var(--border-strong);
-  /* Error states — previously bespoke per component (Field used #8d3a2f /
-   * #ff8b73 / #ffb7a8). Canonicalised so error styling is consistent and
-   * editable in one place. `--error-text` clears AA on the dark bg. */
   --error: #8d3a2f;
   --error-strong: #ff8b73;
   --error-text: #ffb7a8;
@@ -242,6 +180,24 @@
 
 [data-theme="de-roche-archive"] {
   color-scheme: light;
+  --dr-black-950: #0B0B0A;
+  --dr-black-900: #11110F;
+  --dr-charcoal-850: #181815;
+  --dr-charcoal-800: #1E1E1A;
+  --dr-basalt-750: #282722;
+  --dr-stone-700: #34322C;
+  --dr-earth-650: #413B32;
+  --dr-umber-600: #554A3D;
+  --dr-taupe-550: #6C6255;
+  --dr-stone-500: #80776A;
+  --dr-clay-450: #928779;
+  --dr-beige-400: #AA9C89;
+  --dr-sand-350: #B9AA95;
+  --dr-limestone-300: #C8BBA7;
+  --dr-bone-200: #D8CEBE;
+  --dr-chalk-150: #E6DED1;
+  --dr-paper-100: #EEE8DD;
+
   --background-primary: var(--dr-paper-100);
   --background-secondary: var(--dr-chalk-150);
   --background-elevated: var(--dr-bone-200);
@@ -266,6 +222,46 @@
   --brand-primary-hover: #D0C2AE;
   --brand-primary-active: #AA9980;
   --brand-on-primary: var(--dr-black-900);
+  --text-readable: #AAA294;
+  --text-muted: #706B61;
+  --accent-tint: #2F2C25;
+}
+
+.workspace-action {
+  font: 500 11px/1.2 var(--font-mono, monospace);
+  transition: background-color 160ms ease, border-color 160ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 32px;
+  min-width: 32px;
+  padding-inline: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 6px;
+  background: rgb(24 24 24 / 78%);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+
+.workspace-action:not(:disabled, [aria-disabled="true"]):hover {
+  background: rgb(48 48 48 / 92%);
+  border-color: rgb(255 255 255 / 26%);
+}
+
+.workspace-action:not(:disabled, [aria-disabled="true"]):is(:active, [aria-pressed="true"], [aria-expanded="true"]) {
+  background: rgb(64 64 64 / 92%);
+  border-color: rgb(255 255 255 / 34%);
+}
+
+.workspace-action:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.workspace-action:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.42;
+  cursor: default;
 }
 
 /* ── Touch hit-area expansion ──────────────────────────────────────────
@@ -1058,8 +1054,8 @@ input[type=range]::-webkit-slider-thumb {
 /* Near-black surfaces written as literals (the active nav item, roster cards, panels) are not tokens, so they stayed
  * dark while their text was re-pointed to the dark text token: about 1.03:1. Point them at the surface tokens.
  * lib/ui/archive-theme-surfaces.test.ts fails a new literal that is not listed here. */
-[data-theme="de-roche-archive"] .labelos-shell [class*="bg-[#0D0D0A]"] { background-color: var(--surface-primary); }
-[data-theme="de-roche-archive"] .labelos-shell [class*="bg-[#090907]"] { background-color: var(--background-primary); }
+[data-theme="de-roche-archive"] .labelos-shell [class*="bg-[#0D0D0D]"] { background-color: var(--surface-primary); }
+[data-theme="de-roche-archive"] .labelos-shell [class*="bg-[#090909]"] { background-color: var(--background-primary); }
 [data-theme="de-roche-archive"] .labelos-shell [class*="bg-[#101010]"]:hover { background-color: var(--surface-hover); }
 /* Signal colours written as literals on dark: darker steps of the same hues so they read on paper. */
 [data-theme="de-roche-archive"] .labelos-shell [class*="text-[#6DC6A4]"] { color: var(--labelos-ok); }

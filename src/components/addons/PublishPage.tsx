@@ -210,7 +210,7 @@ export function PublishPage({ trackId }: { trackId: string }) {
       />
 
       {data && blocker && blocker !== 'Loading…' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-3 text-sm text-white/60" role="status">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-3 text-sm text-white/60" role="status">
           <span>{blocker}</span>
           {data.schemaReady && data.configured.youtube && (!account || account.needsReconnect) && (
             <a href={connectHref} className="rounded-lg border border-white/20 bg-white/[0.10] px-3 py-1.5 text-xs text-white/80 hover:bg-white/[0.14]">Connect YouTube</a>
@@ -222,7 +222,7 @@ export function PublishPage({ trackId }: { trackId: string }) {
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="space-y-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-5">
+        <section className="space-y-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-5">
           <PresetBar kind="publish" settings={template} onApply={applyTemplate} />
 
           <div>
@@ -306,7 +306,7 @@ export function PublishPage({ trackId }: { trackId: string }) {
         </section>
 
         <aside className="space-y-6">
-          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-5">
+          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-5">
             <p className={label}>Video</p>
             {!data?.videosReady && data && <p className="text-xs text-white/40">Beat videos need migration 206 applied on Supabase.</p>}
             {data?.videosReady && videos.length === 0 && (
@@ -330,7 +330,7 @@ export function PublishPage({ trackId }: { trackId: string }) {
             {video?.aspect === '9:16' && <p className="text-[11px] text-white/40">A vertical video under 3 minutes shows on YouTube as a Short.</p>}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-5">
+          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-5">
             <p className={label}>Channel</p>
             {account ? (
               <div className="flex items-center gap-3">
@@ -349,7 +349,7 @@ export function PublishPage({ trackId }: { trackId: string }) {
             <p className="text-[11px] leading-relaxed text-white/40">Until Google approves this site’s YouTube project, YouTube keeps uploads from it private. You can make them public in YouTube Studio.</p>
           </section>
 
-          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-5">
+          <section className="space-y-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-5">
             <p className={label}>On YouTube</p>
             {(data?.publications ?? []).length === 0 && <p className="text-xs text-white/40">Nothing published from here yet.</p>}
             <ul className="space-y-2">

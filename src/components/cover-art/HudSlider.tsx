@@ -107,16 +107,16 @@ export function HudSlider({
           h-[3px] w-full cursor-pointer appearance-none rounded-full outline-none
           [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3
           [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full
-          [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-[#090907]
+          [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-[#090909]
           [&::-webkit-slider-thumb]:bg-[#F2F2F0]
           [&::-webkit-slider-thumb]:transition-transform
           hover:[&::-webkit-slider-thumb]:scale-125
           [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3
           [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full
-          [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-[#090907]
+          [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-[#090909]
           [&::-moz-range-thumb]:bg-[#F2F2F0]
           focus-visible:ring-1 focus-visible:ring-white/70 focus-visible:ring-offset-2
-          focus-visible:ring-offset-[#090907]
+          focus-visible:ring-offset-[#090909]
         "
       />
       {unit ? <span className="sr-only">{unit}</span> : null}

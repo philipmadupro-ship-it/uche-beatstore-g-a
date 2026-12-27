@@ -34,7 +34,7 @@ export function createCanvasBlock(kind: CanvasBlockKind): CanvasBlock {
     return { ...base, text: 'New text', fontSize: 18, align: 'left' as SectionAlign, color: '#FFFFFF' };
   }
   if (kind === 'shape') {
-    return { ...base, height: 12, color: '#c8a47a' };
+    return { ...base, height: 12, color: '#D0D0D0' };
   }
   return { ...base, height: 30, imageUrl: '' };
 }

@@ -23,9 +23,7 @@ import { useDialogBehavior } from '@/hooks/useDialogBehavior';
 import { routeBoundOverlay } from '@/lib/ui/route-bound-overlay';
 import { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
-import { focusLyricsSection, lyricsStudioHref } from '@/lib/library/lyrics-link';
-import { BookOpen } from '@/lib/ui/silverline';
+import { PlayingTrackMenu } from './PlayingTrackMenu';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { CoverImage } from '@/components/ui/CoverImage';
@@ -65,7 +63,7 @@ function readCollapsed(): boolean {
 }
 
 /** Height of everything in the Now Playing card that is not the cover or the visual stage, plus the outer margin. Measured by e2e/store-nowplaying-layout. */
-const NOW_PLAYING_CHROME_PX = 392;
+const NOW_PLAYING_CHROME_PX = 398;
 
 function QueueIcon({ size }: { size: number }) {
   return (
@@ -79,7 +77,7 @@ function QueueIcon({ size }: { size: number }) {
 
 export function PlayerBar({
   publicStore = false,
-  enableLyrics = false,
+  enableTrackActions = false,
 }: {
   /**
    * Mounted by the public store layout. Buyers have no session, so spectral
@@ -87,7 +85,7 @@ export function PlayerBar({
    * back to the session-gated /api/audio proxy (a 401 for every buyer).
    */
   publicStore?: boolean;
-  enableLyrics?: boolean;
+  enableTrackActions?: boolean;
 } = {}) {
   const {
     currentTrack, isPlaying, togglePlay, next, prev,
@@ -202,14 +200,7 @@ export function PlayerBar({
     trackType: currentTrack.type,
     bpm: currentTrack.bpm,
   });
-  const lyricsHref = enableLyrics && !publicStore && currentTrack.id ? lyricsStudioHref(currentTrack.id) : null;
-  const openLyrics = () => {
-    setNowPlayingOpen(false);
-    // A same-page hash change doesn't remount the track page.
-    if (lyricsHref === pathname + '#lyrics') {
-      requestAnimationFrame(() => focusLyricsSection(document, '#lyrics'));
-    }
-  };
+  const showActions = enableTrackActions && !publicStore && !!currentTrack.id;
   const handlePrimaryPlay = () => {
     if (!streamStatus.canAttemptPlayback) return;
     togglePlay();
@@ -290,7 +281,7 @@ export function PlayerBar({
               studio. Progressive disclosure on narrow screens — phone
               keeps only Queue, tablet adds Shuffle/Repeat, desktop adds
               the volume slider. */}
-          <div className="flex items-center gap-0 sm:gap-1 shrink-0 sm:pl-2 md:border-l md:border-white/[0.07] md:ml-1">
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 sm:pl-2 md:border-l md:border-white/[0.07] md:ml-1">
             {/* Shuffle + Repeat — hidden below sm (phones) since the
                 pill is already cramped with transport + cover. Volume
                 stays hidden until md per its hover-slider design. */}
@@ -327,13 +318,6 @@ export function PlayerBar({
                 <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold leading-none">1</span>
               )}
             </button>
-            {lyricsHref && (
-              <Link href={lyricsHref} prefetch={false} onNavigate={openLyrics}
-                aria-label="Lyrics Studio" title={`Lyrics Studio · ${currentTrack.title}`}
-                className="hidden size-8 items-center justify-center rounded-md text-white/75 transition-colors hover:bg-white/10 hover:text-white lg:flex">
-                <BookOpen size={16} />
-              </Link>
-            )}
             <button
               onClick={() => setQueueOpen(true)}
               className="relative hidden min-[360px]:flex items-center gap-1 size-9 justify-center sm:w-auto sm:px-2 sm:h-7 text-white/75 hover:text-white transition-colors rounded-full hover:bg-white/[0.04]"
@@ -349,10 +333,11 @@ export function PlayerBar({
                 );
               })()}
             </button>
+            {showActions && <PlayingTrackMenu minimise={() => setCollapsedPersisted(true)} id={currentTrack.id} close={() => setNowPlayingOpen(false)} />}
             <button
               type="button"
               onClick={() => setCollapsedPersisted(true)}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className={cn(showActions && "min-[360px]:max-sm:hidden", "flex h-7 w-7 items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white")}
               aria-label="Minimise player"
               title="Minimise player"
             >
@@ -420,7 +405,7 @@ export function PlayerBar({
             className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121212]/75 backdrop-blur-2xl shadow-[inset_0_1px_0_#ffffff0d,0_4px_12px_#0006,0_32px_84px_-16px_#000d] px-5 pt-3 pb-2 focus:outline-none"
           >
             {/* Top bar */}
-            <div className="flex items-center justify-between">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center [&>div]:justify-self-end">
               <button
                 onClick={() => setNowPlayingOpen(false)}
                 className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
@@ -428,23 +413,19 @@ export function PlayerBar({
               >
                 <ChevronDown size={18} />
               </button>
-              {lyricsHref ? (
-                <Link href={lyricsHref} prefetch={false} onNavigate={openLyrics}
-                  className="tap inline-flex h-9 items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 font-mono text-[11px] text-white transition-colors hover:bg-white/10">
-                  <BookOpen size={15} /> Lyrics Studio
-                </Link>
-              ) : (
-                <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/75">
-                  <StudioMark name="orbit" size={18} /> Now Playing
-                </p>
-              )}
+              <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/75 max-[375px]:text-[9px] max-[375px]:tracking-normal max-[375px]:[&>svg]:hidden">
+                <StudioMark name="orbit" size={16} /> Now Playing
+              </p>
+              <div className="flex items-center gap-2 min-[375px]:gap-3 lg:gap-4">
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
                 className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
                 aria-label="Queue" title="Up next"
               >
-                <QueueIcon size={19} />
+                <QueueIcon size={17} />
               </button>
+              {showActions && <PlayingTrackMenu id={currentTrack.id} close={() => setNowPlayingOpen(false)} />}
+              </div>
             </div>
 
             <div className="lg:grid lg:grid-cols-[42%_1fr] lg:items-center lg:gap-8 lg:pt-4 lg:pb-2">
@@ -488,11 +469,21 @@ export function PlayerBar({
               </div>
             </div>
 
-            {/* Title, centred under the cover. */}
-            <div className="mt-3 pb-1 text-center lg:pb-0">
-              <h2 className="font-heading text-2xl font-semibold text-white tracking-tight leading-tight truncate px-2">
-                {currentTrack.title || 'Untitled'}
-              </h2>
+            {playbackError && streamStatus.canAttemptPlayback && (
+              <button
+                onClick={togglePlay}
+                className="mt-2 w-full rounded-[8px] border border-white/15 bg-white/[0.06] px-3 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white hover:bg-white/[0.10]"
+              >
+                Retry playback
+              </button>
+            )}
+
+            </div>
+            <div className="min-w-0">
+              <div className="relative z-10 mt-2 -mb-1 pb-2 text-center lg:mt-0">
+                <h2 className="text-[28px] lg:text-[32px] leading-tight font-heading font-semibold text-white tracking-tight" aria-label={currentTrack.title || 'Untitled'}>
+                  <MarqueeText text={currentTrack.title || 'Untitled'} />
+                </h2>
               <div data-testid="now-playing-meta" className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px] leading-4 text-white/75">
                 <span className="text-white/70 uppercase tracking-wider">
                   {currentTrack.type}
@@ -510,17 +501,6 @@ export function PlayerBar({
                 )}
               </div>
             </div>
-            {playbackError && streamStatus.canAttemptPlayback && (
-              <button
-                onClick={togglePlay}
-                className="mt-2 w-full rounded-[8px] border border-white/15 bg-white/[0.06] px-3 py-2 text-[10px] font-mono uppercase tracking-[0.18em] text-white hover:bg-white/[0.10]"
-              >
-                Retry playback
-              </button>
-            )}
-
-            </div>
-            <div className="min-w-0">
               <SignalView src={currentTrack.audio_url} bpm={currentTrack.bpm}
                 height={stageHeight}
                 scrubber={{ trackId: currentTrack.id, audioUrl: currentTrack.audio_url, peaksUrl: currentTrack.peaks_url,

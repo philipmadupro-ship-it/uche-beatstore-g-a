@@ -54,14 +54,14 @@ export default function OrdersPage() {
 
   if (checkingSession) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#090907]">
+      <div className="flex min-h-screen items-center justify-center bg-[#090909]">
         <Loader2 size={20} className="animate-spin text-white/40" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#090907] text-white">
+    <div className="min-h-screen bg-[#090909] text-white">
       <div className="mx-auto max-w-lg px-4 py-14 md:py-20">
         <Link
           href="/store"
@@ -117,7 +117,7 @@ export default function OrdersPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
-                    className="w-full rounded-xl border border-white/10 bg-[#090907] py-3 pl-9 pr-3 text-[13px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/20"
+                    className="w-full rounded-xl border border-white/10 bg-[#090909] py-3 pl-9 pr-3 text-[13px] text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/20"
                   />
                 </div>
               </div>

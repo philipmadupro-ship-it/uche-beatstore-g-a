@@ -1201,7 +1201,7 @@ export function CoverArtStudio({ surface = 'cover-art-studio' }: { surface?: Sur
     // so a new row has to come out of the canvas's share, not out of the
     // viewport. Growing the container instead is what made the page scroll
     // rather than the panels the last time this layout was touched.
-    <div ref={rootRef} className="relative grid h-[calc(100vh-10.5rem)] grid-rows-[3.25rem_2.5rem_minmax(0,1fr)_1.75rem] overflow-hidden rounded-xl border border-white/10 bg-[#090907] text-white/90">
+    <div ref={rootRef} className="relative grid h-[calc(100vh-10.5rem)] grid-rows-[3.25rem_2.5rem_minmax(0,1fr)_1.75rem] overflow-hidden rounded-xl border border-white/10 bg-[#090909] text-white/90">
       {showShortcuts ? <ShortcutSheet onClose={() => setShowShortcuts(false)} /> : null}
       {menu ? (
         <ContextMenu x={menu.x} y={menu.y} items={contextMenuItems()} onClose={() => setMenu(null)} />
@@ -1350,7 +1350,7 @@ export function CoverArtStudio({ surface = 'cover-art-studio' }: { surface?: Sur
         !compact && !showTools && !showLayers && 'grid-cols-[2.75rem_minmax(0,1fr)]',
       )}>
         {/* Tool rail */}
-        <nav aria-label="Studio tools" className="flex flex-col items-center gap-1 border-r border-white/10 bg-[#0D0D0A] py-2">
+        <nav aria-label="Studio tools" className="flex flex-col items-center gap-1 border-r border-white/10 bg-[#0D0D0D] py-2">
           {toolTabs.map((item) => (
             <button
               key={item.id}
@@ -1381,7 +1381,7 @@ export function CoverArtStudio({ surface = 'cover-art-studio' }: { surface?: Sur
         <aside
           hidden={!showTools}
           className={cn(
-            'min-h-0 overflow-y-auto border-r border-white/10 bg-[#0D0D0A]',
+            'min-h-0 overflow-y-auto border-r border-white/10 bg-[#0D0D0D]',
             compact && 'absolute inset-y-0 left-11 z-30 w-[17rem] shadow-[12px_0_32px_rgba(0,0,0,0.5)]',
           )}
         >
@@ -1494,7 +1494,7 @@ export function CoverArtStudio({ surface = 'cover-art-studio' }: { surface?: Sur
         {/* Layers + inspector */}
         {showLayers ? (
           <aside className={cn(
-            'grid min-h-0 grid-rows-[minmax(0,14rem)_minmax(0,1fr)] border-l border-white/10 bg-[#0D0D0A]',
+            'grid min-h-0 grid-rows-[minmax(0,14rem)_minmax(0,1fr)] border-l border-white/10 bg-[#0D0D0D]',
             compact && 'absolute inset-y-0 right-0 z-30 w-[17rem] shadow-[-12px_0_32px_rgba(0,0,0,0.5)]',
           )}>
             <div className="min-h-0 overflow-y-auto border-b border-white/10 p-2">
@@ -1564,7 +1564,7 @@ export function CoverArtStudio({ surface = 'cover-art-studio' }: { surface?: Sur
 
       {/* Status bar — zoom and document facts, as in Photoshop and in the
           Store Editor next door, so the two editors read as one product. */}
-      <footer className="flex min-w-0 items-center gap-3 border-t border-white/10 bg-[#0D0D0A] px-3">
+      <footer className="flex min-w-0 items-center gap-3 border-t border-white/10 bg-[#0D0D0D] px-3">
         <span className="w-10 font-mono text-[10px] tabular-nums text-white/40">
           {Math.round(zoom * 100)}%
         </span>

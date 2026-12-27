@@ -363,13 +363,13 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   if (isLoading) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center">
       <Loader2 size={20} className="animate-spin text-white/40" />
     </div>
   );
 
   if (requiresPassword) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center p-6">
       <form onSubmit={handleUnlock} className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center">
@@ -396,7 +396,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
   );
 
   if (error) return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center p-6">
       <div className="text-center max-w-sm">
         <Shield size={28} className="text-red-400 mx-auto mb-4" />
         <h1 className="text-[18px] font-medium text-white mb-2">Link unavailable</h1>
@@ -691,9 +691,9 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
     <ArtworkThemeProvider theme={artworkTheme}>
     <>
     {purchaseBannerNode}
-    <div className="min-h-screen bg-[#090907] text-white flex flex-col font-sans">
+    <div className="min-h-screen bg-[#090909] text-white flex flex-col font-sans">
       {/* Header */}
-      <header className="px-4 sm:px-8 py-5 border-b border-[#0D0D0A] flex items-center justify-between gap-3">
+      <header className="px-4 sm:px-8 py-5 border-b border-[#0D0D0D] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-6 h-6 rounded-[5px] bg-white flex items-center justify-center shrink-0">
             <span className="text-[9px] font-black text-black">AG</span>
@@ -753,7 +753,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
             </div>
 
             {/* Waveform */}
-            <div className="bg-white/[0.02] border border-[#0D0D0A] rounded-lg p-5 mb-4">
+            <div className="bg-white/[0.02] border border-[#0D0D0D] rounded-lg p-5 mb-4">
               <div ref={waveRef} className="w-full" />
               <FallbackAudio
                 refEl={fallbackAudioRef}
@@ -853,7 +853,7 @@ export default function PublicSharePage({ params: paramsPromise }: { params: Pro
                       <span className={`text-[11px] font-mono ${active ? 'text-white' : 'text-white/30'}`}>{i + 1}</span>
                     )}
                   </div>
-                  <div className="w-8 h-8 bg-[#0D0D0A] rounded border border-white/10 overflow-hidden shrink-0">
+                  <div className="w-8 h-8 bg-[#0D0D0D] rounded border border-white/10 overflow-hidden shrink-0">
                     {track.cover_url
                       ? <img loading="lazy" src={track.cover_url} alt="" className="w-full h-full object-cover" />
                       : <div className="w-full h-full flex items-center justify-center text-white/30"><Music size={11} /></div>
@@ -962,7 +962,7 @@ function LicenseInfoSection({ creator }: { creator: LegacyCreatorShape }) {
                     <summary className="text-[10px] font-mono text-white/40 cursor-pointer hover:text-white/80 transition-colors">
                       View full agreement
                     </summary>
-                    <pre className="mt-2 text-[10px] text-white/40 whitespace-pre-wrap leading-relaxed font-mono border border-white/10 rounded p-3 bg-[#090907] max-h-48 overflow-y-auto">
+                    <pre className="mt-2 text-[10px] text-white/40 whitespace-pre-wrap leading-relaxed font-mono border border-white/10 rounded p-3 bg-[#090909] max-h-48 overflow-y-auto">
                       {creator.license_agreement}
                     </pre>
                   </details>

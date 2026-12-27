@@ -43,7 +43,7 @@ export function FontPicker({ value, weight, onChange }: {
         type="button"
         onClick={() => setOpen((previous) => !previous)}
         aria-expanded={open}
-        className="flex items-center justify-between gap-2 border border-white/10 bg-[#090907] px-2.5 py-2 text-left transition-colors hover:border-white/25"
+        className="flex items-center justify-between gap-2 border border-white/10 bg-[#090909] px-2.5 py-2 text-left transition-colors hover:border-white/25"
       >
         <span className="min-w-0">
           <span
@@ -60,10 +60,10 @@ export function FontPicker({ value, weight, onChange }: {
       </button>
 
       {open ? (
-        <div className="max-h-72 overflow-y-auto border border-white/10 bg-[#090907]">
+        <div className="max-h-72 overflow-y-auto border border-white/10 bg-[#090909]">
           {groups.map((group) => (
             <div key={group.category}>
-              <p className="sticky top-0 z-10 bg-[#090907] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-white/30">
+              <p className="sticky top-0 z-10 bg-[#090909] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-white/30">
                 {group.label}
               </p>
               {group.fonts.map((option) => {

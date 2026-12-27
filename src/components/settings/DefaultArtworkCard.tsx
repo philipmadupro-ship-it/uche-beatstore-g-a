@@ -357,7 +357,7 @@ function ArtworkSlot({
                     type="button"
                     onClick={() => onPalette(removePaletteColor(value.palette, i))}
                     aria-label={`Remove colour ${i + 1} for ${slot.label}`}
-                    className="absolute -right-1 -top-1 hidden size-3 place-items-center rounded-full border border-white/20 bg-[#0e0c09] text-white/70 group-hover/sw:grid hover:text-white"
+                    className="absolute -right-1 -top-1 hidden size-3 place-items-center rounded-full border border-white/20 bg-[#0E0E0E] text-white/70 group-hover/sw:grid hover:text-white"
                   >
                     <X size={7} />
                   </button>

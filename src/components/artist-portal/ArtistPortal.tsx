@@ -410,7 +410,7 @@ export function ArtistPortal({ token }: { token: string }) {
           )}
           {(state.error || signInError) && <p role="alert" className="text-xs text-[var(--error-text)]">{state.error ?? signInError}</p>}
           {state.canSignIn && (
-            <button type="button" onClick={() => void requestSignIn()} className="w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-[#090907] hover:bg-white/90">
+            <button type="button" onClick={() => void requestSignIn()} className="w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-[#090909] hover:bg-white/90">
               {state.sent ? 'Send again' : 'Email me a sign-in link'}
             </button>
           )}
@@ -439,7 +439,7 @@ export function ArtistPortal({ token }: { token: string }) {
             />
           </label>
           {state.error && <p role="alert" className="text-xs text-[var(--error-text)]">{state.error}</p>}
-          <button type="submit" className="w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-[#090907] hover:bg-white/90">Open</button>
+          <button type="submit" className="w-full rounded-lg bg-white px-4 py-3 text-sm font-medium text-[#090909] hover:bg-white/90">Open</button>
         </form>
       </Shell>
     );
@@ -520,7 +520,7 @@ export function ArtistPortal({ token }: { token: string }) {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setProjectFilter(selected ? null : p.id)}
-                      className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? 'border-white/30 bg-white/[0.14]' : 'border-white/10 bg-[#0D0D0A] hover:border-white/20'}`}
+                      className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${selected ? 'border-white/30 bg-white/[0.14]' : 'border-white/10 bg-[#0D0D0D] hover:border-white/20'}`}
                     >
                       <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                         <ArtworkFallback src={p.cover_url} seed={p.id} kind="project" sizes="56px" className="object-cover">
@@ -542,7 +542,7 @@ export function ArtistPortal({ token }: { token: string }) {
                 })}
               </div>
               {selectedProject?.pitchNote && (
-                <div className="mt-4 rounded-xl border border-white/10 bg-[#0D0D0A] p-4" data-testid="portal-pitch">
+                <div className="mt-4 rounded-xl border border-white/10 bg-[#0D0D0D] p-4" data-testid="portal-pitch">
                   <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">The pitch · {selectedProject.name}</p>
                   <p className="whitespace-pre-wrap text-sm text-white/80">{selectedProject.pitchNote}</p>
                 </div>
@@ -570,7 +570,7 @@ export function ArtistPortal({ token }: { token: string }) {
               </div>
 
               {active && active.streamUrl && (
-                <div className="mb-4 rounded-xl border border-white/10 bg-[#0D0D0A] p-4">
+                <div className="mb-4 rounded-xl border border-white/10 bg-[#0D0D0D] p-4">
                   <p className="mb-3 truncate text-sm text-white/80">{active.title}</p>
                   <WavePlayer key={active.id} url={active.streamUrl} peaksUrl={active.peaksUrl} publicSrc />
                 </div>
@@ -599,7 +599,7 @@ export function ArtistPortal({ token }: { token: string }) {
                 {visibleFiles.length === 0 ? (
                   <p className="py-10 text-center text-sm text-white/40">{uploadProjects.length ? 'No files yet. Send one above.' : 'No files in this project.'}</p>
                 ) : (
-                  <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]" data-testid="portal-files">
+                  <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]" data-testid="portal-files">
                     {visibleFiles.map((f) => (
                       <li key={f.id} className="flex items-center gap-3 px-3 py-3" data-file-id={f.id}>
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
@@ -643,7 +643,7 @@ export function ArtistPortal({ token }: { token: string }) {
               ) : visible.length === 0 ? (
                 <p className="py-10 text-center text-sm text-white/40">{tab === 'songs' ? 'No songs yet.' : 'No beats here yet.'}</p>
               ) : (
-                <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+                <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
                   {visible.map((t) => {
                     const isActive = activeId === t.id;
                     const artistCanReact = t.type !== 'song' && (t.decision === null || ARTIST_DECISIONS.includes(t.decision));
@@ -770,7 +770,7 @@ export function ArtistPortal({ token }: { token: string }) {
               const notes = comments.filter((c) => c.projectId === current.id && !c.trackId);
               if (!current.canComment && notes.length === 0) return null;
               return (
-                <section aria-labelledby="portal-notes" className="mt-10 rounded-xl border border-white/10 bg-[#0D0D0A] p-4">
+                <section aria-labelledby="portal-notes" className="mt-10 rounded-xl border border-white/10 bg-[#0D0D0D] p-4">
                   <h2 id="portal-notes" className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">Notes on {current.name}</h2>
                   <PortalThread
                     comments={notes}
@@ -793,7 +793,7 @@ export function ArtistPortal({ token }: { token: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-[#090907] text-white/80">
+    <main className="min-h-screen bg-[#090909] text-white/80">
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8 sm:py-12">{children}</div>
     </main>
   );

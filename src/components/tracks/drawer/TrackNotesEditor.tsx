@@ -71,7 +71,7 @@ export function TrackNotesEditor({ track, onOptimistic, onRollback, onSaved }: P
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           onBlur={saveNotes}
-          className="w-full bg-[#090907] border border-white/10 rounded-xl p-4 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 transition-all h-32 resize-none font-medium leading-relaxed"
+          className="w-full bg-[#090909] border border-white/10 rounded-xl p-4 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 transition-all h-32 resize-none font-medium leading-relaxed"
           placeholder="ADD PRODUCTION NOTES, COLLABORATORS, OR MIX VERSION DETAILS..."
         />
         {isSaving && (

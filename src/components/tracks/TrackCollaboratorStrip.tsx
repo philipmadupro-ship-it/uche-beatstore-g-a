@@ -267,7 +267,7 @@ export function TrackCollaboratorStrip({ trackId, className }: Props) {
               placeholder="e.g. Metro Boomin"
               maxLength={120}
               autoFocus
-              className="w-full rounded-lg border border-white/10 bg-[#090907] px-3 py-2 text-[11px] text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
+              className="w-full rounded-lg border border-white/10 bg-[#090909] px-3 py-2 text-[11px] text-white placeholder:text-white/30 focus:border-white/30 focus:outline-none"
             />
           </div>
           <div>

@@ -70,11 +70,11 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard shortcuts"
-      className="absolute inset-0 z-[1000] grid place-items-center bg-[#090907]/80 p-6 backdrop-blur-sm"
+      className="absolute inset-0 z-[1000] grid place-items-center bg-[#090909]/80 p-6 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="max-h-full w-full max-w-3xl overflow-y-auto border border-white/20 bg-[#0D0D0A] p-6"
+        className="max-h-full w-full max-w-3xl overflow-y-auto border border-white/20 bg-[#0D0D0D] p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">

@@ -25,7 +25,7 @@ export default function DashboardGroupLayout({ children }: { children: React.Rea
       <main className="pt-14 pb-28 min-h-screen">
         {children}
       </main>
-      <WidgetErrorBoundary name="PlayerBar"><PlayerBar enableLyrics /></WidgetErrorBoundary>
+      <WidgetErrorBoundary name="PlayerBar"><PlayerBar enableTrackActions /></WidgetErrorBoundary>
       <WidgetErrorBoundary name="MediaSessionBridge"><MediaSessionBridge /></WidgetErrorBoundary>
       <WidgetErrorBoundary name="UploadsTray"><UploadsTray /></WidgetErrorBoundary>
       <WidgetErrorBoundary name="StemWarmup"><StemWarmup /></WidgetErrorBoundary>

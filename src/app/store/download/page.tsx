@@ -49,7 +49,7 @@ const FORMAT_META: Record<string, { icon: React.ReactNode; accent: string; bg: s
   mp3:      { icon: <Music size={12} />,  accent: 'text-white', bg: 'bg-white/10',      border: 'border-white/20' },
   'wav-main': { icon: <Disc3 size={12} />, accent: 'text-white', bg: 'bg-white/20',      border: 'border-white/20' },
   wav:      { icon: <Disc3 size={12} />,  accent: 'text-white', bg: 'bg-white/20',      border: 'border-white/20' },
-  vocals:   { icon: <Waves size={12} />,  accent: 'text-[#c8a47a]', bg: 'bg-[#1f1a10]/60',   border: 'border-[#3d3020]/20' },
+  vocals:   { icon: <Waves size={12} />,  accent: 'text-[#d0d0d0]', bg: 'bg-[#1F1F1F]/60',   border: 'border-[#3D3D3D]/20' },
   drums:    { icon: <Waves size={12} />,  accent: 'text-[#e87a5a]', bg: 'bg-[#1f1010]/60',   border: 'border-[#8B3A2A]/20' },
   bass:     { icon: <Waves size={12} />,  accent: 'text-[#8ecf9f]', bg: 'bg-[#0d1f14]/60',   border: 'border-[#3A7A50]/20' },
   other:    { icon: <Waves size={12} />,  accent: 'text-white', bg: 'bg-white/10',   border: 'border-white/20' },
@@ -72,7 +72,7 @@ export default function DownloadPortalWrapper() {
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+    <div className="min-h-screen bg-[#090909] flex items-center justify-center">
       <Loader2 size={24} className="animate-spin text-white/40" />
     </div>
   );
@@ -157,7 +157,7 @@ function DownloadPortal() {
   /* ── Error / not found ── */
   if (error || !purchase) {
     return (
-      <div className="min-h-screen bg-[#090907] px-4 py-10 text-white">
+      <div className="min-h-screen bg-[#090909] px-4 py-10 text-white">
         <div className="mx-auto flex min-h-[78vh] max-w-xl flex-col items-center justify-center gap-6 text-center">
           <div className="grid size-20 place-items-center rounded-[24px] border border-amber-400/20 bg-amber-400/8">
             <AlertTriangle size={34} className="text-amber-400" />
@@ -190,7 +190,7 @@ function DownloadPortal() {
     // Post-purchase delivery resolves a purchase token, not a catalogue, so
     // the artwork theme is fetched rather than carried in the payload.
     <PublicArtworkThemeProvider>
-    <div className="min-h-screen bg-[#090907] text-white">
+    <div className="min-h-screen bg-[#090909] text-white">
       <div className="mx-auto max-w-4xl px-4 pb-24 pt-10 md:px-6">
 
         {/* Back link */}
@@ -270,7 +270,7 @@ function DownloadPortal() {
                   {/* Cover + play */}
                   <button
                     onClick={() => handlePlay(track)}
-                    className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#090907] border border-white/10 shrink-0 group"
+                    className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#090909] border border-white/10 shrink-0 group"
                   >
                     <ArtworkFallback src={track.cover_url} seed={track.id} kind="track" alt={track.title} sizes="64px" className="w-full h-full object-cover">
                       <Music size={20} aria-hidden="true" />
@@ -335,7 +335,7 @@ function DownloadPortal() {
                   {/* Stems section */}
                   {stems.length > 0 && (
                     <div>
-                      <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#3d3020]/80 mb-2 flex items-center gap-1.5">
+                      <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#3D3D3D]/80 mb-2 flex items-center gap-1.5">
                         <Waves size={9} />
                         Stems
                       </p>
@@ -404,7 +404,7 @@ function FileDownloadRow({
   const meta = getFormatMeta(file.format);
 
   return (
-    <div className="flex items-center justify-between py-2.5 px-3 rounded-xl bg-[#090907] border border-white/10 hover:border-white/20 transition-colors">
+    <div className="flex items-center justify-between py-2.5 px-3 rounded-xl bg-[#090909] border border-white/10 hover:border-white/20 transition-colors">
       <div className="flex items-center gap-2.5">
         <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${meta.bg} border ${meta.border}`}>
           <span className={meta.accent}>{meta.icon}</span>

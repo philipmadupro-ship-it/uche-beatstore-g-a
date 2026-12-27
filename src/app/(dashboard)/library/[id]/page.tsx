@@ -443,7 +443,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 </div>
               ) : (
                 <div className="group flex items-center gap-2 mb-2 sm:mb-3">
-                  <h1 className="text-[28px] sm:text-4xl font-medium text-white leading-tight sm:leading-none tracking-tight truncate font-heading">{track.title}</h1>
+                  <h1 className="text-[32px] sm:text-[40px] font-medium text-white leading-tight sm:leading-none tracking-tight line-clamp-2 break-words font-heading">{track.title}</h1>
                   <button aria-label="Rename track" onClick={() => setIsEditingTitle(true)} className="opacity-0 group-hover:opacity-100 p-1.5 text-white/40 hover:text-white transition-all">
                     <Pencil size={13} />
                   </button>
@@ -470,13 +470,10 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
               </div>
             </div>
 
-            {/* Action row — every button shares the exact same height /
-                padding / radius. Emphasis comes from fill colour, not size:
-                Play is the primary white, Re-analyze is accent-filled. */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <button
                 onClick={() => setGlobalTrack(track)}
-                className="tap inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 text-[11px] font-medium text-white transition-colors hover:bg-white/20"
+                className="workspace-action"
               >
                 <PlayGlyph size={13} className="ml-0.5" />
                 Play
@@ -485,14 +482,14 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 onClick={handleReanalyze}
                 disabled={reanalyzing || !track.audio_url}
                 title={track.audio_url ? 'Re-extract BPM, key and loudness' : 'Upload source audio before analyzing'}
-                className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-white px-3 text-[11px] font-medium text-[#090909] transition-colors hover:bg-[#E2CDA8] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-[11px]"
+                className="workspace-action"
               >
                 {reanalyzing ? <Loader2 size={12} className="animate-spin" /> : <Activity size={12} />}
                 {reanalyzing ? 'Analyzing…' : 'Analyze'}
               </button>
               <button
                 onClick={() => setShareOpen(true)}
-                className="tap inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-3 text-[11px] font-medium text-white transition-colors hover:border-white/20 sm:gap-2 sm:px-4 sm:text-[11px]"
+                className="workspace-action"
               >
                 <Share2 size={12} />
                 Share
@@ -500,7 +497,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
               <button
                 onClick={() => router.push(studioHref(track.id))}
                 title="Open this track in the studio (loop / pitch / stems / record)"
-                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-md text-[11px] sm:text-[11px] font-medium transition-colors bg-white/[0.04] border border-white/10 text-white hover:border-white/20 hover:bg-white/10"
+                className="workspace-action"
               >
                 <Sliders size={12} />
                 Studio
@@ -509,7 +506,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 <a
                   href={audioSrc(track.audio_url)}
                   download={`${track.title || 'track'}.wav`}
-                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-8 sm:h-9 px-3 sm:px-4 rounded-md text-[11px] sm:text-[11px] font-medium transition-colors bg-white/[0.04] border border-white/10 text-white hover:border-white/20"
+                  className="workspace-action"
                 >
                   <Download size={12} />
                   Download
@@ -518,7 +515,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
               <a href="#versions" onClick={() => {
                 const panel = document.getElementById('versions');
                 if (panel instanceof HTMLDetailsElement) panel.open = true;
-              }} className="inline-flex h-9 items-center rounded-md border border-white/10 bg-white/5 px-3 text-[11px] hover:bg-white/10">
+              }} className="workspace-action">
                 Versions
               </a>
               {track.audio_url && (
@@ -576,7 +573,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 overrides. Empty fields inherit the producer's
                 profile-level defaults from /settings. Shown on the
                 Client variant share page. */}
-            <TrackPanel title="Store">
+            <TrackPanel title="Store" lazy>
               <TrackListingEditor track={track} onSaved={fetchData} />
             </TrackPanel>
 
@@ -585,7 +582,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
                 bass / other) so a producer-variant share can expose
                 per-stem downloads. Each slot is independent so a
                 single-stem re-upload doesn't reset the others. */}
-            <TrackPanel title="Stems">
+            <TrackPanel title="Stems" lazy>
               <StemUploader
                 trackId={track.id}
                 initial={stems ? {
@@ -623,7 +620,7 @@ export default function TrackDetailPage({ params: paramsPromise }: { params: Pro
         <TrackPanel id={LYRICS_ANCHOR} title="Lyrics Studio">
           <LyricsStudio title={track.title} key={track.id} trackId={track.id} />
         </TrackPanel>
-        <TrackPanel title="Topline">
+        <TrackPanel title="Topline" lazy>
           <ToplineRecorder trackId={track.id} />
         </TrackPanel>
           </div>

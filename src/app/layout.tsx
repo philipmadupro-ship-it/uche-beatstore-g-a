@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#090907',
+  themeColor: '#090909',
   colorScheme: 'dark',
   // `viewportFit: cover` lets the page paint under the iOS notch /
   // home-indicator. We pair this with safe-area-inset padding on the
@@ -81,7 +81,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="font-sans bg-[#090907] text-white min-h-screen selection:bg-white selection:text-white"
+        className="font-sans bg-[#090909] text-white min-h-screen selection:bg-white selection:text-white"
       >
         <QueryProvider>
           {children}

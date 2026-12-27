@@ -14,10 +14,10 @@ const TYPE_OPTIONS: { value: TrackType; label: string }[] = [
 ];
 
 const STATUS_OPTIONS: { value: TrackStatus; label: string; active: string; dot: string }[] = [
-  { value: 'maq',        label: 'MAQ',        active: 'bg-[#1f1a10] text-[#c8a47a] border-[#3d3020]/40', dot: 'bg-[#c8a47a]' },
+  { value: 'maq',        label: 'MAQ',        active: 'bg-[#1F1F1F] text-[#d0d0d0] border-[#3D3D3D]/40', dot: 'bg-[#d0d0d0]' },
   { value: 'needs_work', label: 'WIP',        active: 'bg-[#1f1a0a] text-white border-[#3a2f1f]',   dot: 'bg-white' },
   { value: 'finished',   label: 'Finished',   active: 'bg-[#0a1f0a] text-[#8ecf9f] border-[#1f3a1f]',   dot: 'bg-[#8ecf9f]' },
-  { value: 'archived',   label: 'Archived',   active: 'bg-[#0D0D0A] text-white/60 border-white/10',   dot: 'bg-white/40' },
+  { value: 'archived',   label: 'Archived',   active: 'bg-[#0D0D0D] text-white/60 border-white/10',   dot: 'bg-white/40' },
 ];
 
 // All 12 chromatic pitch classes in circle-of-fifths order so adjacent
@@ -143,7 +143,7 @@ export function TrackMetadataEditor({ track, onPatch, onRatingChange }: Props) {
             onBlur={commitBpm}
             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
             placeholder="—"
-            className="bg-[#090907] border border-white/10 rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-white focus:outline-none focus:border-white/30 w-16 text-center tabular-nums"
+            className="bg-[#090909] border border-white/10 rounded-lg px-2 py-1 text-[11px] font-mono font-bold text-white focus:outline-none focus:border-white/30 w-16 text-center tabular-nums"
           />
           <button
             onClick={() => {
@@ -170,9 +170,9 @@ export function TrackMetadataEditor({ track, onPatch, onRatingChange }: Props) {
                     className={`flex-1 py-1.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-wide border transition-all ${
                       active
                         ? isMinor
-                          ? 'bg-[#1f1a10] border-[#3d3020]/50 text-[#c8a47a]'
-                          : 'bg-[#1f1a10] border-[#3d3020]/60 text-[#c8a47a]'
-                        : 'bg-[#090907] border-white/10 text-white/40 hover:border-white/20 hover:text-white/60'
+                          ? 'bg-[#1F1F1F] border-[#3D3D3D]/50 text-[#d0d0d0]'
+                          : 'bg-[#1F1F1F] border-[#3D3D3D]/60 text-[#d0d0d0]'
+                        : 'bg-[#090909] border-white/10 text-white/40 hover:border-white/20 hover:text-white/60'
                     }`}
                   >
                     {k}
@@ -197,8 +197,8 @@ export function TrackMetadataEditor({ track, onPatch, onRatingChange }: Props) {
                 className={`px-3 py-1.5 text-[9px] font-mono uppercase tracking-wider transition-colors ${
                   active
                     ? s.value === 'minor'
-                      ? 'bg-[#1f1a10] text-[#c8a47a]'
-                      : 'bg-[#1f1a10] text-[#c8a47a]'
+                      ? 'bg-[#1F1F1F] text-[#d0d0d0]'
+                      : 'bg-[#1F1F1F] text-[#d0d0d0]'
                     : 'bg-transparent text-white/40 hover:text-white/60'
                 }`}
               >

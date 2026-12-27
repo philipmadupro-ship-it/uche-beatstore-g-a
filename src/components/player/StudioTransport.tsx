@@ -44,7 +44,7 @@ export function StudioTransport({ time, bpm, playing, canPlay, buffering, title,
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const pulse = playing && !reduced && bpm ? Math.exp(-(time % (60 / bpm)) / 0.16) : 0;
-    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.67 : 0.82);
+    drawTransport(ctx, '#f2f2f2', width / 2, height / 2, compact, pulse, playing, shuffle, repeating, mobile ? 0.60 : 0.72);
   }, [width, height, compact, mobile, time, bpm, playing, reduced, shuffle, repeating]);
 
   const target = 'relative grid h-full flex-1 place-items-center rounded-md transition-colors hover:bg-white/5 active:bg-white/10 aria-pressed:bg-white/10 focus-visible:outline focus-visible:outline-white';

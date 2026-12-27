@@ -44,8 +44,8 @@ export default function UpdatePasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#090907] p-4 text-white">
-      <div className="w-full max-w-sm space-y-6 bg-[#0D0D0A] p-8 rounded-lg border border-white/10">
+    <div className="flex min-h-screen items-center justify-center bg-[#090909] p-4 text-white">
+      <div className="w-full max-w-sm space-y-6 bg-[#0D0D0D] p-8 rounded-lg border border-white/10">
         <div className="text-center">
           <div className="mx-auto mb-4 w-12 h-12 rounded-full bg-white/10 border border-white/20 flex items-center justify-center">
             <Lock className="w-5 h-5 text-white" />
@@ -70,7 +70,7 @@ export default function UpdatePasswordPage() {
                 disabled={isLoading}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-[#090907] border border-white/10 px-3 py-2 pr-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors"
+                className="w-full bg-[#090909] border border-white/10 px-3 py-2 pr-10 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors"
                 placeholder="••••••••"
               />
               <button
@@ -101,7 +101,7 @@ export default function UpdatePasswordPage() {
               disabled={isLoading}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full bg-[#090907] border ${
+              className={`w-full bg-[#090909] border ${
                 confirmPassword && confirmPassword !== password ? 'border-red-500/50' : 'border-white/10'
               } px-3 py-2 text-white placeholder-white/30 focus:outline-none focus:border-white/30 rounded disabled:opacity-50 transition-colors`}
               placeholder="••••••••"

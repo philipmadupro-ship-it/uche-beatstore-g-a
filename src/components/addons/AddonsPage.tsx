@@ -39,7 +39,7 @@ export function AddonsPage() {
           const probe = probeOf(a);
           const installed = probe.state === 'installed';
           return (
-            <li key={a.id} className="flex flex-col rounded-xl border border-white/10 bg-[#0D0D0A] p-5">
+            <li key={a.id} className="flex flex-col rounded-xl border border-white/10 bg-[#0D0D0D] p-5">
               <div className="flex items-center gap-2">
                 <Puzzle size={14} className="text-white/40" />
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-white">{a.name}</h2>

@@ -227,7 +227,7 @@ export function LayerView({
     const { fit, mask, radius } = imageCropDefaults(layer);
     if (!layer.src) {
       return (
-        <div className="grid h-full w-full place-items-center border border-dashed border-white/20 bg-[#0D0D0A] text-center text-white/40">
+        <div className="grid h-full w-full place-items-center border border-dashed border-white/20 bg-[#0D0D0D] text-center text-white/40">
           <span className="grid place-items-center gap-1">
             <ImageIcon size={Math.max(16, 60 * zoom)} />
             <span className="px-2 text-[10px] uppercase tracking-[0.14em]">Drop an image</span>
@@ -312,7 +312,7 @@ export function LayerView({
           event.stopPropagation();
           if (event.key === 'Escape') onEditDone?.();
         }}
-        className="h-full w-full resize-none bg-[#090907]/90 p-1 outline outline-1 outline-[#F2F2F0]"
+        className="h-full w-full resize-none bg-[#090909]/90 p-1 outline outline-1 outline-[#F2F2F0]"
         style={typeStyle}
       />
     );

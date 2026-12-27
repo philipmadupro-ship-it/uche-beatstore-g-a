@@ -1,5 +1,8 @@
 'use client';
 
+import { TrackWidgets } from './TrackWidgets';
+import { LyricsStudio } from '@/components/lyrics/LyricsStudio';
+import { ToplineRecorder } from '@/components/lyrics/ToplineRecorder';
 import { TrackPanel } from '@/components/ui/TrackPanel';
 import { Track } from '@/lib/types';
 import {
@@ -408,7 +411,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   return true;
                 }}
                 maxLength={200}
-                className="mb-2 -mx-1 px-1 text-2xl font-heading uppercase leading-tight tracking-tight text-white"
+                className="mb-2 -mx-1 px-1 text-[28px] font-heading uppercase leading-tight tracking-tight text-white"
                 inputClassName="text-xl font-black uppercase tracking-tighter"
               />
               {/* Key / BPM / type meta strip */}
@@ -446,8 +449,8 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                   className="tap p-1.5 bg-white/[0.04] rounded-md border border-white/[0.06] hover:border-white/20 text-white hover:text-white transition-colors"
                 >
                   {currentTrack?.id === track.id && isPlaying
-                    ? <Pause size={16} fill="currentColor" />
-                    : <Play size={16} fill="currentColor" className="ml-0.5" />}
+                    ? <Pause size={14} />
+                    : <Play size={14} className="ml-0.5" />}
                 </button>
               )}
               <button aria-label="Close track details" onClick={onClose} className="text-white/60 hover:text-white transition-colors p-2 bg-white/[0.04] rounded-xl border border-white/[0.06] hover:border-white/20">
@@ -615,6 +618,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
 
               {/* Asset Intelligence — extracted to drawer/TrackAnalysisSection. */}
               <div className="mx-4 my-3">
+                <TrackWidgets track={track} onUpdate={onUpdate} onStems={onUpdate} />
                 <TrackPanel title="Asset Intelligence">
                   <TrackAnalysisSection track={track} onUpdate={onUpdate} />
                 </TrackPanel>
@@ -651,6 +655,9 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 </div>
               )}
 
+              {/* Actions — extracted to drawer/DrawerActionList. */}
+              <DrawerActionList actions={actions} onAction={handleAction} disabled={isDeleting} defaultVisible={DRAWER_PRIMARY_ACTIONS} />
+              <div key={track.id} className="mx-4 my-3">
               {/* Version history */}
               <TrackVersionsPanel
                 trackId={track.id}
@@ -661,8 +668,13 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 }}
               />
 
-              {/* Actions — extracted to drawer/DrawerActionList. */}
-              <DrawerActionList actions={actions} onAction={handleAction} disabled={isDeleting} defaultVisible={DRAWER_PRIMARY_ACTIONS} />
+                <TrackPanel title="Lyrics Studio" lazy>
+                  <LyricsStudio title={track.title} trackId={track.id} />
+                </TrackPanel>
+                <TrackPanel title="Topline" lazy>
+                  <ToplineRecorder trackId={track.id} />
+                </TrackPanel>
+              </div>
             </>
           )}
         </div>

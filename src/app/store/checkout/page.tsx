@@ -299,7 +299,7 @@ function CheckoutContent() {
 
   if (items.length === 0 && !isProjectPurchase) {
     return (
-      <div className="min-h-screen bg-[#090907] px-6 py-10 text-white">
+      <div className="min-h-screen bg-[#090909] px-6 py-10 text-white">
         <div className="mx-auto flex min-h-[78vh] max-w-xl flex-col items-center justify-center text-center">
           <div className="mb-6 grid size-20 place-items-center rounded-[20px] border border-white/10 bg-white/[0.04]">
             <ShoppingBag size={26} className="text-white/80" />
@@ -411,7 +411,7 @@ function CheckoutContent() {
                     inputMode="email"
                     aria-invalid={emailError ? 'true' : 'false'}
                     aria-describedby={emailError ? 'checkout-email-error' : 'checkout-email-help'}
-                    className={`w-full bg-[#090907] border rounded-xl py-3 pl-10 pr-4 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 transition-colors ${emailError ? 'border-red-500/50 focus:border-red-500' : 'border-white/10 focus:border-white/20'
+                    className={`w-full bg-[#090909] border rounded-xl py-3 pl-10 pr-4 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 transition-colors ${emailError ? 'border-red-500/50 focus:border-red-500' : 'border-white/10 focus:border-white/20'
                       }`}
                     required
                   />
@@ -576,7 +576,7 @@ function CheckoutContent() {
             <ul className="divide-y divide-white/[0.03] px-5 max-h-[280px] overflow-y-auto">
               {items.map((i) => (
                 <li key={i.id} className="py-4 flex gap-3.5 items-start">
-                  <div className="relative w-12 h-12 rounded-lg bg-[#090907] border border-white/10 overflow-hidden shrink-0">
+                  <div className="relative w-12 h-12 rounded-lg bg-[#090909] border border-white/10 overflow-hidden shrink-0">
                     <ArtworkFallback src={i.track.cover_url} seed={i.track.id} kind="track" sizes="48px" className="w-full h-full object-cover">
                       <Music size={16} aria-hidden="true" />
                     </ArtworkFallback>
@@ -594,7 +594,7 @@ function CheckoutContent() {
               ))}
             </ul>
           ) : (
-            <div className="px-5 py-5 bg-[#090907]/30 border-b border-white/[0.04]">
+            <div className="px-5 py-5 bg-[#090909]/30 border-b border-white/[0.04]">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0">
                   <Package size={20} className="text-white" />
@@ -612,7 +612,7 @@ function CheckoutContent() {
 
           {/* Promo code */}
           {!isProjectPurchase && (
-            <div className="px-5 py-3 bg-[#090907]/30 border-t border-white/[0.04]">
+            <div className="px-5 py-3 bg-[#090909]/30 border-t border-white/[0.04]">
               {promoTerms ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -635,7 +635,7 @@ function CheckoutContent() {
                     onChange={(e) => setPromoCode(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkPromo(); } }}
                     placeholder="Promo code"
-                    className="min-h-10 flex-1 rounded-lg border border-white/10 bg-[#090907] px-3 py-2 text-[11px] uppercase text-white placeholder:text-white/40 focus:border-white/20 focus:outline-none"
+                    className="min-h-10 flex-1 rounded-lg border border-white/10 bg-[#090909] px-3 py-2 text-[11px] uppercase text-white placeholder:text-white/40 focus:border-white/20 focus:outline-none"
                   />
                   <button
                     onClick={checkPromo}
@@ -654,7 +654,7 @@ function CheckoutContent() {
 
           {/* Totals (only for track cart; Stripe shows amount for project) */}
           {!isProjectPurchase && (
-            <div className="px-5 py-4 bg-[#090907]/40 border-t border-white/[0.04] space-y-1">
+            <div className="px-5 py-4 bg-[#090909]/40 border-t border-white/[0.04] space-y-1">
               <div className="flex justify-between items-center text-[9px] font-mono text-white/40 uppercase tracking-wider">
                 <span>Subtotal</span>
                 <span>{usd(subtotal)}</span>
@@ -760,7 +760,7 @@ function CheckoutContent() {
           on small screens where the order-summary column is collapsed. The
           extra pb-32 on the grid above reserves the space so the bar
           doesn't cover the last form fields. */}
-      <div className="lg:hidden fixed left-0 right-0 bottom-0 z-30 bg-[#090907]/95 backdrop-blur border-t border-white/10 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3" role="status" aria-live="polite">
+      <div className="lg:hidden fixed left-0 right-0 bottom-0 z-30 bg-[#090909]/95 backdrop-blur border-t border-white/10 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3" role="status" aria-live="polite">
         <div className="min-w-0">
           <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/40">
             {isProjectPurchase ? 'Project bundle' : `${items.length} item${items.length === 1 ? '' : 's'}`}
@@ -790,7 +790,7 @@ export default function CheckoutPage() {
     // Checkout works from the cart, not a catalogue, so it fetches the
     // producer's artwork rather than receiving it with page data.
     <PublicArtworkThemeProvider>
-    <div className="min-h-screen bg-[#090907] text-white pt-4 pb-20">
+    <div className="min-h-screen bg-[#090909] text-white pt-4 pb-20">
       <Suspense fallback={
         <div className="min-h-[70vh] flex items-center justify-center">
           <Loader2 size={24} className="animate-spin text-white/40" />

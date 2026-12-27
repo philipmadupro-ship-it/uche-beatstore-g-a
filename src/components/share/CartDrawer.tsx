@@ -73,7 +73,7 @@ export function CartDrawer({ shareToken, sharePassword }: CartDrawerProps) {
  className="fixed right-0 top-0 bottom-0 w-full sm:w-[400px] bg-white/[0.02] border-l border-white/10 z-50 flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.9)] ui-drawer-right duration-300 focus:outline-none"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-white/10 bg-[#0e0c09]">
+        <div className="flex items-center justify-between px-6 py-5 border-b border-white/10 bg-[#0E0E0E]">
           <div className="flex items-center gap-3">
             <ShoppingCart size={16} className="text-white" />
             <h2 className="text-[13px] font-bold uppercase tracking-[0.15em] text-white">
@@ -155,7 +155,7 @@ export function CartDrawer({ shareToken, sharePassword }: CartDrawerProps) {
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-white/10 px-6 py-6 space-y-4 bg-[#0e0c09]">
+          <div className="border-t border-white/10 px-6 py-6 space-y-4 bg-[#0E0E0E]">
             {/* Total */}
             <div className="flex items-baseline justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-white/60">Total</span>

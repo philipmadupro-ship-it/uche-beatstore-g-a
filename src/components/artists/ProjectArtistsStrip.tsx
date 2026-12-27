@@ -95,7 +95,7 @@ export function ProjectArtistsStrip({ projectId, refreshKey, onDecisions }: {
         {artists.map((a) => {
           const live = a.portal && !a.portal.revoked && a.link.in_portal;
           return (
-            <div key={a.contact.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0A] py-1 pl-1 pr-2">
+            <div key={a.contact.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0D] py-1 pl-1 pr-2">
               <Link href={`/contacts/${a.contact.id}?tab=projects`} className="flex items-center gap-2 rounded-lg pr-1 hover:bg-white/[0.06]">
                 <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.06] text-[11px] text-white/80">
                   {a.contact.avatar_url

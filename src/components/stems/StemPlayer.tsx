@@ -89,7 +89,7 @@ export function StemPlayer({ vocalsUrl, drumsUrl, bassUrl, otherUrl }: StemPlaye
   };
 
   const StemRow = ({ name, iconColor }: { name: string, iconColor: string }) => (
-    <div className="flex flex-col gap-3 p-6 bg-[#090907] border border-white/10 rounded-2xl">
+    <div className="flex flex-col gap-3 p-6 bg-[#090909] border border-white/10 rounded-2xl">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className={`w-2 h-2 rounded-full ${iconColor}`} />
@@ -112,7 +112,7 @@ export function StemPlayer({ vocalsUrl, drumsUrl, bassUrl, otherUrl }: StemPlaye
   );
 
   return (
-    <div className="space-y-4 bg-[#0D0D0A] p-8 rounded-3xl border border-white/10">
+    <div className="space-y-4 bg-[#0D0D0D] p-8 rounded-3xl border border-white/10">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.3em] text-white">Stem Mixer</h3>

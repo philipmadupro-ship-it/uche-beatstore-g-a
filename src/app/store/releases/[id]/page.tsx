@@ -73,14 +73,14 @@ export default function StoreReleasePage({ params }: { params: Promise<{ id: str
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-white/40" />
       </div>
     );
   }
   if (isError || !data) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40">
         <Disc3 size={36} />
         <p className="text-[13px]">This release is not on the store.</p>
         <Link href="/store" className="text-[11px] underline hover:text-white">← Back to store</Link>
@@ -156,7 +156,7 @@ export default function StoreReleasePage({ params }: { params: Promise<{ id: str
                 onMouseLeave={() => setHovered((v) => (v === t.id ? null : v))}
                 className={`grid grid-cols-[44px_minmax(0,1fr)_auto] gap-3 items-center px-4 md:px-6 py-2.5 rounded-2xl transition-colors ${cur ? 'bg-white/[0.05]' : 'hover:bg-white/[0.04]'}`}
               >
-                <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090907] border border-white/[0.06] shrink-0">
+                <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090909] border border-white/[0.06] shrink-0">
                   <ArtworkFallback src={t.cover_url} seed={t.id} kind="track" sizes="40px" className="object-cover">
                     <Music size={14} aria-hidden="true" />
                   </ArtworkFallback>

@@ -24,7 +24,7 @@ export function IconGallery() {
           {concepts.map((concept) => {
             const Icon = ICONS[concept];
             return (
-              <li key={concept} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-3">
+              <li key={concept} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-3">
                 <Icon size={ICON_SIZE.lg} aria-hidden className="shrink-0 text-white/80" />
                 <div className="min-w-0">
                   <p className="truncate text-[11px] text-white/80">{iconLabel(concept)}</p>
@@ -42,7 +42,7 @@ export function IconGallery() {
           {(Object.keys(ICON_SIZE) as (keyof typeof ICON_SIZE)[]).map((role) => {
             const Icon = ICONS.store;
             return (
-              <li key={role} className="flex w-32 flex-col items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0A] p-3">
+              <li key={role} className="flex w-32 flex-col items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0D] p-3">
                 <Icon size={ICON_SIZE[role]} aria-hidden className="text-white/80" />
                 <p className="text-[11px] text-white/80">{role}</p>
                 <p className="font-mono text-[10px] text-white/40">{ICON_SIZE[role]}px</p>
@@ -58,7 +58,7 @@ export function IconGallery() {
           {(Object.keys(ICON_STROKE) as (keyof typeof ICON_STROKE)[]).map((name) => {
             const Icon = ICONS.success;
             return (
-              <li key={name} className="flex w-32 flex-col items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0A] p-3">
+              <li key={name} className="flex w-32 flex-col items-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0D] p-3">
                 <Icon size={ICON_SIZE.xl} strokeWidth={ICON_STROKE[name]} aria-hidden className="text-white/80" />
                 <p className="text-[11px] text-white/80">{name}</p>
                 <p className="font-mono text-[10px] text-white/40">{ICON_STROKE[name]}</p>

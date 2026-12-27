@@ -356,7 +356,7 @@ export function DropZone({ playlistId, onUploadSuccess, openRef, variant = 'full
             ? 'border-white/30 bg-white/10 scale-[0.99] shadow-[0_0_40px_rgba(231,215,190,0.08)]'
             : allDone
               ? 'border-green-500/40 bg-green-500/[0.03]'
-              : 'border-white/10 hover:border-white/30 hover:bg-[#0e0c09]'}
+              : 'border-white/10 hover:border-white/30 hover:bg-[#0E0E0E]'}
         `}
       >
         <input {...getInputProps()} />
@@ -378,7 +378,7 @@ export function DropZone({ playlistId, onUploadSuccess, openRef, variant = 'full
                   }`}
                 >
                   {/* Format icon */}
-                  <div className="w-8 h-8 rounded-lg bg-[#090907] border border-white/10 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#090909] border border-white/10 flex items-center justify-center shrink-0">
                     <FileAudio size={14} className="text-white/40" />
                   </div>
 
@@ -406,8 +406,8 @@ export function DropZone({ playlistId, onUploadSuccess, openRef, variant = 'full
                       {!card.analyzing && card.key && (
                         <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded ${
                           card.scale === 'minor'
-                            ? 'text-[#c8a47a] bg-[#1f1a10]/50 border border-[#3d3020]/25'
-                            : 'text-[#c8a47a] bg-[#1f1a10]/50 border border-[#3d3020]/30'
+                            ? 'text-[#d0d0d0] bg-[#1F1F1F]/50 border border-[#3D3D3D]/25'
+                            : 'text-[#d0d0d0] bg-[#1F1F1F]/50 border border-[#3D3D3D]/30'
                         }`}>
                           {card.key}{card.scale === 'minor' ? 'm' : ''}
                         </span>

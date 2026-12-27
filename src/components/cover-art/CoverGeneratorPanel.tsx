@@ -171,7 +171,7 @@ export function CoverGeneratorPanel({ palette, styleName, tags, onGenerated }: P
           onChange={(e) => setPrompt(e.target.value)}
           rows={3}
           placeholder="Describe the artwork — subject, texture, light…"
-          className="w-full resize-y border border-white/10 bg-[#090907] p-2.5 text-[11px] text-white/90 placeholder:text-white/25 focus-visible:border-white/70 focus-visible:outline-none"
+          className="w-full resize-y border border-white/10 bg-[#090909] p-2.5 text-[11px] text-white/90 placeholder:text-white/25 focus-visible:border-white/70 focus-visible:outline-none"
         />
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
@@ -226,7 +226,7 @@ export function CoverGeneratorPanel({ palette, styleName, tags, onGenerated }: P
           value={avoid}
           onChange={(e) => setAvoid(e.target.value)}
           placeholder="faces, people, clutter…"
-          className="w-full border border-white/10 bg-[#090907] p-2 text-[11px] text-white/90 placeholder:text-white/25 focus-visible:border-white/70 focus-visible:outline-none"
+          className="w-full border border-white/10 bg-[#090909] p-2 text-[11px] text-white/90 placeholder:text-white/25 focus-visible:border-white/70 focus-visible:outline-none"
         />
       </div>
 
@@ -234,7 +234,7 @@ export function CoverGeneratorPanel({ palette, styleName, tags, onGenerated }: P
         type="button"
         onClick={generate}
         disabled={busy || !prompt.trim() || !provider}
-        className="flex w-full items-center justify-center gap-2 border border-white/70 bg-white/80 px-3 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#090907] transition disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-white/25"
+        className="flex w-full items-center justify-center gap-2 border border-white/70 bg-white/80 px-3 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#090909] transition disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-transparent disabled:text-white/25"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
         {busy ? 'Generating…' : 'Generate cover'}

@@ -104,12 +104,12 @@ export function BatchVideoPage() {
       />
 
       {!schemaReady && (
-        <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-3 text-sm text-white/60">
+        <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-3 text-sm text-white/60">
           Cloud rendering needs its database update (migration 208) before videos can be queued.
         </p>
       )}
 
-      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0A] p-5 md:grid-cols-2">
+      <section className="grid gap-6 rounded-xl border border-white/10 bg-[#0D0D0D] p-5 md:grid-cols-2">
         <PresetBar kind="video" settings={settings} onApply={setSettings} />
         <div className="space-y-4">
           <Segmented label="Format" value={settings.aspect} options={VISUALIZER_ASPECTS} onChange={(aspect) => setSettings((s) => ({ ...s, aspect }))} show={(v) => (v === '9:16' ? '9:16 Reels' : '16:9 YouTube')} />

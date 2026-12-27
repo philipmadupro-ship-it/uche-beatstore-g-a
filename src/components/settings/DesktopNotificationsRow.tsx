@@ -106,7 +106,7 @@ export function DesktopNotificationsRow() {
         <p className="mt-0.5 text-[10px] text-[var(--text-readable)]">{description}</p>
       </div>
       <div className={`w-9 h-5 rounded-full relative transition-colors ${on ? 'bg-[#6DC6A4]' : 'bg-white/[0.05] border border-white/20'}`}>
-        <div className={`w-3.5 h-3.5 rounded-full absolute top-[3px] transition-all ${on ? 'right-[3px] bg-[#090907]' : 'left-[3px] bg-white/40'}`} />
+        <div className={`w-3.5 h-3.5 rounded-full absolute top-[3px] transition-all ${on ? 'right-[3px] bg-[#090909]' : 'left-[3px] bg-white/40'}`} />
       </div>
     </button>
   );

@@ -46,7 +46,7 @@ interface CreatorDefaults {
 interface Props {
   track: ListingTrack;
   /** Called after a successful save so the parent can re-fetch if it cares. */
-  onSaved?: () => void;
+  onSaved?: (patch: Partial<ListingTrack>) => void;
 }
 
 export function TrackListingEditor({ track, onSaved }: Props) {
@@ -225,7 +225,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
       }
       setRecentlySaved(field);
       setTimeout(() => setRecentlySaved((cur) => (cur === field ? null : cur)), 2000);
-      onSaved?.();
+      onSaved?.(payload);
       return true;
     } catch (err) {
       console.error('Track update failed:', err);
@@ -302,7 +302,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
       return;
     }
     setStoreListed(nextState);
-    await persist('store_listed', nextState);
+    if (!await persist('store_listed', nextState)) { setStoreListed(!nextState); return; }
     toast.success(nextState ? 'Beat published to public storefront!' : 'Beat unpublished from storefront.');
   };
 
@@ -316,7 +316,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
       if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error || `HTTP ${res.status}`); }
       setExclusiveSold(false); setStoreListed(true);
       toast.success('Re-listed', 'Exclusive lock cleared and the beat is live again.');
-      onSaved?.();
+      onSaved?.({ exclusive_sold: false, store_listed: true });
     } catch (err) {
       toast.error("Couldn't re-list", err instanceof Error ? err.message : 'Try again');
     } finally { setSaving(null); }
@@ -325,7 +325,7 @@ export function TrackListingEditor({ track, onSaved }: Props) {
   const scheduleDrop = async () => {
     if (!scheduleInput) return;
     const iso = new Date(scheduleInput).toISOString();
-    await persist('scheduled_publish_at', iso);
+    if (!await persist('scheduled_publish_at', iso)) return;
     setScheduleInput('');
     toast.success('Drop scheduled', `Goes live ${new Date(iso).toLocaleString()}.`);
   };
@@ -723,7 +723,7 @@ function PriceInput({
       <div className="relative">
         <DollarSign size={10} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none" />
         <input
-          type="number" min={0} step="0.01" value={value}
+          aria-label={label} type="number" min={0} step="0.01" value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={(e) => onCommit(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}

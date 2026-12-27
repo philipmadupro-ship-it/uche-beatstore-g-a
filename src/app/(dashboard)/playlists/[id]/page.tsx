@@ -353,13 +353,13 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
                 onChange={(e) => setTempTitle(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleRename()}
               />
-              <button type="button" aria-label="Save playlist title" onClick={handleRename} className="grid h-10 w-10 place-items-center rounded-md text-white hover:bg-[#0D0D0A]"><Check size={15} /></button>
-              <button type="button" aria-label="Cancel title edit" onClick={() => { setIsEditingTitle(false); setTempTitle(playlist?.name || ''); }} className="grid h-10 w-10 place-items-center rounded-md text-white/50 hover:bg-[#0D0D0A]"><X size={15} /></button>
+              <button type="button" aria-label="Save playlist title" onClick={handleRename} className="grid h-10 w-10 place-items-center rounded-md text-white hover:bg-[#0D0D0D]"><Check size={15} /></button>
+              <button type="button" aria-label="Cancel title edit" onClick={() => { setIsEditingTitle(false); setTempTitle(playlist?.name || ''); }} className="grid h-10 w-10 place-items-center rounded-md text-white/50 hover:bg-[#0D0D0D]"><X size={15} /></button>
             </div>
           ) : (
             <div className="flex items-start gap-2">
               <h1 className="min-w-0 flex-1 break-words font-heading text-2xl font-medium leading-tight text-white">{playlist?.name}</h1>
-              <button type="button" aria-label="Edit playlist title" onClick={() => setIsEditingTitle(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-white/50 hover:bg-[#0D0D0A] hover:text-white">
+              <button type="button" aria-label="Edit playlist title" onClick={() => setIsEditingTitle(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-white/50 hover:bg-[#0D0D0D] hover:text-white">
                 <Pencil size={14} />
               </button>
             </div>
@@ -407,8 +407,8 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
                     onChange={(e) => setTempTitle(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleRename()}
                   />
-                  <button aria-label="Save name" onClick={handleRename} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white"><Check size={14} /></button>
-                  <button aria-label="Cancel rename" onClick={() => { setIsEditingTitle(false); setTempTitle(playlist?.name || ''); }} className="p-1.5 rounded hover:bg-[#0D0D0A] text-white/50"><X size={14} /></button>
+                  <button aria-label="Save name" onClick={handleRename} className="p-1.5 rounded hover:bg-[#0D0D0D] text-white"><Check size={14} /></button>
+                  <button aria-label="Cancel rename" onClick={() => { setIsEditingTitle(false); setTempTitle(playlist?.name || ''); }} className="p-1.5 rounded hover:bg-[#0D0D0D] text-white/50"><X size={14} /></button>
                 </div>
               ) : (
                 <div className="group flex items-center gap-2 mb-3">
@@ -441,7 +441,7 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
                     rows={4}
                     maxLength={2000}
                     placeholder="What's this playlist about? Late-night drives, gospel chops, etc."
-                    className="w-full bg-[#090907] border border-white/20 rounded-lg px-3 py-2.5 text-[14px] font-light leading-[1.7] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 resize-none"
+                    className="w-full bg-[#090909] border border-white/20 rounded-lg px-3 py-2.5 text-[14px] font-light leading-[1.7] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 resize-none"
                   />
                   <p className="mt-1 text-[9px] font-mono text-white/40">
                     {tempDescription.length}/2000 · ⌘/Ctrl+Enter to save
@@ -537,10 +537,10 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
         )}
 
         {/* Track list */}
-        <div className="mb-24 pb-1 sm:mb-32 sm:border-y sm:border-[#24211B]">
+        <div className="mb-24 pb-1 sm:mb-32 sm:border-y sm:border-[#242424]">
           {/* Search + tag chips */}
           {tracks.length > 0 && (
-            <div className="space-y-2 py-2 sm:border-b sm:border-[#24211B] sm:px-4 sm:py-3">
+            <div className="space-y-2 py-2 sm:border-b sm:border-[#242424] sm:px-4 sm:py-3">
               <div className="relative max-w-xs">
                 <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
                 <input value={trackSearch} onChange={(e) => setTrackSearch(e.target.value)} placeholder="Search tracks or tags…"
@@ -592,7 +592,7 @@ export default function PlaylistDetailPage({ params: paramsPromise }: { params: 
               are `TrackCard`, which renders six. They could not line up at any
               breakpoint, and the labels named columns TrackCard stopped drawing
               — "Added" and "Tags" had no corresponding cell at all. */}
-          <div className={`hidden md:grid ${TRACK_ROW_GRID} h-8 items-center gap-4 border border-transparent border-b-[#24211B] px-3 text-[9px] font-mono uppercase tracking-wider text-white/40`}>
+          <div className={`hidden md:grid ${TRACK_ROW_GRID} h-8 items-center gap-4 border border-transparent border-b-[#242424] px-3 text-[9px] font-mono uppercase tracking-wider text-white/40`}>
             <span className="text-center">#</span>
             <span>Title</span>
             <span className="hidden md:block">Tags · Store</span>

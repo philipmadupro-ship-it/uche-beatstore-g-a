@@ -58,7 +58,7 @@ export function NumberField({
             if (Number.isNaN(next)) return;
             onChange(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next)));
           }}
-          className="h-9 w-full border border-white/10 bg-[#090907] px-2 text-sm tabular-nums text-white/90 outline-none focus:border-white/40"
+          className="h-9 w-full border border-white/10 bg-[#090909] px-2 text-sm tabular-nums text-white/90 outline-none focus:border-white/40"
         />
         {suffix ? (
           <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[10px] text-white/40">{suffix}</span>
@@ -108,7 +108,7 @@ export function ColorField({ label, value, onChange }: {
   return (
     <label className="grid gap-1.5">
       <FieldLabel>{label}</FieldLabel>
-      <span className="flex items-center gap-2 border border-white/10 bg-[#090907] p-1">
+      <span className="flex items-center gap-2 border border-white/10 bg-[#090909] p-1">
         <input
           type="color"
           value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'}

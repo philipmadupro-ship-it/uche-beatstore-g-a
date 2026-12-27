@@ -83,7 +83,7 @@ export default function EmbedPage({ params }: { params: Promise<{ id: string }> 
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#090907] text-white/60 text-[13px] font-mono">
+      <div className="min-h-screen flex items-center justify-center bg-[#090909] text-white/60 text-[13px] font-mono">
         Track unavailable.
       </div>
     );
@@ -91,7 +91,7 @@ export default function EmbedPage({ params }: { params: Promise<{ id: string }> 
 
   return (
     <ArtworkThemeProvider theme={artworkTheme}>
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center p-3">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center p-3">
         {track ? <EmbedCard track={track} /> : <CardSkeleton />}
         {topLevel && track && <EmbedSnippet id={id} />}
       </div>

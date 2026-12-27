@@ -49,7 +49,7 @@ export function StartWorkspace({ contactId, contactName, onStarted, onCancel }: 
   };
 
   return (
-    <section aria-labelledby="start-ws" className="rounded-xl border border-white/10 bg-[#0D0D0A] p-5" data-testid="start-workspace">
+    <section aria-labelledby="start-ws" className="rounded-xl border border-white/10 bg-[#0D0D0D] p-5" data-testid="start-workspace">
       <h2 id="start-ws" className="flex items-center gap-2 text-[13px] text-white/80"><Layers size={13} aria-hidden="true" /> Start a workspace for {contactName}</h2>
       <p className="mt-1 text-[11px] text-white/40">A workspace links {contactName} to projects and gives them one private portal. Nothing is sent until you share.</p>
       <form

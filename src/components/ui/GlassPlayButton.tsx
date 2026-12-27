@@ -60,7 +60,7 @@ export function GlassPlayButton({
       data-playing={playing ? 'true' : 'false'}
       className={`
         glass-play glass-play-surface grid ${box} shrink-0 place-items-center
-        overflow-hidden rounded-full
+        overflow-hidden rounded-md
         focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent
         disabled:cursor-not-allowed disabled:opacity-40
         ${className}
@@ -69,7 +69,7 @@ export function GlassPlayButton({
       {/* Specular sweep across the top half — the "wet glass" read. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-full bg-gradient-to-b from-white/[0.22] to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/[0.22] to-transparent"
       />
       {/* Crisp rim highlight. */}
       <span

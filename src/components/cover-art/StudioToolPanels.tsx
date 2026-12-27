@@ -231,7 +231,7 @@ export function SourcePanel({
             >
               <span
                 className="block h-8 w-8 bg-cover bg-center"
-                style={option.coverUrl ? { backgroundImage: `url(${option.coverUrl})` } : { background: '#0D0D0A' }}
+                style={option.coverUrl ? { backgroundImage: `url(${option.coverUrl})` } : { background: '#0D0D0D' }}
               />
               <span className="min-w-0">
                 <span className="block truncate text-[11px] text-white/90">{option.label}</span>
@@ -404,7 +404,7 @@ export function ExportPanel({
             value={settings.filename}
             onChange={(event) => onSettings({ filename: event.target.value })}
             aria-label="Export filename"
-            className="h-9 w-full border border-white/10 bg-[#090907] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
+            className="h-9 w-full border border-white/10 bg-[#090909] px-2 text-[11px] text-white/90 outline-none focus:border-white/40"
           />
         </label>
 

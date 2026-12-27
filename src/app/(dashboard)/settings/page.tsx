@@ -278,7 +278,7 @@ function ToggleRow({ title, description, on, onToggle }: { title: string; descri
           pill with no visible thumb, so the only way to read the switch was to
           remember which side it started on. */}
       <div className={`w-9 h-5 rounded-full relative transition-colors ${on ? 'bg-[#6DC6A4]' : 'bg-white/[0.05] border border-white/20'}`}>
-        <div className={`w-3.5 h-3.5 rounded-full absolute top-[3px] transition-all ${on ? 'right-[3px] bg-[#090907]' : 'left-[3px] bg-white/40'}`} />
+        <div className={`w-3.5 h-3.5 rounded-full absolute top-[3px] transition-all ${on ? 'right-[3px] bg-[#090909]' : 'left-[3px] bg-white/40'}`} />
       </div>
     </button>
   );

@@ -72,7 +72,7 @@ export default function AccountSignInPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#090907] p-4 text-white">
+    <div className="flex min-h-screen items-center justify-center bg-[#090909] p-4 text-white">
       <div className="w-full max-w-sm">
         <Link
           href="/store"
@@ -82,7 +82,7 @@ export default function AccountSignInPage() {
           Back to store
         </Link>
 
-        <div className="bg-[#0D0D0A] rounded-lg border border-white/10 p-8 space-y-6">
+        <div className="bg-[#0D0D0D] rounded-lg border border-white/10 p-8 space-y-6">
           <div className="text-center">
             <h1 className="text-2xl font-bold tracking-tight uppercase text-white">U2C Beatstore</h1>
             <p className="mt-2 text-sm text-white/80">
@@ -140,7 +140,7 @@ export default function AccountSignInPage() {
                       placeholder="you@example.com"
                       autoComplete="email"
                       disabled={disabled}
-                      className="w-full bg-[#090907] border border-white/10 rounded pl-9 pr-3 py-2.5 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 disabled:opacity-50 transition-colors"
+                      className="w-full bg-[#090909] border border-white/10 rounded pl-9 pr-3 py-2.5 text-[13px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 disabled:opacity-50 transition-colors"
                     />
                   </div>
                 </div>

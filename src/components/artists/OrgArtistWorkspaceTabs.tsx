@@ -35,7 +35,7 @@ import type { OrgArtistWorkspace, OrgWorkspaceProject, OrgWorkspaceRelease } fro
 import { WorkspaceTabBar, useUrlTab } from './ArtistWorkspaceTabs';
 
 const LABEL = 'text-[10px] font-mono uppercase tracking-[0.2em] text-white/40';
-const EMPTY = 'rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-8 text-center text-[11px] text-white/40';
+const EMPTY = 'rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-8 text-center text-[11px] text-white/40';
 
 function readTab(): OrgWorkspaceTab {
   if (typeof window === 'undefined') return 'overview';
@@ -129,7 +129,7 @@ function OverviewTab({ workspace, base, onOpen }: { workspace: OrgArtistWorkspac
         {!workspace.releasesReady ? (
           <p className="text-[11px] text-white/40">Releases need migration 144 applied on Supabase.</p>
         ) : next ? (
-          <button type="button" onClick={() => onOpen('releases')} className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-3 text-left transition-colors hover:border-white/20">
+          <button type="button" onClick={() => onOpen('releases')} className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-3 text-left transition-colors hover:border-white/20">
             <span className="min-w-0 truncate text-[13px] text-white/80">{next.title}</span>
             <span className="shrink-0 text-[11px] text-white/40">{releaseMeta(next)}</span>
           </button>
@@ -161,7 +161,7 @@ function restrictedSongsText(n: number): string {
 
 function ProjectCardMini({ project, href }: { project: OrgWorkspaceProject; href: string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-3 transition-colors hover:border-white/20">
+    <Link href={href} className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-3 transition-colors hover:border-white/20">
       <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
         <ArtworkFallback src={project.cover_url} seed={project.id} kind="project" sizes="48px" className="object-cover">
           <Layers size={16} className="text-white/30" aria-hidden="true" />
@@ -186,7 +186,7 @@ function ProjectsTab({ workspace, base }: { workspace: OrgArtistWorkspace; base:
   return (
     <ul className="space-y-3">
       {workspace.projects.map((p) => (
-        <li key={p.id} className="rounded-xl border border-white/10 bg-[#0D0D0A] p-4" data-testid={`ows-project-${p.id}`}>
+        <li key={p.id} className="rounded-xl border border-white/10 bg-[#0D0D0D] p-4" data-testid={`ows-project-${p.id}`}>
           <div className="flex items-start gap-3">
             <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
               <ArtworkFallback src={p.cover_url} seed={p.id} kind="project" sizes="56px" className="object-cover">
@@ -218,7 +218,7 @@ function SongsTab({ orgId, workspace, base }: { orgId: string; workspace: OrgArt
       {songs.length === 0 && restrictedSongs === 0 ? (
         <p className={EMPTY}>No songs yet. Upload a demo for {workspace.contact.name} and it lands in their Inbox.</p>
       ) : songs.length > 0 ? (
-        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0A]">
+        <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-[#0D0D0D]">
           {songs.map((s) => (
             <li key={s.id} className="flex items-center gap-3 px-3 py-3" data-testid={`ows-song-${s.id}`}>
               <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
@@ -255,7 +255,7 @@ function ReleasesTab({ orgId, workspace, base }: { orgId: string; workspace: Org
   return (
     <ul className="space-y-3">
       {workspace.releases.map((r) => (
-        <li key={r.id} className="rounded-xl border border-white/10 bg-[#0D0D0A] p-4" data-testid={`ows-release-${r.id}`}>
+        <li key={r.id} className="rounded-xl border border-white/10 bg-[#0D0D0D] p-4" data-testid={`ows-release-${r.id}`}>
           <div className="flex items-baseline justify-between gap-3">
             <p className="min-w-0 truncate text-[14px] text-white/90">{r.title}</p>
             <p className="shrink-0 text-[11px] text-white/40">{releaseMeta(r)}</p>

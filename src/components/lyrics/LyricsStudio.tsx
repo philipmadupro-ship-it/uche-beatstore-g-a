@@ -338,8 +338,8 @@ export function LyricsStudio({ trackId, title }: Props) {
       {/* toolbar — quiet header: title, live count, autosave state, version/history */}
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-gradient-to-b from-white/[0.07] to-white/[0.025]">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-heading text-lg text-white" title={title}>{title || 'Lyrics'}</h3>
-          <div className="flex flex-wrap items-center gap-x-2 font-mono text-[10px] text-white/65">
+          <h3 className="line-clamp-2 break-words font-heading text-[24px] @lg:text-[28px] leading-tight text-white" title={title}>{title || 'Lyrics'}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-white/65">
             <span>{stats.words}w · {stats.syllables} syl</span>
             <SaveBadge status={status} error={error} />
           </div>
@@ -366,9 +366,70 @@ export function LyricsStudio({ trackId, title }: Props) {
         </button>
       </div>
 
+      {/* History */}
+      {showHistory && (
+        <div className="border-t border-[#222222] bg-[#090909]">
+          <div className="flex items-center justify-between px-4 h-9 border-b border-[#222222]">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-white/80">
+              Version history · {history.length}
+            </span>
+            <button aria-label="Close lyrics history" onClick={() => setShowHistory(false)} className="text-white/40 hover:text-white">
+              <X size={11} />
+            </button>
+          </div>
+          <div className="max-h-[200px] overflow-y-auto">
+            {history.length === 0 ? (
+              <p className="text-[10px] text-white/40 px-4 py-3">No prior versions yet.</p>
+            ) : (
+              history.map((h, i) => {
+                const isPreview = historyPreview === h;
+                return (
+                  <div
+                    key={i}
+                    className={`px-4 py-2 border-b border-[#242424] last:border-b-0 flex items-start gap-3 ${
+                      isPreview ? 'bg-white/[0.02]' : ''
+                    }`}
+                  >
+                    <Hash size={9} className="text-white/30 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] font-mono text-white/80">
+                        {new Date(h.at).toLocaleString()}
+                      </p>
+                      <p className="text-[10px] text-white/40 truncate font-mono">
+                        {h.content.split('\n').slice(0, 1).join(' ')}
+                        <span className="text-white/40"> · {h.content.length} chars</span>
+                      </p>
+                      {isPreview && (
+                        <pre className="mt-2 text-[10px] text-white/80 whitespace-pre-wrap font-mono max-h-[120px] overflow-y-auto bg-[#090909] border border-white/10 rounded p-2">
+                          {h.content}
+                        </pre>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => setHistoryPreview(isPreview ? null : h)}
+                        className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-1 rounded border border-white/10 text-white/80 hover:text-white hover:border-white/20"
+                      >
+                        {isPreview ? 'Hide' : 'Preview'}
+                      </button>
+                      <button
+                        onClick={() => restoreEntry(h)}
+                        className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-1 rounded border border-white/10 text-white hover:bg-white/10 hover:border-white/20 flex items-center gap-1"
+                      >
+                        <RefreshCw size={9} /> Restore
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Section quick-insert — keeps structure light + secondary. Click drops
           a header at the caret. */}
-      <div className="flex items-center gap-1 px-3 py-2 border-b border-white/10 overflow-x-auto no-scrollbar">
+      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-white/10">
         <span className="hidden sm:inline text-[9px] font-mono uppercase tracking-[0.2em] text-white/30 shrink-0">Section</span>
         {QUICK_SECTIONS.map((s) => (
           <button
@@ -385,7 +446,7 @@ export function LyricsStudio({ trackId, title }: Props) {
         {/* editor — the calm writing surface; gutter is borderless + faint so
             the lyrics are the only thing with weight. Section lines show a
             small accent marker instead of a syllable count. */}
-        <div className="relative min-h-[320px] @2xl:min-h-[430px] bg-black focus-within:ring-1 focus-within:ring-inset focus-within:ring-white/20">
+        <div className="relative min-h-[clamp(240px,38dvh,360px)] @2xl:min-h-[430px] bg-black focus-within:ring-1 focus-within:ring-inset focus-within:ring-white/20">
           <div className="absolute inset-0 grid grid-cols-[32px_1fr] sm:grid-cols-[40px_1fr] overflow-hidden">
             <div ref={gutter} aria-hidden className="py-3 sm:py-4 overflow-hidden pointer-events-none select-none">
               {stats.lineSyl.map((n, i) => (
@@ -429,7 +490,7 @@ Everything autosaves.`}
                 value={lookupWord}
                 onChange={(e) => setLookupWord(e.target.value.trim().toLowerCase())}
                 aria-label="Word lookup" placeholder="Find a word"
-                className="min-w-0 flex-1 rounded-md bg-black/50 px-2 text-[13px] text-white placeholder:text-white/50 focus:outline-none border border-white/15 focus:border-white/40 py-2"
+                className="min-w-0 flex-1 rounded-md bg-black/50 px-2 text-base @2xl:text-[13px] text-white placeholder:text-white/50 focus:outline-none border border-white/15 focus:border-white/40 py-2"
               />
               {lookupWord && (
                 <button aria-label="Clear lookup" onClick={() => setLookupWord('')} className="text-white/40 hover:text-white">
@@ -455,7 +516,7 @@ Everything autosaves.`}
             </div>
           </div>
 
-          <div className="flex-1 max-h-[260px] lg:max-h-none overflow-y-auto">
+          <div className="flex-1 max-h-[260px] @2xl:max-h-[340px] overflow-y-auto">
             {/* Tool results */}
             <div className="px-3 py-2">
               <div className="flex items-center justify-between mb-2">
@@ -603,66 +664,7 @@ Everything autosaves.`}
         </div>
       </div>
 
-      {/* History */}
-      {showHistory && (
-        <div className="border-t border-[#222222] bg-[#090909]">
-          <div className="flex items-center justify-between px-4 h-9 border-b border-[#222222]">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-white/80">
-              Version history · {history.length}
-            </span>
-            <button aria-label="Close lyrics history" onClick={() => setShowHistory(false)} className="text-white/40 hover:text-white">
-              <X size={11} />
-            </button>
-          </div>
-          <div className="max-h-[200px] overflow-y-auto">
-            {history.length === 0 ? (
-              <p className="text-[10px] text-white/40 px-4 py-3">No prior versions yet.</p>
-            ) : (
-              history.map((h, i) => {
-                const isPreview = historyPreview === h;
-                return (
-                  <div
-                    key={i}
-                    className={`px-4 py-2 border-b border-[#242424] last:border-b-0 flex items-start gap-3 ${
-                      isPreview ? 'bg-white/[0.02]' : ''
-                    }`}
-                  >
-                    <Hash size={9} className="text-white/30 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] font-mono text-white/80">
-                        {new Date(h.at).toLocaleString()}
-                      </p>
-                      <p className="text-[10px] text-white/40 truncate font-mono">
-                        {h.content.split('\n').slice(0, 1).join(' ')}
-                        <span className="text-white/40"> · {h.content.length} chars</span>
-                      </p>
-                      {isPreview && (
-                        <pre className="mt-2 text-[10px] text-white/80 whitespace-pre-wrap font-mono max-h-[120px] overflow-y-auto bg-[#090909] border border-white/10 rounded p-2">
-                          {h.content}
-                        </pre>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => setHistoryPreview(isPreview ? null : h)}
-                        className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-1 rounded border border-white/10 text-white/80 hover:text-white hover:border-white/20"
-                      >
-                        {isPreview ? 'Hide' : 'Preview'}
-                      </button>
-                      <button
-                        onClick={() => restoreEntry(h)}
-                        className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-1 rounded border border-white/10 text-white hover:bg-white/10 hover:border-white/20 flex items-center gap-1"
-                      >
-                        <RefreshCw size={9} /> Restore
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
+
     </div>
   );
 }

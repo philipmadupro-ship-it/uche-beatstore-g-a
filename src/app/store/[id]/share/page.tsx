@@ -64,7 +64,7 @@ export default function VerticalSharePage({
 }) {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={20} className="animate-spin text-white/40" />
       </div>
     }>
@@ -240,12 +240,12 @@ function VerticalShareContent({
         return;
       }
       // Background — accent gradient over dark
-      ctx.fillStyle = '#090907';
+      ctx.fillStyle = '#090909';
       ctx.fillRect(0, 0, 1080, 1920);
       const gradient = ctx.createLinearGradient(0, 0, 0, 1920);
       gradient.addColorStop(0, `${accent}55`);
       gradient.addColorStop(0.55, 'rgba(10,9,7,0.92)');
-      gradient.addColorStop(1, '#090907');
+      gradient.addColorStop(1, '#090909');
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, 1080, 1920);
 
@@ -324,14 +324,14 @@ function VerticalShareContent({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={20} className="animate-spin text-white/40" />
       </div>
     );
   }
   if (isError || !track) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
         <Music size={28} />
         <p className="text-[14px]">This share preview isn&apos;t available.</p>
         <Link href="/store" className="text-[11px] underline hover:text-white">Back to store</Link>
@@ -394,7 +394,7 @@ function VerticalShareContent({
           aria-hidden
           className="absolute inset-0"
           style={{
-            background: `linear-gradient(180deg, ${accent}55 0%, rgba(10,9,7,0.85) 50%, #090907 100%)`,
+            background: `linear-gradient(180deg, ${accent}55 0%, rgba(10,9,7,0.85) 50%, #090909 100%)`,
           }}
         />
 

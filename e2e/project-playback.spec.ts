@@ -339,7 +339,8 @@ test.describe('dashboard player', () => {
     await player.getByRole('button', { name: 'Next track' }).click();
     await expectPlaying(page, 2);
     const start = (await audible(page))[0].time;
-    await player.getByRole('link', { name: 'Lyrics Studio' }).click();
+    await player.getByRole('button', { name: 'Track actions' }).click();
+    await page.getByRole('menuitem', { name: /Lyrics Studio/ }).click();
     await expect(page).toHaveURL('/library/' + song.id + '#lyrics');
     await expect(page.locator('#lyrics[open]')).toBeFocused();
     await expectPlaying(page, 2, start);

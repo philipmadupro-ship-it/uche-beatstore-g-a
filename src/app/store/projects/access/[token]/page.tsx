@@ -7,7 +7,7 @@
  * Apple Vision Pro music-app aesthetic (glassmorphism card, top tab
  * nav, integrated cover panel, track rows with tag chip + heart +
  * actions menu). Keeps the project's antigravity palette — warm
- * dark glass on `#090907`, accent `#FFFFFF`.
+ * dark glass on `#090909`, accent `#FFFFFF`.
  *
  * The 24-byte hex token in the URL is the access code; the email's
  * link is the secret.
@@ -246,7 +246,7 @@ export default function ProjectAccessPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-white/40" />
       </div>
     );
@@ -254,7 +254,7 @@ export default function ProjectAccessPage({
 
   if (invalid || !project) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40 px-6">
         <Lock size={36} />
         <p className="text-[14px] text-center max-w-sm">
           This access link is invalid or has expired. Check the email it came from for the latest code.
@@ -444,7 +444,7 @@ function TrackList({
               className={`relative grid grid-cols-[44px_minmax(0,1fr)_auto] md:grid-cols-[44px_minmax(0,1.4fr)_minmax(0,1fr)_70px_28px_28px] gap-3 items-center px-4 md:px-6 py-2.5 rounded-2xl transition-colors ${isCur ? 'bg-white/[0.05]' : 'hover:bg-white/[0.04]'}`}
             >
               {/* Cover with hover-play overlay */}
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090907] border border-white/[0.06] shrink-0">
+              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-[#090909] border border-white/[0.06] shrink-0">
                 {t.cover_url
                   ? <Image src={t.cover_url} alt="" width={40} height={40} className="w-full h-full object-cover" unoptimized />
                   : <div className="w-full h-full flex items-center justify-center text-white/40"><Music size={14} /></div>}

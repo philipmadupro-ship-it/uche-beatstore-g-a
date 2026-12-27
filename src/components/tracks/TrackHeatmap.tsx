@@ -109,12 +109,12 @@ export function TrackHeatmap({ trackId, durationSeconds }: TrackHeatmapProps) {
   return (
     <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] relative overflow-hidden">
       {/* Abstract background subtle pattern */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#c8a47a]/[0.02] to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#d0d0d0]/[0.02] to-transparent pointer-events-none" />
 
       <div className="flex items-center justify-between mb-4 relative z-10">
         <div>
           <h4 className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/60 flex items-center gap-1.5">
-            <TrendingUp size={11} className="text-[#c8a47a]" />
+            <TrendingUp size={11} className="text-[#d0d0d0]" />
             Audience Heatmap Analytics
           </h4>
           <p className="text-[10px] text-white/40 mt-0.5 font-bold uppercase tracking-widest">
@@ -140,7 +140,7 @@ export function TrackHeatmap({ trackId, durationSeconds }: TrackHeatmapProps) {
       ) : (
         <div className="space-y-4">
           {/* Heat Density Bar Chart */}
-          <div className="h-16 flex items-end gap-[2px] w-full pt-4 relative bg-[#090907]/40 border border-white/10 p-3 rounded-xl overflow-hidden">
+          <div className="h-16 flex items-end gap-[2px] w-full pt-4 relative bg-[#090909]/40 border border-white/10 p-3 rounded-xl overflow-hidden">
             {heatmapData.map((val, idx) => {
               const pct = val > 0 ? (val / maxVal) * 100 : 8; // subtle baseline noise
               const isHot = val === maxVal && val > 0;
@@ -153,9 +153,9 @@ export function TrackHeatmap({ trackId, durationSeconds }: TrackHeatmapProps) {
                   <div
                     className={`w-full h-full rounded-sm transition-all duration-300 ${
                       isHot
-                        ? 'bg-[#c8a47a] shadow-[0_0_8px_rgba(127,119,221,0.5)]'
+                        ? 'bg-[#d0d0d0] shadow-[0_0_8px_rgba(127,119,221,0.5)]'
                         : val > 0
-                          ? 'bg-gradient-to-t from-[#c8a47a]/40 to-[#c8a47a]/80 hover:from-[#c8a47a]/60 hover:to-[#c8a47a]'
+                          ? 'bg-gradient-to-t from-[#d0d0d0]/40 to-[#d0d0d0]/80 hover:from-[#d0d0d0]/60 hover:to-[#d0d0d0]'
                           : 'bg-white/20'
                     }`}
                   />
@@ -177,7 +177,7 @@ export function TrackHeatmap({ trackId, durationSeconds }: TrackHeatmapProps) {
               </div>
               <div className="text-right">
                 <span className="text-white/40 font-mono uppercase tracking-wider text-[9px] block">Peak Density Count</span>
-                <span className="text-[#c8a47a] font-bold font-mono tracking-tight mt-0.5 block">{hotSpotInfo.pings} coordinates</span>
+                <span className="text-[#d0d0d0] font-bold font-mono tracking-tight mt-0.5 block">{hotSpotInfo.pings} coordinates</span>
               </div>
             </div>
           )}

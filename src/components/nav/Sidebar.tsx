@@ -141,7 +141,7 @@ export function Sidebar() {
   useRealtimeTable({ table: 'projects', onChange: fetchProjects });
 
   return (
-    <aside className="w-60 h-screen bg-[#090907] border-r border-white/10 flex flex-col fixed left-0 top-0 z-30">
+    <aside className="w-60 h-screen bg-[#090909] border-r border-white/10 flex flex-col fixed left-0 top-0 z-30">
       {/* Brand + Activity bell. The bell opens a slide-in panel listing
           the last 7 days of uploads / comments / sends / ratings — same
           stream the calendar page uses, surfaced here for everyday
@@ -194,7 +194,7 @@ export function Sidebar() {
           )}
           {/* Results dropdown */}
           {searchQuery && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-[#0e0c09] border border-white/10 rounded-lg overflow-hidden z-50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+            <div className="absolute top-full left-0 right-0 mt-1 bg-[#0E0E0E] border border-white/10 rounded-lg overflow-hidden z-50 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
               {searchLoading ? (
                 <div className="px-3 py-3 text-[10px] font-mono text-white/40 text-center">Searching…</div>
               ) : searchResults.length === 0 ? (
@@ -219,7 +219,7 @@ export function Sidebar() {
                             <span className="text-[9px] font-mono text-white/50 uppercase">{t.type}</span>
                             {t.key && (
                               <span className={`text-[9px] font-mono font-bold px-1 rounded ${
-                                t.scale === 'minor' ? 'text-[#c8a47a]' : 'text-[#c8a47a]'
+                                t.scale === 'minor' ? 'text-[#d0d0d0]' : 'text-[#d0d0d0]'
                               }`}>
                                 {t.key}{t.scale === 'minor' ? 'm' : ''}
                               </span>
@@ -254,7 +254,7 @@ export function Sidebar() {
               title={item.description}
               className={`flex items-center gap-3 px-3 py-2 rounded-md text-[11px] transition-colors ${
                 active
-                  ? 'bg-[#0D0D0A] text-white'
+                  ? 'bg-[#0D0D0D] text-white'
                   : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
               }`}
             >
@@ -292,7 +292,7 @@ export function Sidebar() {
                     className={cn(
                       'flex items-center gap-3 px-3 py-1.5 rounded-md text-[11px] transition-colors',
                       active
-                        ? 'bg-[#0D0D0A] text-white'
+                        ? 'bg-[#0D0D0D] text-white'
                         : 'text-white/60 hover:text-white hover:bg-white/[0.04]',
                     )}
                   >

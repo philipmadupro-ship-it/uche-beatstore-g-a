@@ -227,7 +227,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
         aria-modal="true"
         aria-label={`Share — ${contentTitle}`}
         tabIndex={-1}
- className="w-full max-w-[640px] max-h-[90vh] flex flex-col rounded-2xl overflow-hidden ui-pop-up duration-500 bg-gradient-to-b from-[#121214]/95 via-[#0e0e10]/95 to-[#090907]/98 backdrop-blur-2xl border border-white/[0.06] shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)_inset] focus:outline-none"
+ className="w-full max-w-[640px] max-h-[90vh] flex flex-col rounded-2xl overflow-hidden ui-pop-up duration-500 bg-gradient-to-b from-[#121214]/95 via-[#0e0e10]/95 to-[#090909]/98 backdrop-blur-2xl border border-white/[0.06] shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)_inset] focus:outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative p-6 border-b border-white/[0.04] overflow-hidden">
@@ -284,7 +284,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                       className={`flex flex-col gap-1 px-3 py-3 rounded-lg border text-left transition-all ${
                         active
                           ? 'bg-white/10 border-white/50 text-white'
-                          : 'bg-[#090907] border-white/10 text-white/80 hover:border-white/20'
+                          : 'bg-[#090909] border-white/10 text-white/80 hover:border-white/20'
                       }`}
                     >
                       <span className="text-[11px] font-medium">{k.label}</span>
@@ -308,7 +308,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                       className={`flex flex-col gap-1 px-3 py-3 rounded-lg border text-left transition-all ${
                         active
                           ? 'bg-white/10 border-white/50 text-white'
-                          : 'bg-[#090907] border-white/10 text-white/80 hover:border-white/20'
+                          : 'bg-[#090909] border-white/10 text-white/80 hover:border-white/20'
                       }`}
                     >
                       <Icon size={13} />
@@ -349,7 +349,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
                 />
               )}
               <ToggleRow
@@ -369,7 +369,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                     { value: '14', label: '14 days' },
                     { value: '30', label: '30 days' },
                   ]}
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-white/50"
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-xs text-white focus:outline-none focus:border-white/50"
                 />
               )}
             </div>
@@ -381,7 +381,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="e.g. Label A&R"
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
                 />
               </div>
               <div>
@@ -393,7 +393,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                   value={invitedEmail}
                   onChange={(e) => setInvitedEmail(e.target.value)}
                   placeholder="them@example.com"
-                  className="w-full bg-[#090907] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
+                  className="w-full bg-[#090909] border border-white/10 rounded-md px-3 py-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/50"
                 />
               </div>
             </div>
@@ -458,7 +458,7 @@ export function ContentShareModal({ contentType, contentId, contentTitle, coverU
                     <div
                       key={s.id}
                       className={`group flex items-center gap-3 px-3 py-2.5 rounded-md border ${
-                        revoked || expired ? 'bg-[#090907] border-[#161616] opacity-50' : 'bg-[#090907] border-white/10 hover:border-white/20'
+                        revoked || expired ? 'bg-[#090909] border-[#161616] opacity-50' : 'bg-[#090909] border-white/10 hover:border-white/20'
                       } transition-all`}
                     >
                       <div className="w-7 h-7 rounded bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
@@ -540,7 +540,7 @@ function ToggleRow({ icon, label, active, onToggle }: { icon: React.ReactNode; l
     <button
       onClick={onToggle}
       className={`w-full flex items-center justify-between px-3 py-2 rounded-md border transition-colors ${
-        active ? 'bg-white/10 border-white/20 text-white' : 'bg-[#090907] border-white/10 text-white/80 hover:border-white/20'
+        active ? 'bg-white/10 border-white/20 text-white' : 'bg-[#090909] border-white/10 text-white/80 hover:border-white/20'
       }`}
     >
       <span className="flex items-center gap-2 text-[11px] font-medium">

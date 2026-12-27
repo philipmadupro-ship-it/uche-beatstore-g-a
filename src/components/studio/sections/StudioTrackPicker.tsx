@@ -31,22 +31,22 @@ export function StudioTrackPicker({
   const activeTrack = activeId ? tracks.find((t) => t.id === activeId) : null;
 
   return (
-    <aside className="flex max-h-[360px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black lg:h-[calc(100vh-220px)] lg:max-h-none">
+    <aside className="flex max-h-[360px] flex-col overflow-hidden rounded-xl border border-white/10 bg-black lg:h-[calc(100vh-220px)] lg:max-h-none">
       <div className="p-3 border-b border-white/10">
         <div className="relative">
-          <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30" />
+          <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/65" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tracks"
-            className="w-full bg-black border border-white/10 rounded-md py-1.5 pl-7 pr-2 text-[11px] text-white placeholder:text-white/30 focus:outline-none focus:border-white/20"
+            className="w-full bg-black border border-white/10 rounded-md py-1.5 pl-7 pr-2 text-[11px] text-white placeholder:text-white/65 focus:outline-none focus:border-white/20"
           />
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 size={14} className="animate-spin text-white/40" />
+            <Loader2 size={14} className="animate-spin text-white/65" />
           </div>
         ) : search.trim().length === 0 ? (
           // Empty-by-default: studio is for *focus*, not browsing. The
@@ -57,14 +57,14 @@ export function StudioTrackPicker({
           <div className="px-3 py-8 text-center">
             {activeTrack ? (
               <>
-                <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/30 mb-3">Now loaded</p>
+                <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/65 mb-3">Now loaded</p>
                 <button
                   onClick={() => onPick(activeTrack.id)}
                   className="mb-4 flex w-full items-center gap-3 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-left"
                 >
                   <TrackThumb track={activeTrack} active />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] text-white truncate">
+                    <p className="text-[13px] text-white truncate">
                       {activeTrack.title}
                     </p>
                     <p className="mt-0.5 text-[9px] font-mono uppercase tracking-wider text-white/60">
@@ -72,20 +72,20 @@ export function StudioTrackPicker({
                     </p>
                   </div>
                 </button>
-                <p className="text-[10px] leading-relaxed text-white/40">Type to swap tracks.</p>
+                <p className="text-[10px] leading-relaxed text-white/65">Type to swap tracks.</p>
               </>
             ) : (
               <>
                 <div className="w-10 h-10 mx-auto mb-3 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center">
-                  <Search size={14} className="text-white/30" />
+                  <Search size={14} className="text-white/65" />
                 </div>
                 <p className="text-[11px] text-white/60 mb-1">Search to load a track</p>
-                <p className="text-[10px] leading-relaxed text-white/30">Search or send from Library.</p>
+                <p className="text-[10px] leading-relaxed text-white/65">Search or send from Library.</p>
               </>
             )}
           </div>
         ) : tracks.length === 0 ? (
-          <p className="text-center text-[11px] text-white/40 py-12">No matches</p>
+          <p className="text-center text-[11px] text-white/65 py-12">No matches</p>
         ) : (
           tracks.map((t) => (
             <button
@@ -97,10 +97,10 @@ export function StudioTrackPicker({
             >
               <TrackThumb track={t} active={activeId === t.id} />
               <div className="min-w-0 flex-1">
-                <p className={`text-[11px] truncate ${activeId === t.id ? 'text-white' : 'text-white'}`}>
+                <p className={`text-[13px] truncate ${activeId === t.id ? 'text-white' : 'text-white'}`}>
                   {t.title}
                 </p>
-                <p className="text-[9px] font-mono text-white/40 uppercase tracking-wider">
+                <p className="text-[9px] font-mono text-white/65 uppercase tracking-wider">
                   {t.bpm ? `${t.bpm} BPM` : '— BPM'} · {t.key || '—'}
                 </p>
               </div>
@@ -135,7 +135,7 @@ function TrackThumb({ track, active = false }: { track: Track; active?: boolean 
 
   return (
     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-neutral-900">
-      <Music2 size={12} className={active ? 'text-white' : 'text-white/40'} />
+      <Music2 size={12} className={active ? 'text-white' : 'text-white/65'} />
     </div>
   );
 }

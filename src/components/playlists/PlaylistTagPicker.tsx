@@ -17,7 +17,7 @@ export function PlaylistTagPicker({ playlistId }: { playlistId: string }) {
     setCustomTag('');
   };
   return (
-    <div className="space-y-5 p-4 bg-[#0D0D0A] border border-white/10 rounded-2xl w-full max-w-sm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+    <div className="space-y-5 p-4 bg-[#0D0D0D] border border-white/10 rounded-2xl w-full max-w-sm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
       <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/50">Playlist tags</h3>
       {Object.entries(TAG_TAXONOMY).map(([category, options]) => (
         <div key={category} className="space-y-2">
@@ -38,7 +38,7 @@ export function PlaylistTagPicker({ playlistId }: { playlistId: string }) {
       <form onSubmit={handleAddCustom} className="pt-4 border-t border-white/10">
         <div className="relative group">
           <input type="text" value={customTag} onChange={(e) => setCustomTag(e.target.value)} placeholder="ADD CUSTOM TAG..."
-            className="w-full bg-[#090907] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-[10px] font-bold uppercase tracking-widest text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 transition-all" />
+            className="w-full bg-[#090909] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-[10px] font-bold uppercase tracking-widest text-white placeholder:text-white/40 focus:outline-none focus:border-white/50 transition-all" />
           <Plus size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 group-focus-within:text-white transition-colors" />
         </div>
       </form>

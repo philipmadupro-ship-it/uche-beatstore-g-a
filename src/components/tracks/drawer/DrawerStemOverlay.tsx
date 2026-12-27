@@ -59,14 +59,14 @@ export function DrawerStemOverlay({ open, status, error, onRetry, data, onClose 
           </div>
           <button
             onClick={onClose}
-            className="bg-[#0D0D0A] border border-white/10 hover:border-red-500/50 hover:text-red-500 p-3 sm:p-4 shrink-0 rounded-2xl text-white/40 transition-all transform hover:rotate-90"
+            className="bg-[#0D0D0D] border border-white/10 hover:border-red-500/50 hover:text-red-500 p-3 sm:p-4 shrink-0 rounded-2xl text-white/40 transition-all transform hover:rotate-90"
           >
             <X size={28} />
           </button>
         </div>
 
         {status === 'queued' || status === 'processing' ? (
-          <div className="bg-[#0D0D0A] border border-white/10 rounded-[2rem] sm:rounded-[3rem] p-10 sm:p-32 flex flex-col items-center justify-center gap-8 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+          <div className="bg-[#0D0D0D] border border-white/10 rounded-[2rem] sm:rounded-[3rem] p-10 sm:p-32 flex flex-col items-center justify-center gap-8 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
             <div className="relative">
               <div className="w-24 h-24 border-4 border-white/20 border-t-white rounded-full animate-spin" />
               <Scissors className="absolute inset-0 m-auto text-white" size={32} />
@@ -83,7 +83,7 @@ export function DrawerStemOverlay({ open, status, error, onRetry, data, onClose 
             </div>
           </div>
         ) : status === 'failed' ? (
-          <div className="bg-[#0D0D0A] border border-white/10 rounded-[2rem] sm:rounded-[3rem] p-10 sm:p-24 flex flex-col items-center justify-center gap-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+          <div className="bg-[#0D0D0D] border border-white/10 rounded-[2rem] sm:rounded-[3rem] p-10 sm:p-24 flex flex-col items-center justify-center gap-6 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
             <TriangleAlert className="text-[#ff8b73]" size={40} />
             <div className="text-center max-w-md" role="alert">
               <p className="text-xl font-black text-white uppercase tracking-widest mb-2">Stem split failed</p>

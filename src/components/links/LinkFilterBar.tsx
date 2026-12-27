@@ -91,7 +91,7 @@ export function LinkFilterBar({
             onChange={(e) => onSearch(e.target.value)}
             placeholder="Search title, token, kind…"
             aria-label="Search links"
-            className="w-full rounded-full border border-white/10 bg-[#090907] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/30 focus:border-white/50 focus:outline-none"
+            className="w-full rounded-full border border-white/10 bg-[#090909] py-2 pl-8 pr-3 text-[11px] text-white transition-colors placeholder:text-white/30 focus:border-white/50 focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -116,7 +116,7 @@ export function LinkFilterBar({
             onChange={(v) => onSort(v as LinkSort)}
             options={LINK_SORTS.map((s) => ({ value: s, label: SORT_LABEL[s] }))}
             align="right"
-            className="rounded-full border border-white/10 bg-[#090907] px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-white/80"
+            className="rounded-full border border-white/10 bg-[#090909] px-3 py-2 text-[10px] font-mono uppercase tracking-wider text-white/80"
           />
         </div>
       </div>

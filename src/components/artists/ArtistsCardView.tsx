@@ -59,7 +59,7 @@ export function ArtistsCardView({ artists, ready, failed, kind = 'artist', linkF
   if (artists === null) return <p className="py-16 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">Loading {noun.many}…</p>;
   if (artists.length === 0) {
     return (
-      <p className={kind === 'artist' ? 'mx-auto max-w-md py-16 text-center text-[11px] text-white/40' : 'rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-5 text-center text-[11px] text-white/40'}>
+      <p className={kind === 'artist' ? 'mx-auto max-w-md py-16 text-center text-[11px] text-white/40' : 'rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-5 text-center text-[11px] text-white/40'}>
         {emptyText ?? noun.empty}
       </p>
     );
@@ -88,7 +88,7 @@ export function ArtistsCardView({ artists, ready, failed, kind = 'artist', linkF
           a.portal?.live ? (a.portal.lastViewedAt ? `opened ${relativeDays(a.portal.lastViewedAt)}` : 'portal not opened') : a.portal ? 'portal revoked' : null,
         ].filter(Boolean).join(' · ');
         const href = hrefOf(a.contact.id);
-        const cardClass = 'flex h-full flex-col gap-3 rounded-xl border border-white/10 bg-[#0D0D0A] p-4';
+        const cardClass = 'flex h-full flex-col gap-3 rounded-xl border border-white/10 bg-[#0D0D0D] p-4';
         const body = (
           <>
             <div className="flex items-center gap-3">

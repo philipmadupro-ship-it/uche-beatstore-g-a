@@ -59,7 +59,7 @@ export function RulerBar({
         onPressRuler((local - offset) / zoom);
       }}
       className={cn(
-        'absolute z-20 select-none overflow-hidden bg-[#0D0D0A] text-white/40',
+        'absolute z-20 select-none overflow-hidden bg-[#0D0D0D] text-white/40',
         horizontal
           ? 'left-0 top-0 border-b border-white/10'
           : 'left-0 top-0 border-r border-white/10',
@@ -140,7 +140,7 @@ export function RulerCorner({ onClear, hasGuides }: { onClear: () => void; hasGu
       disabled={!hasGuides}
       title={hasGuides ? 'Clear all guides' : 'No guides to clear'}
       aria-label="Clear all guides"
-      className="absolute left-0 top-0 z-30 grid place-items-center border-b border-r border-white/10 bg-[#0D0D0A] text-white/30 transition-colors enabled:hover:text-white/90 disabled:cursor-default"
+      className="absolute left-0 top-0 z-30 grid place-items-center border-b border-r border-white/10 bg-[#0D0D0D] text-white/30 transition-colors enabled:hover:text-white/90 disabled:cursor-default"
       style={{ width: RULER_SIZE, height: RULER_SIZE }}
     >
       <span aria-hidden className="block size-1.5 border-b border-r border-current" />

@@ -99,7 +99,7 @@ function MiniNumber({ label, value, min, max, width = 52, onChange }: {
           onChange(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next)));
         }}
         style={{ width }}
-        className="h-7 border border-white/10 bg-[#090907] px-1.5 text-[11px] tabular-nums text-white/90 outline-none focus:border-white/40"
+        className="h-7 border border-white/10 bg-[#090909] px-1.5 text-[11px] tabular-nums text-white/90 outline-none focus:border-white/40"
       />
     </label>
   );
@@ -147,7 +147,7 @@ export function ContextualToolbar({
   const many = selected.length > 1;
 
   return (
-    <div className="flex h-10 items-center gap-2 overflow-x-auto border-b border-white/10 bg-[#0D0D0A] px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex h-10 items-center gap-2 overflow-x-auto border-b border-white/10 bg-[#0D0D0D] px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {selected.length === 0 ? (
         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/30">
           Nothing selected — click a layer, or drag a box across the canvas

@@ -132,7 +132,7 @@ function mapToUiTier(t: ApiLicenseTier): LicenseTier {
     stemsIncluded: t.stems_included,
     creditRequired: t.credit_required,
     accentClass: t.is_exclusive
-      ? 'border-white/20 bg-gradient-to-b from-white/10 to-[#0D0D0A]'
+      ? 'border-white/20 bg-gradient-to-b from-white/10 to-[#0D0D0D]'
       : 'border-white/20 hover:border-white/20',
     buttonClass: t.is_exclusive
       ? 'bg-white hover:bg-white/90 text-black'
@@ -195,14 +195,14 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#090907] flex items-center justify-center">
+      <div className="min-h-screen bg-[#090909] flex items-center justify-center">
         <Loader2 size={24} className="animate-spin text-white/40" />
       </div>
     );
   }
   if (notFound || !track) {
     return (
-      <div className="min-h-screen bg-[#090907] flex flex-col items-center justify-center gap-4 text-white/40">
+      <div className="min-h-screen bg-[#090909] flex flex-col items-center justify-center gap-4 text-white/40">
         <Music size={36} />
         <p className="text-[13px]">Beat not found or no longer for sale.</p>
         <Link href="/store" className="text-[11px] underline hover:text-white">← Back to store</Link>
@@ -274,7 +274,7 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
 
   return (
     <ArtworkThemeProvider theme={artworkTheme}>
-    <div className="min-h-screen bg-[#090907] pb-28 text-white md:pb-0">
+    <div className="min-h-screen bg-[#090909] pb-28 text-white md:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }}
@@ -299,7 +299,7 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
           </div>
         )}
         {/* Gradient: dark top (nav area) → transparent middle → solid page bg at bottom */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#090907]/80 via-transparent to-[#090907]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#090909]/80 via-transparent to-[#090909]" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-10">
           {/* Back */}
@@ -412,7 +412,7 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
                   className="flex items-center gap-2 px-5 py-2.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all active:scale-[0.97]"
                   style={{
                     backgroundColor: accent,
-                    color: '#090907',
+                    color: '#090909',
                     transition: 'all 300ms cubic-bezier(0.32,0.72,0,1)',
                   }}
                 >
@@ -638,8 +638,8 @@ export default function StoreProductPage({ params }: { params: Promise<{ id: str
                   <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-white/40 mb-3">More beats</p>
                   <div className="space-y-2">
                     {related.slice(0, 4).map((r) => (
-                      <Link key={r.id} href={`/store/${r.id}`} className="flex items-center gap-3 rounded-lg hover:bg-[#0D0D0A] p-1.5 -mx-1.5 transition-colors group">
-                        <div className="w-9 h-9 rounded-md overflow-hidden bg-[#090907] shrink-0">
+                      <Link key={r.id} href={`/store/${r.id}`} className="flex items-center gap-3 rounded-lg hover:bg-[#0D0D0D] p-1.5 -mx-1.5 transition-colors group">
+                        <div className="w-9 h-9 rounded-md overflow-hidden bg-[#090909] shrink-0">
                           {r.cover_url
                             ? <div className="relative h-full w-full"><CoverImage src={r.cover_url} alt="" sizes="36px" className="object-cover" /></div>
                             : <div className="w-full h-full flex items-center justify-center text-white/40"><Music size={12} /></div>}
@@ -763,7 +763,7 @@ function LicenseCard({ tier, accent, recommended = false, onAddToCart, onMakeOff
           <div
             className="absolute top-0 right-0 px-2.5 py-1 rounded-bl-[10px] text-[9px] font-mono uppercase tracking-[0.18em]"
             style={exclusive
-              ? { background: accent, color: '#090907' }
+              ? { background: accent, color: '#090909' }
               : { background: `${accent}1f`, color: accent, borderLeft: `1px solid ${accent}33`, borderBottom: `1px solid ${accent}33` }}
           >
             {exclusive ? 'Full ownership' : 'Popular'}
@@ -818,7 +818,7 @@ function LicenseCard({ tier, accent, recommended = false, onAddToCart, onMakeOff
               onClick={onAddToCart}
               className="group/btn relative w-full flex items-center justify-center gap-2 rounded-full py-3.5 pl-5 pr-3 text-[11px] font-bold uppercase tracking-wider transition-all active:scale-[0.98]"
               style={exclusive || recommended
-                ? { backgroundColor: accent, color: '#090907' }
+                ? { backgroundColor: accent, color: '#090909' }
                 : { backgroundColor: 'rgba(255,255,255,0.06)', color: '#FFFFFF', border: '1px solid rgba(255,255,255,0.10)' }}
             >
               <ShoppingCart size={13} />
@@ -906,7 +906,7 @@ function LicenseComparison({ tiers, accent }: { tiers: LicenseTier[]; accent: st
 function RelatedCard({ track }: { track: Track }) {
   return (
     <Link href={`/store/${track.id}`} className="group flex flex-col rounded-xl border border-white/10 bg-white/[0.04] overflow-hidden hover:border-white/20 transition-all">
-      <div className="relative w-full aspect-square bg-[#090907]">
+      <div className="relative w-full aspect-square bg-[#090909]">
         <ArtworkFallback
           src={track.cover_url}
           seed={track.id}

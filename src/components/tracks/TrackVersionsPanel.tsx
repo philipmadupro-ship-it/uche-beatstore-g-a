@@ -116,14 +116,15 @@ export function TrackVersionsPanel({
   };
 
   return (
-    <div className="border-b border-white/10">
+    <div className="mb-2 rounded-lg border border-white/10 bg-black">
       <button
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-8 py-4 hover:bg-[#101010] transition-colors"
+        className="w-full flex items-center justify-between rounded-lg bg-gradient-to-b from-white/[0.065] to-white/[0.015] px-4 py-3 min-h-11 hover:bg-white/10 transition-colors"
       >
         <div className="flex items-center gap-2">
           <HistoryIcon size={11} className="text-white/60" />
-          <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80">Version history</h3>
+          <h3 className="text-xs font-mono uppercase tracking-wider text-white/85">Version history</h3>
           {versions && versions.length > 0 && (
             <span className="text-[9px] font-mono text-white/40">{versions.length}</span>
           )}
@@ -146,7 +147,7 @@ export function TrackVersionsPanel({
               {versions.map((v) => (
                 <div
                   key={v.id}
-                  className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#0D0D0A] border border-transparent hover:border-white/10 transition-all"
+                  className="group flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-[#0D0D0D] border border-transparent hover:border-white/10 transition-all"
                 >
                   <div className="w-7 h-7 rounded-md bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
                     <span className="text-[9px] font-black text-white">v{v.version_number}</span>

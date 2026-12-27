@@ -139,7 +139,7 @@ function Inner() {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#090907] px-6 py-10 text-center text-white">
+    <div className="min-h-screen bg-[#090909] px-6 py-10 text-center text-white">
       <div className="mx-auto flex min-h-[78vh] max-w-xl items-center justify-center">
         <div className="w-full rounded-[28px] border border-white/10 bg-white/[0.02] px-6 py-10 shadow-[0_30px_90px_rgba(0,0,0,0.38)]">
           {children}

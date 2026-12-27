@@ -91,7 +91,7 @@ export function ActivityPanel({ open, onClose }: Props) {
         aria-label="Recent activity"
         tabIndex={-1}
         className="fixed top-0 right-0 bottom-0 z-[90] w-[360px] flex flex-col
-                   bg-gradient-to-b from-[#101012]/95 via-[#090907]/95 to-[#090907]/95
+                   bg-gradient-to-b from-[#101012]/95 via-[#090909]/95 to-[#090909]/95
                    backdrop-blur-2xl border-l border-white/[0.06]
                    shadow-[-12px_0_40px_rgba(0,0,0,0.5)]
  ui-drawer-right duration-300 focus:outline-none"

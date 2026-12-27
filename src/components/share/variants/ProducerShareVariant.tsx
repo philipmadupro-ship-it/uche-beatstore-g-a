@@ -150,20 +150,20 @@ export function ProducerShareVariant({ project, tracks, creator, onPlay, playing
                   disabled={!currentTrack.key}
                   className={`relative group border rounded-2xl p-5 text-left transition-colors disabled:pointer-events-none ${
                     isMinor
-                      ? 'bg-[#1f1a10]/50 border-[#3d3020]/30 hover:border-[#3d3020]/60'
-                      : 'bg-[#1a1610]/50 border-[#3d3020]/40 hover:border-[#5a4a2a]/60'
+                      ? 'bg-[#1F1F1F]/50 border-[#3D3D3D]/30 hover:border-[#3D3D3D]/60'
+                      : 'bg-[#1A1A1A]/50 border-[#3D3D3D]/40 hover:border-[#5A5A5A]/60'
                   }`}
                 >
                   <p className="text-[9px] font-mono uppercase tracking-[0.25em] text-white/60 mb-1">
                     Key · Scale
                   </p>
                   <p className={`text-[48px] font-mono font-bold leading-none ${
-                    isMinor ? 'text-[#c8a47a]' : 'text-[#c8a47a]'
+                    isMinor ? 'text-[#d0d0d0]' : 'text-[#d0d0d0]'
                   }`}>
                     {currentTrack.key ?? '—'}
                   </p>
                   <p className={`text-[11px] font-mono mt-1 uppercase tracking-wider ${
-                    isMinor ? 'text-[#3d3020]/70' : 'text-[#3d3020]/80'
+                    isMinor ? 'text-[#3D3D3D]/70' : 'text-[#3D3D3D]/80'
                   }`}>
                     {currentTrack.scale ?? 'major'}
                   </p>
@@ -176,7 +176,7 @@ export function ProducerShareVariant({ project, tracks, creator, onPlay, playing
 
             {/* Compatible keys — circle-of-fifths strip */}
             {compatibleKeys.length > 0 && (
-              <div className="bg-[#0e0c09] border border-white/10 rounded-xl p-4">
+              <div className="bg-[#0E0E0E] border border-white/10 rounded-xl p-4">
                 <p className="text-[9px] font-mono uppercase tracking-[0.25em] text-white/60 mb-3">
                   Compatible keys (circle of 5ths)
                 </p>
@@ -191,8 +191,8 @@ export function ProducerShareVariant({ project, tracks, creator, onPlay, playing
                         <span className={`text-[10px] font-mono font-bold px-2 py-1 rounded-lg border transition-colors ${
                           isCurrent
                             ? isMinor
-                              ? 'text-[#c8a47a] bg-[#1f1a10] border-[#3d3020]/60'
-                              : 'text-[#c8a47a] bg-[#1f1a10] border-[#5a4a2a]/60'
+                              ? 'text-[#d0d0d0] bg-[#1F1F1F] border-[#3D3D3D]/60'
+                              : 'text-[#d0d0d0] bg-[#1F1F1F] border-[#5A5A5A]/60'
                             : isCompat
                               ? 'text-white/70 bg-white/[0.04] border-white/20'
                               : 'text-white/30 bg-transparent border-white/10'
@@ -211,7 +211,7 @@ export function ProducerShareVariant({ project, tracks, creator, onPlay, playing
 
             {/* Description / producer notes */}
             {(currentTrack?.description || project.description) && (
-              <div className="bg-[#0e0c09] border border-white/10 rounded-xl p-4 space-y-1">
+              <div className="bg-[#0E0E0E] border border-white/10 rounded-xl p-4 space-y-1">
                 <p className="text-[9px] font-mono uppercase tracking-[0.25em] text-white/60">
                   Notes from the producer
                 </p>

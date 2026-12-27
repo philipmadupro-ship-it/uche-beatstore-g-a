@@ -61,7 +61,7 @@ export function MusicArtwork({
         className="relative w-[92%] h-[92%] rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.55)]"
         style={{
           background:
-            'radial-gradient(circle at center, #161616 0%, #090907 24%, #0D0D0A 27%, #090907 32%, #0D0D0A 35%, #090907 40%, #0D0D0A 43%, #090907 48%, #0D0D0A 51%, #090907 56%, #0D0D0A 59%, #090907 64%, #0D0D0A 67%, #090907 72%, #090907 100%)',
+            'radial-gradient(circle at center, #161616 0%, #090909 24%, #0D0D0D 27%, #090909 32%, #0D0D0D 35%, #090909 40%, #0D0D0D 43%, #090909 48%, #0D0D0D 51%, #090909 56%, #0D0D0D 59%, #090909 64%, #0D0D0D 67%, #090909 72%, #090909 100%)',
           // Spin while playing; pause freezes the rotation in place.
           animation: 'vinylSpin 8s linear infinite',
           animationPlayState: isPlaying ? 'running' : 'paused',

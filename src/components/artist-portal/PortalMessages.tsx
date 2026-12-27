@@ -46,11 +46,11 @@ export function PortalMessages({ messages, producerName, projects, onSend }: {
   return (
     <div className="space-y-4" data-testid="portal-messages">
       {messages.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-[#0D0D0A] px-4 py-8 text-center text-sm text-white/40">
+        <p className="rounded-xl border border-white/10 bg-[#0D0D0D] px-4 py-8 text-center text-sm text-white/40">
           Nothing here yet. Write to {producer}, or ask for something — a darker beat, an alt version, stems.
         </p>
       ) : (
-        <ol ref={listRef} className="max-h-[32rem] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-[#0D0D0A] p-4" aria-live="polite">
+        <ol ref={listRef} className="max-h-[32rem] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-[#0D0D0D] p-4" aria-live="polite">
           {messages.map((m) => {
             const mine = m.author === 'artist';
             return (

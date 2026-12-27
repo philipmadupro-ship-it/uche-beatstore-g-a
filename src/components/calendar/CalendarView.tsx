@@ -32,7 +32,7 @@ export function CalendarView() {
   const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
 
   return (
-    <div className="bg-[#0D0D0A] border border-white/10 rounded-3xl overflow-hidden shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+    <div className="bg-[#0D0D0D] border border-white/10 rounded-3xl overflow-hidden shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
       {/* Header */}
       <div className="p-8 border-b border-white/10 flex items-center justify-between">
         <div>
@@ -42,7 +42,7 @@ export function CalendarView() {
           <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40 mt-1">Release Schedule & Milestones</p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="flex bg-[#090907] border border-white/10 rounded-xl p-1">
+          <div className="flex bg-[#090909] border border-white/10 rounded-xl p-1">
             <button aria-label="Previous month" onClick={prevMonth} className="p-2 hover:bg-white/[0.05] rounded-lg transition-colors text-white/40 hover:text-white">
               <ChevronLeft size={18} />
             </button>
@@ -74,7 +74,7 @@ export function CalendarView() {
               key={day.toString()} 
               className={`
                 p-4 border-r border-b border-white/10 transition-colors
-                ${!isSameMonth(day, currentMonth) ? 'bg-[#090907]/50 opacity-20' : 'hover:bg-white/[0.05]'}
+                ${!isSameMonth(day, currentMonth) ? 'bg-[#090909]/50 opacity-20' : 'hover:bg-white/[0.05]'}
                 ${(i + 1) % 7 === 0 ? 'border-r-0' : ''}
               `}
             >

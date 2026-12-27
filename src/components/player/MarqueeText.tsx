@@ -1,5 +1,6 @@
 'use client';
 
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useEffect, useRef, useState } from 'react';
 
 /**
@@ -18,23 +19,21 @@ export function MarqueeText({ text, className = '' }: { text: string; className?
   const animRef = useRef<Animation | null>(null);
   const [animate, setAnimate] = useState(false);
 
-  // Decide whether the text overflows its container (and motion is allowed).
+  const reduce = useReducedMotion();
   useEffect(() => {
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const measure = () => {
       const wrap = wrapRef.current;
       const el = measureRef.current;
       if (!wrap || !el) return;
       const overflow = el.scrollWidth - wrap.clientWidth;
-      setAnimate(overflow > 4 && !reduce);
+      setAnimate(overflow > 0 && !reduce);
     };
     measure();
     const ro = new ResizeObserver(measure);
     if (wrapRef.current) ro.observe(wrapRef.current);
+    if (measureRef.current) ro.observe(measureRef.current);
     return () => ro.disconnect();
-  }, [text]);
+  }, [text, reduce]);
 
   // Drive the seamless scroll once the duplicated track is mounted.
   useEffect(() => {
