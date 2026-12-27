@@ -73,6 +73,8 @@ for (const vp of [
           vh: window.innerHeight,
           dialog: r(dlg),
           cover: r(dlg.querySelector('[data-testid="now-playing-cover"]')),
+          title: r(dlg.querySelector('h2')),
+          meta: r(dlg.querySelector('[data-testid="now-playing-meta"]')),
           stage: r(dlg.querySelector('[data-testid="audio-visual-canvas"]')),
           scrubber: r(dlg.querySelector('[data-band-scrubber]')),
           volume: r(dlg.querySelector('input[aria-label="Volume"]')),
@@ -82,6 +84,9 @@ for (const vp of [
       });
       console.log(`LAYOUT@${vp.name} ${JSON.stringify(m)}`);
       const limit = Math.min(m.vh, m.dialog.bottom);
+      expect(m.title.top).toBeGreaterThan(m.cover.bottom);
+      expect(m.meta.top - m.title.bottom).toBe(4);
+      if (vp.width < 1024) expect(m.stage.top).toBeGreaterThan(m.meta.bottom);
       expect(m.scrubber.bottom).toBeLessThanOrEqual(limit);
       expect(m.transportBottom).toBeLessThanOrEqual(limit);
       expect(m.volume.bottom).toBeLessThanOrEqual(limit);
@@ -107,8 +112,15 @@ test('spectrum and waveform keep the same playing audio and support keyboard see
     const player = el as HTMLAudioElement;
     return player.isConnected && !player.paused ? player.currentTime : -1;
   })).toBeGreaterThan(before);
+  // Read the landing position at the media event. Playback keeps advancing
+  // while Playwright waits for the next browser round trip.
+  await audio.evaluate(el => {
+    el.addEventListener('seeked', () => {
+      el.dataset.seekLanding = String((el as HTMLAudioElement).currentTime);
+    }, { once: true });
+  });
   await dialog.getByRole('slider', { name: /Seek/ }).press('Home');
-  await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).currentTime)).toBeLessThan(0.5);
+  await expect.poll(async () => Number(await audio.getAttribute('data-seek-landing') ?? Infinity)).toBeLessThan(0.5);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Open Now Playing' }).click();
   await expect(spectrum).toHaveAttribute('data-rendered', 'Spectrum');

@@ -62,7 +62,7 @@ function readCollapsed(): boolean {
 }
 
 /** Height of everything in the Now Playing card that is not the cover or the visual stage, plus the outer margin. Measured by e2e/store-nowplaying-layout. */
-const NOW_PLAYING_CHROME_PX = 385;
+const NOW_PLAYING_CHROME_PX = 392;
 
 function QueueIcon({ size }: { size: number }) {
   return (
@@ -408,22 +408,9 @@ export function PlayerBar({
               >
                 <ChevronDown size={18} />
               </button>
-              <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 font-mono text-[13px] max-sm:gap-x-2 max-[380px]:text-[11px] max-[380px]:gap-x-1 max-[380px]:px-0 text-white/85">
-                <span className="text-white/70 uppercase tracking-wider">
-                  {currentTrack.type}
-                </span>
-                {currentTrack.bpm && (
-                  <span className="tabular-nums">{currentTrack.bpm} BPM</span>
-                )}
-                {/* Only when the preview is being stretched — otherwise the
-                    tempo shown here is the tempo you are hearing. */}
-                <SessionTempoBadge bpm={currentTrack.bpm} />
-                {currentTrack.key && (
-                  <span className="font-semibold px-2 max-[380px]:px-1 py-0.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
-                    {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
-                  </span>
-                )}
-              </div>
+              <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white/75">
+                <StudioMark name="orbit" size={18} /> Now Playing
+              </p>
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
                 className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
@@ -475,11 +462,26 @@ export function PlayerBar({
             </div>
 
             {/* Title, centred under the cover. */}
-            <div className="mt-3 text-center">
+            <div className="mt-3 pb-1 text-center lg:pb-0">
               <h2 className="font-heading text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
                 {currentTrack.title || 'Untitled'}
               </h2>
-
+              <div data-testid="now-playing-meta" className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px] leading-4 text-white/75">
+                <span className="text-white/70 uppercase tracking-wider">
+                  {currentTrack.type}
+                </span>
+                {currentTrack.bpm && (
+                  <span className="tabular-nums">{currentTrack.type && <span aria-hidden className="mr-2 text-white/40">·</span>}{currentTrack.bpm} BPM</span>
+                )}
+                {/* Only when the preview is being stretched — otherwise the
+                    tempo shown here is the tempo you are hearing. */}
+                <SessionTempoBadge bpm={currentTrack.bpm} />
+                {currentTrack.key && (
+                  <span className="font-semibold px-1.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
+                    {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
+                  </span>
+                )}
+              </div>
             </div>
             {playbackError && streamStatus.canAttemptPlayback && (
               <button
