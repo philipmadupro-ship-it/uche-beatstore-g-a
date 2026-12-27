@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { useRef, useEffect, useCallback, useState, useSyncExternalStore } from 'react';
 import { PortfolioHeart, PortfolioPause, PortfolioPlay, ExitPortfolio } from '@/lib/ui/silverline';
 import { gsap } from 'gsap';
@@ -406,7 +407,7 @@ export default function MusicPortfolio({
 
                                 {/* BPM · Key (with minor suffix) */}
                                 <span className="hidden sm:block text-[11px] font-mono uppercase tracking-[0.2em] text-white/60 group-hover:text-white transition-colors duration-300 w-24 shrink-0 tabular-nums">
-                                    {(track.bpm ?? '-')}{track.key ? ` · ${track.key}${track.scale === 'minor' ? 'm' : ''}` : ''}
+                                    {(track.bpm ?? '-')}{track.key ? ` · ${compactKeyLabel(track.key, track.scale)}` : ''}
                                 </span>
 
                                 {/* Year */}

@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -253,7 +254,7 @@ export function BeatPreviewDrawer({
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: 'Tempo', value: track.bpm ? `${track.bpm} BPM` : '—' },
-                { label: 'Key', value: track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : '—' },
+                { label: 'Key', value: track.key ? compactKeyLabel(track.key, track.scale) : '—' },
                 { label: 'Duration', value: fmtDur(track.duration_seconds) },
                 { label: 'Type', value: track.type?.toUpperCase() ?? '—' },
                 { label: 'Stems', value: track.stems_status === 'done' ? 'Available' : 'Not included' },

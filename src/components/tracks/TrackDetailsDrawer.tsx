@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { TrackWidgets } from './TrackWidgets';
 import { LyricsStudio } from '@/components/lyrics/LyricsStudio';
 import { ToplineRecorder } from '@/components/lyrics/ToplineRecorder';
@@ -426,7 +427,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 )}
                 {track.key && (
                   <span className="text-[9px] font-mono font-bold text-[#eeeeee] bg-white/[0.05] border border-white/20 px-2 py-0.5 rounded">
-                    {track.key}{track.scale === 'minor' ? 'm' : ''}
+                    {compactKeyLabel(track.key, track.scale)}
                   </span>
                 )}
                 {track.duration_seconds != null && track.duration_seconds > 0 && (
@@ -472,7 +473,7 @@ export function TrackDetailsDrawer({ track: trackProp, onClose, onUpdate, projec
                 <div className="rounded-2xl p-4 bg-[#161616]/40 border border-[#383838]/30">
                   <span className="text-[9px] font-black text-white/40 uppercase tracking-widest block mb-1">Key</span>
                   <p className="text-3xl font-black leading-none font-mono text-[#cccccc]">
-                    {track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : '—'}
+                    {track.key ? compactKeyLabel(track.key, track.scale) : '—'}
                   </p>
                   {track.scale && (
                     <span className="text-[8px] font-mono uppercase tracking-wider mt-1 block text-[#6a5a3a]">{track.scale}</span>

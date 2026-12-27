@@ -75,6 +75,16 @@ function readScale(raw: string | undefined): Scale | null {
   return /^min/i.test(s) ? 'minor' : 'major';
 }
 
+// Keep the producer's spelling (Bb vs A#) and show the mode only once.
+export function compactKeyLabel(key: string, scale?: string | null): string {
+  const match = key.match(KEY_RE);
+  if (!match) return key.trim();
+  const accidental = readAccidental(match[2]);
+  const tonic = match[1].toUpperCase() + (accidental > 0 ? '#' : accidental < 0 ? 'b' : '');
+  const mode = readScale(match[3]) ?? normalizeScale(scale);
+  return mode === 'minor' ? tonic + 'm' : tonic;
+}
+
 /** Normalise a scale column on its own (`Minor`, `min`, `MAJOR`, `aeolian`). */
 export function normalizeScale(scale: string | null | undefined): Scale | null {
   if (!scale) return null;

@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import type { ReactNode } from 'react';
 import { TriangleAlert, ChevronDown, Music } from '@/lib/ui/silverline';
 import { StudioTransport } from './StudioTransport';
@@ -96,8 +97,8 @@ export function PlayerPill({
                 {badgeLabel}
               </span>
             ) : track.key && (
-              <span className="hidden sm:inline text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider leading-none text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/35">
-                {track.key}{track.scale === 'minor' ? 'm' : ''}
+              <span className="hidden sm:inline text-[9px] font-mono font-bold px-1.5 py-0.5 rounded normal-case tracking-wider leading-none text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/35">
+                {compactKeyLabel(track.key, track.scale)}
               </span>
             )}
           </div>

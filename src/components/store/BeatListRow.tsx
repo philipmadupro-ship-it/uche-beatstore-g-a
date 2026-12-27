@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { memo } from 'react';
 import { Music, ExternalLink } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
@@ -130,7 +131,7 @@ function BeatListRowImpl({
           <div className="hidden md:block text-right shrink-0">
             <p className="text-[8px] font-mono uppercase text-white/40">Key</p>
             <p className="text-[11px] font-mono font-semibold tabular-nums" style={{ color: accentColor }}>
-              {track.key}{track.scale === 'minor' ? 'm' : ''}
+              {compactKeyLabel(track.key, track.scale)}
             </p>
           </div>
         )}

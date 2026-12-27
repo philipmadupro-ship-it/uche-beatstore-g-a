@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { publicAnalysisUrl as publicAnalysisSource } from '@/lib/store/public-media';
 import { usePlayer } from '@/hooks/usePlayer';
 import { usePlayerReactivity } from '@/hooks/usePlayerReactivity';
@@ -496,7 +497,7 @@ export function PlayerBar({
                 <SessionTempoBadge bpm={currentTrack.bpm} />
                 {currentTrack.key && (
                   <span className="font-semibold px-1.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
-                    {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
+                    {compactKeyLabel(currentTrack.key, currentTrack.scale)}
                   </span>
                 )}
               </div>

@@ -14,6 +14,7 @@
  * borrows the storefront accent on the cover's edge and the title, once.
  */
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { memo } from 'react';
 import { Heart, Download } from '@/lib/ui/silverline';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
@@ -63,7 +64,7 @@ function BeatCardImpl({
 }: Props) {
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
 
-  const keyLabel = track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : null;
+  const keyLabel = track.key ? compactKeyLabel(track.key, track.scale) : null;
   const hasLicenseTiers = licenseCount > 0;
   const fromPrice = hasLicenseTiers ? lowestLicensePrice : priceLease ?? priceExclusive;
 

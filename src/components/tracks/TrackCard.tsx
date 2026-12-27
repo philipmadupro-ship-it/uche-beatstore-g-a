@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { libraryGenre } from '@/lib/library/tag-filter';
 import { cn } from '@/lib/utils';
@@ -556,7 +557,7 @@ function TrackCardImpl({
           ) : null}
           {track.bpm && track.key ? <span aria-hidden className="h-2 w-px bg-white/15" /> : null}
           {track.key ? (
-            <span className="text-white/70">{track.key}{track.scale === 'minor' ? 'm' : ''}</span>
+            <span className="normal-case text-white/70">{compactKeyLabel(track.key, track.scale)}</span>
           ) : null}
           {/* Whether this fits the session the producer set in the TopBar.
               Renders nothing at all when no session is set, so the row is

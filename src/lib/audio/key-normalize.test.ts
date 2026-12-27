@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canonicalKeyLabel,
+  compactKeyLabel,
   normalizeKey,
   normalizeScale,
   relativeKey,
@@ -152,4 +153,11 @@ describe('relativeKey', () => {
     const there = relativeKey('F#', 'minor');
     expect(relativeKey(there.key, there.scale)).toEqual({ key: 'F#', scale: 'minor' });
   });
+});
+
+it('shows a single minor suffix without changing the spelling of flat keys', () => {
+  expect(compactKeyLabel('Am', 'minor')).toBe('Am');
+  expect(compactKeyLabel('Bb minor', 'minor')).toBe('Bbm');
+  expect(compactKeyLabel('F#', 'minor')).toBe('F#m');
+  expect(compactKeyLabel('CM', 'minor')).toBe('C');
 });

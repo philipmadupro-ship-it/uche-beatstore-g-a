@@ -7,6 +7,7 @@
  * The right-hand columns carry the storefront's prices, favorites and menu.
  */
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { Music, Heart, Download, Clock, ShoppingBag } from '@/lib/ui/silverline';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { PlayGlyph, PauseGlyph } from '@/components/player/TransportIcons';
@@ -142,7 +143,7 @@ export function StoreListView({
                 <p className="mt-1 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden whitespace-nowrap text-[9px] font-mono uppercase tracking-[0.14em] text-white/40">
                   {[
                     t.bpm ? <span key="bpm" className="shrink-0 tabular-nums text-white/70">{t.bpm}<span className="text-white/50"> BPM</span></span> : null,
-                    t.key ? <span key="key" className="shrink-0 text-white/70">{t.key}{t.scale === 'minor' ? 'm' : ''}</span> : null,
+                    t.key ? <span key="key" className="shrink-0 normal-case text-white/70">{compactKeyLabel(t.key, t.scale)}</span> : null,
                     t.type ? <span key="type" className="truncate">{t.type}</span> : null,
                   ].filter(Boolean).flatMap((node, i) => (i === 0 ? [node] : [<span key={`d${i}`} aria-hidden className="h-2 w-px shrink-0 bg-white/15" />, node]))}
                   {!t.bpm && !t.key && !t.type ? <span>—</span> : null}

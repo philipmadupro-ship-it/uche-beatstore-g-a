@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import Link from 'next/link';
 import { Music, Pause, Play } from '@/lib/ui/silverline';
 import type { BuyerLibraryTrackSummary } from '@/lib/store/buyer-library';
@@ -9,7 +10,7 @@ function formatTrackMeta(track: BuyerLibraryTrackSummary | null): string {
   if (!track) return 'Unavailable';
   const parts = [
     track.bpm ? `${track.bpm} BPM` : null,
-    track.key ? `${track.key}${track.scale === 'minor' ? 'm' : ''}` : null,
+    track.key ? compactKeyLabel(track.key, track.scale) : null,
     track.type,
   ].filter(Boolean);
   return parts.join(' · ') || 'Beat';

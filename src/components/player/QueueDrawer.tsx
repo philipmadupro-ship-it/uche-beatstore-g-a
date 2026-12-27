@@ -1,5 +1,6 @@
 'use client';
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { memo, useMemo, useState } from 'react';
 import { Track } from '@/lib/types';
 import { ChevronLeft, ChevronRight, Play, Pause, Music, Trash2, Minus, History as HistoryIcon, ArrowRight, GripVertical } from '@/lib/ui/silverline';
@@ -266,7 +267,7 @@ function Row({
           )}
           {track.key && (
             <span className="text-[9px] font-mono font-semibold px-1 rounded text-white/85 bg-white/10">
-              {track.key}{track.scale === 'minor' ? 'm' : ''}
+              {compactKeyLabel(track.key, track.scale)}
             </span>
           )}
           {durationSeconds > 0 && (

@@ -8,6 +8,7 @@
  * worse than nothing).
  */
 
+import { compactKeyLabel } from '@/lib/audio/key-normalize';
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Bell, Check, Loader2 } from '@/lib/ui/silverline';
@@ -116,7 +117,7 @@ export function DropCountdown({ accentColor }: { accentColor: string }) {
               <p className="text-[11px] text-white/65 truncate mt-1">
                 <span className="font-medium text-white">{next.title}</span>
                 {next.bpm ? <span className="text-white/40"> · {next.bpm} BPM</span> : null}
-                {next.key ? <span className="text-white/40"> · {next.key}{next.scale === 'minor' ? 'm' : ''}</span> : null}
+                {next.key ? <span className="text-white/40"> · {compactKeyLabel(next.key, next.scale)}</span> : null}
               </p>
             </div>
           </div>
