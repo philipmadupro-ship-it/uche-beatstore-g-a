@@ -5,7 +5,7 @@ import { usePlayer } from '@/hooks/usePlayer';
 import { usePlayerReactivity } from '@/hooks/usePlayerReactivity';
 import {
   Volume2, VolumeX,
-  ListMusic, Music, Shuffle, Repeat, ChevronDown,
+  Music, Shuffle, Repeat, ChevronDown,
   TriangleAlert, Loader2, Minimize2,
 } from '@/lib/ui/silverline';
 import { AsciiCoverArt } from './AsciiCoverArt';
@@ -63,6 +63,16 @@ function readCollapsed(): boolean {
 
 /** Height of everything in the Now Playing card that is not the cover or the visual stage, plus the outer margin. Measured by e2e/store-nowplaying-layout. */
 const NOW_PLAYING_CHROME_PX = 385;
+
+function QueueIcon({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 5h18M3 12h9M3 19h9" />
+      <path d="M16 11l6 4-6 4z" />
+    </svg>
+  );
+}
 
 export function PlayerBar({
   publicStore = false,
@@ -307,13 +317,13 @@ export function PlayerBar({
             <button
               onClick={() => setQueueOpen(true)}
               className="relative hidden min-[360px]:flex items-center gap-1 size-9 justify-center sm:w-auto sm:px-2 sm:h-7 text-white/75 hover:text-white transition-colors rounded-full hover:bg-white/[0.04]"
-              aria-label="Queue"
+              aria-label="Queue" title="Up next"
             >
-              <ListMusic size={12} />
+              <QueueIcon size={16} />
               {queue.length > 0 && (() => {
                 const pos = queue.findIndex((t) => t.id === currentTrack?.id);
                 return (
-                  <span className="hidden sm:inline text-[9px] font-mono tabular-nums leading-none">
+                  <span className="hidden sm:inline text-[11px] font-mono tabular-nums leading-none">
                     {pos >= 0 ? `${pos + 1}/${queue.length}` : queue.length}
                   </span>
                 );
@@ -387,36 +397,49 @@ export function PlayerBar({
             aria-modal="true"
             aria-label="Now playing"
             tabIndex={-1}
-            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121212]/75 backdrop-blur-2xl shadow-[0_40px_120px_-12px_rgba(0,0,0,0.78)] px-5 pt-2 pb-1.5 focus:outline-none"
+            className="relative z-10 w-full max-w-[400px] lg:max-w-[920px] max-h-[calc(100vh-1rem)] overflow-y-auto no-scrollbar rounded-[22px] border border-white/[0.15] bg-[#121212]/75 backdrop-blur-2xl shadow-[inset_0_1px_0_#ffffff0d,0_4px_12px_#0006,0_32px_84px_-16px_#000d] px-5 pt-3 pb-2 focus:outline-none"
           >
             {/* Top bar */}
             <div className="flex items-center justify-between">
               <button
                 onClick={() => setNowPlayingOpen(false)}
-                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
                 aria-label="Close"
               >
                 <ChevronDown size={18} />
               </button>
-              <div className="text-center">
-                <p className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/80"><StudioMark name="orbit" size={20} /> Now Playing</p>
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 font-mono text-[12px] text-white/85">
+                <span className="text-white/70 uppercase tracking-wider">
+                  {currentTrack.type}
+                </span>
+                {currentTrack.bpm && (
+                  <span className="tabular-nums">{currentTrack.bpm} BPM</span>
+                )}
+                {/* Only when the preview is being stretched — otherwise the
+                    tempo shown here is the tempo you are hearing. */}
+                <SessionTempoBadge bpm={currentTrack.bpm} />
+                {currentTrack.key && (
+                  <span className="font-semibold px-2 py-0.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
+                    {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
+                  </span>
+                )}
               </div>
               <button
                 onClick={() => { setNowPlayingOpen(false); setQueueOpen(true); }}
-                className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
-                aria-label="Queue"
+                className="tap grid size-9 shrink-0 place-items-center rounded-md border border-white/[0.08] bg-transparent text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white"
+                aria-label="Queue" title="Up next"
               >
-                <ListMusic size={15} />
+                <QueueIcon size={19} />
               </button>
             </div>
 
-            <div className="lg:grid lg:grid-cols-[42%_1fr] lg:items-center lg:gap-8 lg:py-5">
+            <div className="lg:grid lg:grid-cols-[42%_1fr] lg:items-center lg:gap-8 lg:pt-4 lg:pb-2">
             <div>
             {/* Cover — a centred square, the one big image. */}
-            <div className="flex justify-center pt-1">
+            <div className="flex justify-center pt-3 lg:pt-0">
               <div
                 data-testid="now-playing-cover"
-                className="relative shrink-0 overflow-hidden rounded-[11px] lg:!size-[350px] shadow-[0_0_40px_#ffffff14] border border-white/[0.06] bg-white/[0.04]"
+                className="relative shrink-0 overflow-hidden rounded-[11px] lg:!size-[350px] shadow-[0_2px_5px_#0009,0_14px_26px_-10px_#000b,0_30px_55px_-24px_#000a] border border-white/[0.06] bg-white/[0.04]"
                 style={{ width: coverSize, maxWidth: '100%', aspectRatio: '1' }}
               >
                 {currentTrack.cover_url ? (
@@ -451,27 +474,12 @@ export function PlayerBar({
               </div>
             </div>
 
-            {/* Title + meta, centred under the cover. */}
-            <div className="mt-1.5 text-center">
+            {/* Title, centred under the cover. */}
+            <div className="mt-3 text-center">
               <h2 className="font-heading text-xl font-semibold text-white tracking-tight leading-tight truncate px-2">
                 {currentTrack.title || 'Untitled'}
               </h2>
-              <div className="flex items-center justify-center gap-2 flex-wrap mt-1">
-                <span className="text-[10px] font-mono text-white/60 uppercase tracking-widest">
-                  {currentTrack.type}
-                </span>
-                {currentTrack.bpm && (
-                  <span className="text-[10px] font-mono text-white/60 tabular-nums">· {currentTrack.bpm} BPM</span>
-                )}
-                {/* Only when the preview is being stretched — otherwise the
-                    tempo shown above is the tempo you are hearing. */}
-                <SessionTempoBadge bpm={currentTrack.bpm} />
-                {currentTrack.key && (
-                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-[8px] text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
-                    {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
-                  </span>
-                )}
-              </div>
+
             </div>
             {playbackError && streamStatus.canAttemptPlayback && (
               <button

@@ -41,7 +41,7 @@ function FacetSection({
       <button
         type="button"
         onClick={() => select(open ? '' : title)}
-        className="tap inline-flex min-h-11 items-center gap-2 rounded-md border border-white/15 bg-gradient-to-b from-white/[0.08] to-white/[0.025] px-3 text-[10px] uppercase tracking-wider text-white/75 shadow-[inset_0_1px_0_#ffffff12] transition-colors hover:bg-white/10 hover:text-white aria-expanded:border-white/35 aria-expanded:bg-white/15 aria-expanded:text-white md:min-h-9"
+        className="tap inline-flex min-h-11 items-center gap-2 max-sm:text-[9px] rounded-md border border-white/15 bg-gradient-to-b from-white/[0.08] to-white/[0.025] px-3 text-[10px] uppercase tracking-wider text-white/75 shadow-[inset_0_1px_0_#ffffff12] transition-colors hover:bg-white/10 hover:text-white aria-expanded:border-white/35 aria-expanded:bg-white/15 aria-expanded:text-white md:min-h-9"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
       >
@@ -188,7 +188,7 @@ export function StoreSidebar(props: Props) {
 
   if (!open) return null;
   return (
-    <section id="store-filters" aria-label="Filters" onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose(); }} className="mb-5 scroll-mt-36 rounded-lg border border-white/15 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-3 shadow-[inset_0_1px_0_#ffffff0d] sm:scroll-mt-20 md:p-4">
+    <section id="store-filters" aria-label="Filters" onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose(); }} className="max-sm:[&_.tap]:min-h-9 max-sm:[&_.tap]:px-2 max-sm:[&_.tap]:gap-1 max-sm:[&_.tap]:before:inset-x-0 max-sm:[&_.tap]:before:-inset-y-1 max-sm:p-2 mb-5 scroll-mt-36 rounded-lg border border-white/15 bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-3 shadow-[inset_0_1px_0_#ffffff0d] sm:scroll-mt-20 md:p-4">
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-white/60">
           <span aria-live="polite" className="tabular-nums">{totalResults} {totalResults === 1 ? 'beat' : 'beats'}</span>
@@ -388,7 +388,7 @@ export function StoreSidebar(props: Props) {
           </div>
         </FacetSection>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3 max-sm:mt-2 max-sm:pt-2 max-sm:[&_span]:text-[9px] max-sm:[&_div]:gap-1">
         <button
           aria-pressed={freeOnly}
           onClick={() => setFreeOnly(!freeOnly)}
@@ -399,9 +399,9 @@ export function StoreSidebar(props: Props) {
         >
           <div className="flex items-center gap-2">
             <Download size={11} />
-            <span className="text-[10px] font-mono uppercase tracking-wider">Free only</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider">Free<span className="max-sm:sr-only"> only</span></span>
           </div>
-          <span className={`text-[8px] font-mono uppercase ${freeOnly ? 'text-white' : 'text-white/40'}`}>
+          <span className={`max-sm:sr-only text-[8px] font-mono uppercase ${freeOnly ? 'text-white' : 'text-white/40'}`}>
             {freeOnly ? 'ON' : 'OFF'}
           </span>
         </button>
@@ -416,9 +416,9 @@ export function StoreSidebar(props: Props) {
         >
           <div className="flex items-center gap-2">
             <Heart size={11} fill={favoritesOnly ? 'currentColor' : 'none'} />
-            <span className="text-[10px] font-mono uppercase tracking-wider">Favorites only</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider">Favorites<span className="max-sm:sr-only"> only</span></span>
           </div>
-          <span className={`text-[8px] font-mono uppercase tabular-nums ${favoritesOnly ? 'text-white' : 'text-white/40'}`}>
+          <span className={`max-sm:sr-only text-[8px] font-mono uppercase tabular-nums ${favoritesOnly ? 'text-white' : 'text-white/40'}`}>
             {favoritesCount}
           </span>
         </button>
@@ -435,9 +435,9 @@ export function StoreSidebar(props: Props) {
         >
           <div className="flex items-center gap-2">
             <Sparkles size={11} />
-            <span className="text-[10px] font-mono uppercase tracking-wider">New this week</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider">New<span className="max-sm:sr-only"> this week</span></span>
           </div>
-          <span className="text-[8px] font-mono uppercase" style={{ color: newThisWeek ? accentColor : 'rgba(255,255,255,0.4)' }}>
+          <span className="max-sm:sr-only text-[8px] font-mono uppercase" style={{ color: newThisWeek ? accentColor : 'rgba(255,255,255,0.4)' }}>
             {newThisWeek ? 'ON' : 'OFF'}
           </span>
         </button>
