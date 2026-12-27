@@ -221,7 +221,8 @@ export function SimpleAudioEngine() {
           a.src = blob;
           a.load();
           resume();
-          if (isPlaying) a.play().catch(onPlayRejected);
+          // The listener may have paused while IndexedDB was resolving.
+          if (usePlayer.getState().isPlaying) a.play().catch(onPlayRejected);
         } catch {
           // best-effort; the network stream is already loading
         }
@@ -258,6 +259,8 @@ export function SimpleAudioEngine() {
     if (!a) return;
     if (isPlaying) {
       interruptedRef.current = false;
+      // A failed media element needs a fresh resource selection on manual retry.
+      if (a.error) a.load();
       setPlaybackError(null);
       a.play().catch(onPlayRejected);
     } else {

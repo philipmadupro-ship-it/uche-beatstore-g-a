@@ -180,8 +180,8 @@ function StoreSalesSpotlight({
   const projectPrice = project?.price_usd != null ? Number(project.price_usd) : null;
 
   return (
-    <section className="mx-auto mt-6 max-w-[1400px] px-4 md:px-8">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.48fr)]">
+    <section className="mx-auto my-5 max-w-[1600px] px-4 md:px-8">
+      <div className={`grid gap-3 ${project && track ? 'lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.48fr)]' : ''}`}>
         {track && (
           // Flat surface — a blurred full-bleed copy of the same cover used to
           // sit behind this panel, duplicating the sharp 104px thumbnail right
@@ -231,8 +231,7 @@ function StoreSalesSpotlight({
                   <button
                     type="button"
                     onClick={() => onPlay(track)}
-                    className="tap inline-flex min-h-11 items-center gap-2 rounded-full shadow-[0_0_22px_#ffffff26] px-3.5 text-[10px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: accentColor }}
+                    className="tap inline-flex min-h-11 items-center gap-2 rounded-md border border-white/25 bg-gradient-to-b from-white/20 to-white/10 px-3.5 text-[10px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/10"
                   >
                     {isCurrent && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
                     {isCurrent && isPlaying ? 'Pause' : 'Play'}
@@ -240,10 +239,10 @@ function StoreSalesSpotlight({
                   <button
                     type="button"
                     onClick={() => onPreview(track)}
-                    className="tap inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 shadow-[inset_0_1px_1px_#ffffff30,0_0_18px_#ffffff10] px-3.5 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/[0.18] hover:text-white"
+                    className="tap inline-flex min-h-11 items-center gap-2 rounded-md border border-white/20 bg-white/[0.03] shadow-[inset_0_1px_1px_#ffffff30,0_0_18px_#ffffff10] px-3.5 text-[10px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/[0.18] hover:text-white"
                   >
                     {licenseCount > 0 ? 'Choose license' : 'Open beat'}
-                    <ArrowRight size={18} className="rounded-full bg-white p-0.5 text-black" />
+                    <ArrowRight size={14} />
                   </button>
                 </div>
               </div>
@@ -275,7 +274,7 @@ function StoreSalesSpotlight({
                   // without it this became a full-width filled slab, the only
                   // heavy CTA on a hero row where its sibling card uses compact
                   // pills. Same anatomy as the Play/Choose license pair.
-                  className="tap mt-auto inline-flex min-h-11 w-fit items-center justify-center gap-2 self-start rounded-full px-4 text-[9px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="tap mt-auto inline-flex min-h-11 w-fit items-center justify-center gap-2 self-start rounded-md px-4 text-[9px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                   style={{ backgroundColor: accentColor }}
                 >
                   <ShoppingCart size={12} />
@@ -301,8 +300,8 @@ function StorePage() {
   // sticks via localStorage. Hydrated in an effect so SSR HTML stays stable.
   const [viewMode, setViewMode] = useState<ViewMode>('list');
 
-  // Sidebar filters
-  const [sidebarOpen, setSidebarOpen] = useState(false); // mobile toggle
+  // Store filters
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [genreFilter, setGenreFilter] = useState('');
   const [keyFilter, setKeyFilter] = useState('');
   const [bpmMin, setBpmMin] = useState(0);   // 0 = sentinel (not yet set)
@@ -736,6 +735,15 @@ function StorePage() {
     freeOnly || favoritesOnly || newThisWeek || durationBucket !== '' ||
     priceRangeActive ||
     bpmRangeActive;
+
+  // Server-side filters can return an empty page. Keep their controls available
+  // so buyers can remove a filter without losing the rest of the selection.
+  const showFilters = loading || tracks.length > 0 || hasActiveFilters;
+  const filterTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!filtersOpen) return;
+    document.getElementById('store-filters')?.scrollIntoView({ block: 'nearest' });
+  }, [filtersOpen]);
 
   const emptyStateSuggestions = useMemo(() => {
     const suggestions: Array<{ label: string; kind: 'genre' | 'mood'; value: string }> = [];
@@ -1320,28 +1328,23 @@ function StorePage() {
       <ReleasesStrip />
 
       {/* ── Toolbar — sticky glass header ──────────────────────── */}
-      <div className="sticky top-0 z-30" style={{ backdropFilter: 'blur(24px)', background: 'rgba(9,10,12,0.86)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <div className="sticky top-0 z-30 [--workspace-radius:6px]" style={{ backdropFilter: 'blur(24px)', background: 'rgba(10,10,10,0.86)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <div className="max-w-[1600px] mx-auto px-4 md:px-8 py-2.5 flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
-          {/* Mobile filters toggle — hidden with the sidebar it opens when the
-              catalogue is empty, so the control can't open an absent panel.
-              Kept mounted while loading to avoid a toolbar reflow. */}
-          {(loading || tracks.length > 0) && (
-          <button
-            onClick={() => setSidebarOpen((o) => !o)}
-            className={`tap lg:hidden flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors ${sidebarOpen || hasActiveFilters
-                ? 'border-white/30 text-white bg-white/[0.14]'
-                : 'border-white/10 text-white/60 hover:text-white'
+          {showFilters && (
+            <button
+              ref={filterTrigger}
+              onClick={() => setFiltersOpen((o) => !o)}
+              aria-controls={filtersOpen ? 'store-filters' : undefined}
+              aria-expanded={filtersOpen}
+              className={`tap flex min-h-11 items-center gap-2 rounded-md border bg-gradient-to-b from-white/10 to-white/[0.03] px-3 py-2 text-[10px] font-mono uppercase tracking-wider transition-colors hover:bg-white/10 hover:text-white ${filtersOpen || hasActiveFilters
+                ? 'border-white/30 text-white bg-white/10'
+                : 'border-white/15 text-white/80'
               }`}
-          >
-            <SlidersHorizontal size={11} />
-            Filters
-            {hasActiveFilters && (
-              <span className="w-4 h-4 rounded-full text-black text-[8px] flex items-center justify-center font-bold"
-                style={{ backgroundColor: accentColor }}>
-                ·
-              </span>
-            )}
-          </button>
+            >
+              <SlidersHorizontal size={13} />
+              Filters
+              {hasActiveFilters && <span className="size-1.5 rounded-full bg-white"><span className="sr-only">Active</span></span>}
+            </button>
           )}
 
           {/* Search */}
@@ -1389,13 +1392,13 @@ function StorePage() {
                 }
                 if (e.key === 'Escape') setSearchFocused(false);
               }}
-              className="w-full min-h-11 bg-white/[0.04] border border-white/10 rounded-full py-2 pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/50 focus:bg-white/10 transition-colors"
+              className="w-full min-h-11 bg-white/[0.04] border border-white/10 rounded-md py-2 pl-8 pr-3 [font-family:system-ui,sans-serif] text-base sm:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-white/50 focus:bg-white/10 transition-colors"
             />
             {showSearchSuggestions && (
               <div
                 id="store-search-suggestions"
                 role="listbox"
-                className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02] shadow-[0_18px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+                className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-md border border-white/[0.14] bg-neutral-900/95 shadow-[0_18px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
               >
                 <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2">
                   <span className="text-[8px] font-mono uppercase tracking-[0.2em] text-white/40">
@@ -1469,7 +1472,7 @@ function StorePage() {
             title="DJ Mode — play a continuous, key-matched mix"
             aria-label="DJ Mode"
             aria-pressed={djActive}
-            className="tap hidden sm:flex w-9 h-9 items-center justify-center rounded-full transition-colors"
+            className="tap hidden sm:flex w-9 h-9 items-center justify-center rounded-md transition-colors"
             style={djActive
               ? { backgroundColor: accentColor, color: '#111111' }
               : { color: 'rgba(255,255,255,0.6)' }}
@@ -1482,7 +1485,7 @@ function StorePage() {
             onClick={handleCopyLink}
             title="Copy store link"
             aria-label="Copy store link"
-            className="tap hidden sm:flex w-9 h-9 items-center justify-center rounded-full text-white/60 hover:text-white transition-colors"
+            className="tap hidden sm:flex w-9 h-9 items-center justify-center rounded-md text-white/60 hover:text-white transition-colors"
           >
             <Link2 size={15} />
           </button>
@@ -1491,8 +1494,7 @@ function StorePage() {
           <button
             onClick={() => setIsOpen(true)}
             aria-label={`Cart${items.length > 0 ? ` (${items.length})` : ''}`}
-            className="tap hidden min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-black transition-opacity hover:opacity-90 disabled:opacity-40 sm:flex"
-            style={{ backgroundColor: accentColor }}
+            className="tap hidden min-h-11 items-center gap-2 rounded-md border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-white transition-colors hover:bg-white/15 disabled:opacity-50 sm:flex"
             disabled={items.length === 0}
           >
             <ShoppingCart size={13} />
@@ -1506,26 +1508,11 @@ function StorePage() {
         </div>
       </div>
 
-      {/* ── Main layout: sidebar + beat listing ──────────────────
-          1600px max — wider than the previous 1400 so list-view rows
-          breathe and the grid can comfortably fit 4 columns on
-          standard laptops. Sidebar stays sticky on the left. */}
-      <div className="max-w-[1600px] mx-auto px-4 md:px-8 py-10 md:py-14 flex gap-6 md:gap-8 items-start">
-
-        {/* Left sidebar — sticky, visible on lg+.
-            Suppressed entirely when the catalogue has nothing in it: six
-            filter groups (sort, type, genre, mood, key, scale, BPM) offering
-            to narrow zero results is noise, and it pushed the "no beats yet"
-            message off-centre. Keyed on the unfiltered catalogue, not on
-            `filtered`, so a search that legitimately returns nothing still
-            keeps the controls needed to undo it. Gated on `!loading` too, so
-            the sidebar isn't yanked out and popped back in while the first
-            fetch is still in flight — that would be a layout shift on every
-            visit, which is worse than the noise it removes. */}
-        {(loading || tracks.length > 0) && (
+      <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-8">
+        {showFilters && (
         <StoreSidebar
-          open={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
+          open={filtersOpen}
+          onClose={() => { setFiltersOpen(false); filterTrigger.current?.focus(); }}
           totalResults={filtered.length}
           searchQuery={debouncedSearch}
           clearSearch={() => {
@@ -1584,14 +1571,21 @@ function StorePage() {
                 {Array.from({ length: 8 }).map((_, i) => <BeatListRowSkeleton key={i} />)}
               </div>
             )
+          ) : storeQuery.isError && !storeQuery.data ? (
+            <div role="alert" className="rounded-lg border border-white/15 py-16 text-center text-sm text-white">
+              <p>Couldn’t load the beats.</p>
+              <button onClick={() => void storeQuery.refetch()} className="tap mt-4 rounded-md border border-white/20 bg-white/10 px-4 py-2 hover:bg-white/15">
+                Try again
+              </button>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="px-4 py-24 text-center sm:py-32 border border-dashed border-white/10 rounded-lg">
               <Music size={28} className="text-white/40 mx-auto mb-3" />
               <p className="text-sm text-white mb-1">
-                {tracks.length === 0 ? 'No beats in the store yet' : 'No beats match your filters'}
+                {!hasActiveFilters ? 'No beats in the store yet' : 'No beats match your filters'}
               </p>
               <p className="mx-auto max-w-md text-[11px] text-white/40">
-                {tracks.length === 0 ? 'Check back soon.' : 'Try adjusting or resetting filters.'}
+                {!hasActiveFilters ? 'Check back soon.' : 'Try adjusting or resetting filters.'}
               </p>
               {tracks.length > 0 && emptyStateSuggestions.length > 0 && (
                 <div className="mx-auto mt-5 flex max-w-lg flex-wrap items-center justify-center gap-2">
@@ -1600,7 +1594,7 @@ function StorePage() {
                       key={`${suggestion.kind}-${suggestion.value}`}
                       type="button"
                       onClick={() => applyEmptyStateSuggestion(suggestion)}
-                      className="tap min-h-10 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[9px] font-mono uppercase tracking-[0.16em] text-white/80 transition-colors hover:border-[#FFFFFF]/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+                      className="tap min-h-10 rounded-md border border-white/10 bg-white/[0.04] px-3 text-[9px] font-mono uppercase tracking-[0.16em] text-white/80 transition-colors hover:border-[#FFFFFF]/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                     >
                       Browse {suggestion.label}
                     </button>

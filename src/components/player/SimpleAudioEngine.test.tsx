@@ -4,12 +4,13 @@ import { act, cleanup, render } from '@testing-library/react';
 import type { Track } from '@/lib/types';
 
 // Keep the engine off IndexedDB; only the element's behaviour matters here.
-vi.mock('@/lib/offline/audio-cache', () => ({ getOfflineSrc: async () => null }));
+vi.mock('@/lib/offline/audio-cache', () => ({ getOfflineSrc: vi.fn(async () => null) }));
 vi.mock('@/lib/audio/preview-cache', () => ({
   getPreviewSrc: async () => null,
   peekPreviewSrc: () => null,
 }));
 
+import { getOfflineSrc } from '@/lib/offline/audio-cache';
 import { SimpleAudioEngine } from './SimpleAudioEngine';
 import { usePlayer } from '@/hooks/usePlayer';
 
@@ -43,6 +44,31 @@ function loadMetadata(a: HTMLAudioElement, seconds: number) {
   Object.defineProperty(a, 'duration', { configurable: true, get: () => seconds });
   act(() => { a.dispatchEvent(new Event('loadedmetadata')); });
 }
+
+describe('SimpleAudioEngine play intent', () => {
+  it('respects pause while a cached source is loading', async () => {
+    vi.mocked(getOfflineSrc).mockResolvedValueOnce('blob:offline');
+    const { container } = render(<SimpleAudioEngine />);
+    act(() => { usePlayer.getState().setTrack(track('a')); });
+    act(() => { usePlayer.getState().togglePlay(); });
+    play.mockClear();
+    await act(async () => { await Promise.resolve(); });
+    expect(audio(container).getAttribute('src')).toBe('blob:offline');
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('reloads a failed source on the next play tap', () => {
+    const { container } = render(<SimpleAudioEngine />);
+    act(() => { usePlayer.getState().setTrack(track('a')); });
+    act(() => { usePlayer.getState().setPlaying(false); });
+    Object.defineProperty(audio(container), 'error', { value: { code: 2 } });
+    load.mockClear();
+    play.mockClear();
+    act(() => { usePlayer.getState().togglePlay(); });
+    expect(load).toHaveBeenCalledOnce();
+    expect(play).toHaveBeenCalledOnce();
+  });
+});
 
 describe('SimpleAudioEngine volume vs playback', () => {
   it('mute silences the element without pausing, reloading or losing the level', () => {

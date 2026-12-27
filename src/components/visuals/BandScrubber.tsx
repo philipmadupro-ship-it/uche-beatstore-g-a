@@ -158,7 +158,9 @@ export function BandScrubber({
     for (let i = 0; i < peaks.length; i += 1) all[i] = Math.max(0, Math.min(255, Math.round(peaks[i] * 255)));
     return { all, low: all, mid: all, high: all, columnsPerSecond: peaks.length / trackSeconds, peak: 1 };
   }, [peaks, trackSeconds]);
-  const model = deepModel ?? coarseModel;
+  // Leave the seek axis available while decoding. Never substitute generated
+  // amplitudes for a track's recording when the real peaks are missing.
+  const model = deepModel ?? (peaksSource === 'real' ? coarseModel : null);
   const waveSource = deepModel ? (deepSource === 'model-file' ? 'model-file' : 'analysis') : peaksSource === 'real' ? 'peaks-file' : 'placeholder';
 
   const pos = clamp01(progress);

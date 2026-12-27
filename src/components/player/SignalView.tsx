@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { resolveAnalysisUrl } from '@/hooks/useSpectralPeaks';
 import { BandScrubber } from '@/components/visuals/BandScrubber';
+
+// A three-minute stereo WAV is already over 30 MB. Keep the Studio decode bounded.
+const MAX_BYTES = 64 * 1024 * 1024;
 
 export function SignalView({ src, bpm, height, scrubber }: {
   scrubber: React.ComponentProps<typeof BandScrubber>;
@@ -54,19 +58,20 @@ export function SignalView({ src, bpm, height, scrubber }: {
       message('Meter unavailable');
     };
     async function prepare() {
-      if (!src || !ctx) return fail();
       el?.removeAttribute('data-rendered');
+      const url = scrubber.publicAnalysisUrl ?? (src && resolveAnalysisUrl(src));
+      if (!url || !ctx) return fail();
       message('Analysing audio…');
-      const response = await fetch(src, { signal, cache: 'force-cache' });
-      if (!response.ok || Number(response.headers.get('content-length')) > 24000000) return fail();
+      const response = await fetch(url, { signal, cache: 'force-cache' });
+      if (!response.ok || Number(response.headers.get('content-length')) > MAX_BYTES) return fail();
       const bytes = await response.arrayBuffer();
-      if (signal.aborted || bytes.byteLength > 24000000) return fail();
+      if (signal.aborted || bytes.byteLength > MAX_BYTES) return fail();
       const audio = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(bytes);
       if (signal.aborted || audio.duration > 480) return fail();
       // A store preview may be much shorter than the catalogue track.
       const duration = audio.duration;
-      const L = audio.getChannelData(0).slice();
-      const R = audio.numberOfChannels > 1 ? audio.getChannelData(1).slice() : L;
+      const L = audio.getChannelData(0);
+      const R = audio.numberOfChannels > 1 ? audio.getChannelData(1) : L;
       const engine = new Worker('/addons/u2c-studio/player-meter.js', { type: 'module' });
       let busy = false;
       let interval = 0;
@@ -121,7 +126,7 @@ export function SignalView({ src, bpm, height, scrubber }: {
       worker.current?.terminate();
       worker.current = null;
     };
-  }, [src, bpm]);
+  }, [src, bpm, scrubber.publicAnalysisUrl]);
 
   return <div className="min-w-0">
     <canvas ref={canvas} width={960} height={440} style={{ height }} aria-label="Spectrum"

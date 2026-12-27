@@ -46,6 +46,7 @@ const weights: Record<string, string> = {
 };
 
 function glyph(name: string, id: string, displayName = name): LucideIcon {
+  const legacyClass = `lucide lucide-${name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
   const Icon = forwardRef<SVGSVGElement, LucideProps>(function Silverline(
     { size = 24, color = 'currentColor', className = '', fill, children,
       absoluteStrokeWidth, strokeWidth, ...props }, ref
@@ -59,7 +60,7 @@ function glyph(name: string, id: string, displayName = name): LucideIcon {
     return (
       <svg ref={ref} width={size} height={size} viewBox="0 0 24 24"
         aria-hidden={labelled ? undefined : true} color={color}
-        strokeWidth={scale * Number(strokeWidth ?? 1.55)} className={className} {...props} fill="none" data-silverline={mark}>
+        strokeWidth={scale * Number(strokeWidth ?? 1.55)} className={`${legacyClass} ${className}`.trim()} {...props} fill="none" data-silverline={mark}>
         <use href={`/silverline.svg#s${mark}`} />
         {children}
       </svg>

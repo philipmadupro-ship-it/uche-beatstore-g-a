@@ -128,7 +128,7 @@ export interface RowPlayback {
  * scanner, which reads source text rather than evaluating it — the CSS would
  * never be generated and every row would collapse to a single column.
  */
-export const TRACK_ROW_GRID = 'md:grid-cols-[48px_minmax(0,1.45fr)_minmax(0,1fr)_84px_148px_32px]';
+export const TRACK_ROW_GRID = 'md:grid-cols-[3rem_minmax(0,1.45fr)_minmax(0,1fr)_84px_148px_32px]';
 
 type TrackTag = {
   tag: string;
@@ -454,7 +454,7 @@ function TrackCardImpl({
         );
       }}
       style={columns ? ({ '--track-row-cols': gridTemplate(columns, trailingWidth) } as React.CSSProperties) : undefined}
-      className={`workspace-track group relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
+      className={`workspace-track group relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] items-center gap-3 rounded-xl border px-2 py-2 transition-colors cursor-pointer ${columns ? 'track-row-dynamic' : TRACK_ROW_GRID} md:gap-4 md:px-3 ${
         isCurrent
           // Playing is STATE, and state is white-at-alpha (design-direction
           // principle 3) — the old #D4BFA0 wash was the retired amber palette.

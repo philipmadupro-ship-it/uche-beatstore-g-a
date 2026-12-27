@@ -186,6 +186,8 @@ test.describe('storefront at scale', () => {
     const { cards } = await openStore(page);
     await page.waitForLoadState('networkidle');
 
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('button', { name: 'Genre', exact: true }).click();
     const genre = page.getByRole('button', { name: 'Trap', exact: true }).filter({ visible: true }).first();
     const filters: Record<string, number> = {};
 
@@ -199,7 +201,7 @@ test.describe('storefront at scale', () => {
     await page.waitForLoadState('networkidle');
 
     // Drag the min-BPM slider across 30 steps, as a mouse drag would.
-    // The mobile filter sheet renders the same controls off-screen; take the visible one.
+    await page.getByRole('button', { name: 'BPM range', exact: true }).click();
     const slider = page.getByLabel('Minimum BPM').filter({ visible: true }).first();
     await slider.scrollIntoViewIfNeeded();
     p.reset();

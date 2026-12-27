@@ -164,7 +164,7 @@ export function ArtistBioBlock({ creator, accentColor, plainTitle = false }: Pro
           {creator?.display_name && (
             <Link
               href={`/store/producer/${slugify(creator.display_name)}`}
-              className="tap group inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-[11px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/20 hover:text-white"
+              className="tap group inline-flex min-h-11 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-3 text-[11px] font-mono uppercase tracking-wider text-white/80 transition-colors hover:border-white/20 hover:text-white"
             >
               View full profile
               <ArrowRight size={11} className="transition-transform group-hover:translate-x-0.5" />

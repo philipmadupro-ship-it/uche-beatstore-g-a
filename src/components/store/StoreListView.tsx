@@ -58,7 +58,7 @@ export function StoreListView({
     <div className="relative">
 
       {/* Header row — same weight as the library's column heads */}
-      <div className="relative hidden h-8 md:grid grid-cols-[48px_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] items-center gap-4 border border-transparent px-3 text-[9px] font-mono uppercase tracking-wider text-white/40">
+      <div className="relative hidden h-8 md:grid grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] items-center gap-4 border border-transparent px-3 text-[9px] font-mono uppercase tracking-wider text-white/40">
         <span />
         <span>Title</span>
         <span>Tags · Rating</span>
@@ -96,7 +96,7 @@ export function StoreListView({
               }}
               onMouseEnter={() => setHovered(t.id)}
               onMouseLeave={() => setHovered((v) => (v === t.id ? null : v))}
-              className={`relative grid min-h-[64px] grid-cols-[48px_minmax(0,1fr)_32px] md:grid-cols-[48px_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
+              className={`relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] md:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
                 isCur || isPreview
                   ? 'border-white/30 bg-white/[0.08]'
                   : 'border-white/[0.06] bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.05]'
@@ -247,7 +247,7 @@ export function StoreListView({
                 aria-pressed={wishlisted}
                 aria-label={wishlisted ? `Remove ${t.title} from favorites` : `Add ${t.title} to favorites`}
                 title={wishlisted ? 'Remove from favorites' : 'Add to favorites'}
-                className="-m-1.5 hidden size-10 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06] md:flex"
+                className="-m-1.5 hidden size-10 items-center justify-center rounded-md transition-colors hover:bg-white/[0.06] md:flex"
                 style={wishlisted ? { color: '#c8a84b' } : { color: 'rgba(255,255,255,0.45)' }}
               >
                 <Heart size={13} fill={wishlisted ? 'currentColor' : 'none'} />
@@ -261,7 +261,7 @@ export function StoreListView({
                   align="right"
                   width={208}
                   label={`More options for ${t.title}`}
-                  triggerClassName="-m-1.5 flex size-10 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  triggerClassName="-m-1.5 flex size-10 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
                   sections={[
                     {
                       id: 'buy',

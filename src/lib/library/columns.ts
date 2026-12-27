@@ -167,7 +167,8 @@ export function resolveColumns(ids: unknown): LibraryColumn[] {
  * track (`trailing`) to fit its Download / Buy controls.
  */
 export function gridTemplate(columns: LibraryColumn[], trailing = '32px'): string {
-  return ['48px', ...columns.map((c) => c.width), trailing].join(' ');
+  // Match the cover's w-12 even with a larger root font.
+  return ['3rem', ...columns.map((c) => c.width), trailing].join(' ');
 }
 
 /** Move a column, for drag-to-reorder. Out-of-range indices are no-ops. */
