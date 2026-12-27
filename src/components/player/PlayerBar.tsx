@@ -408,7 +408,7 @@ export function PlayerBar({
               >
                 <ChevronDown size={18} />
               </button>
-              <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 font-mono text-[12px] text-white/85">
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 font-mono text-[13px] max-sm:gap-x-2 max-[380px]:text-[11px] max-[380px]:gap-x-1 max-[380px]:px-0 text-white/85">
                 <span className="text-white/70 uppercase tracking-wider">
                   {currentTrack.type}
                 </span>
@@ -419,7 +419,7 @@ export function PlayerBar({
                     tempo shown here is the tempo you are hearing. */}
                 <SessionTempoBadge bpm={currentTrack.bpm} />
                 {currentTrack.key && (
-                  <span className="font-semibold px-2 py-0.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
+                  <span className="font-semibold px-2 max-[380px]:px-1 py-0.5 rounded-md text-[#e0e0e0] bg-[#222222]/70 border border-[#505050]/40">
                     {currentTrack.key}{currentTrack.scale === 'minor' ? 'm' : ''}
                   </span>
                 )}

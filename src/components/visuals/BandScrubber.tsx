@@ -417,7 +417,7 @@ export function BandScrubber({
         )}
       </div>
 
-      <div className="mt-1.5 flex justify-between px-0.5 font-mono text-[12px] tabular-nums text-white/65">
+      <div className="mt-1.5 flex justify-between px-0.5 font-mono text-[11px] tabular-nums text-white/65">
         <span>{fmtTime(elapsed)}</span>
         <span>−{fmtTime(remaining)}</span>
       </div>
