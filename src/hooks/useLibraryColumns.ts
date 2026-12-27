@@ -6,6 +6,7 @@ import { DEFAULT_COLUMN_IDS, MOBILE_COLUMN_IDS, reorderColumns, toggleColumn } f
 
 export const ROW_HEIGHTS = [52, 60, 68] as const;
 type RowHeight = typeof ROW_HEIGHTS[number];
+export const ROW_LABELS: Record<RowHeight, string> = { 52: 'Compact', 60: 'Standard', 68: 'Roomy' };
 
 export interface SavedLayout {
   rowHeight?: RowHeight;

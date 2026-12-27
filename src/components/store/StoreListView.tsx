@@ -15,7 +15,15 @@ import { fmtDur } from './helpers';
 import type { StoreTrack } from './types';
 import { ArtworkFallback } from '@/components/ui/ArtworkFallback';
 import { artworkTagsOf } from '@/lib/artwork/artwork-tags';
-import { ROW_HEIGHTS, useLibraryColumns } from '@/hooks/useLibraryColumns';
+import { useSyncExternalStore } from 'react';
+import { ROW_HEIGHTS, ROW_LABELS, useColumnLayout } from '@/hooks/useLibraryColumns';
+
+const phoneQuery = '(max-width: 639px)';
+function subscribePhone(callback: () => void) {
+  const media = window.matchMedia?.(phoneQuery);
+  media?.addEventListener('change', callback);
+  return () => media?.removeEventListener('change', callback);
+}
 
 interface Props {
   tracks: StoreTrack[];
@@ -46,12 +54,13 @@ export function StoreListView({
   licenseCount = 0, lowestLicensePrice = null, isWishlisted, onToggleWishlist,
   momentumByTrack = {},
 }: Props) {
-  const rowHeight = useLibraryColumns((state) => state.rowHeight);
-  const setRowHeight = useLibraryColumns((state) => state.setRowHeight);
+  const phone = useSyncExternalStore(subscribePhone,
+    () => window.matchMedia?.(phoneQuery).matches ?? false, () => false);
+  const { rowHeight, setRowHeight } = useColumnLayout(phone);
 
   return (
     <div className="vault-list relative" data-row-height={rowHeight}>
-      <label className="mb-1 hidden items-center justify-end gap-2 text-[10px] text-white/60 md:flex">
+      <label className="mb-2 flex items-center justify-end gap-2 text-[10px] text-white/60">
         List row height
         <select
           value={rowHeight}
@@ -59,9 +68,9 @@ export function StoreListView({
             const height = ROW_HEIGHTS.find((option) => String(option) === event.target.value);
             if (height !== undefined) setRowHeight(height);
           }}
-          className="rounded-md border border-white/10 bg-black px-2 py-1 text-white/80"
+          className="rounded-md border border-white/10 bg-white/[0.06] px-2 py-1 text-white [color-scheme:dark] pointer-coarse:min-h-11"
         >
-          {ROW_HEIGHTS.map((height) => <option key={height} value={height}>{height} px</option>)}
+          {ROW_HEIGHTS.map((height) => <option key={height} value={height}>{ROW_LABELS[height]} · {height} px</option>)}
         </select>
       </label>
 
@@ -76,7 +85,7 @@ export function StoreListView({
         <span />
       </div>
 
-      <ul className={`relative space-y-2 ${rowHeight === 52 ? 'md:space-y-0' : 'md:space-y-1.5'}`}>
+      <ul className={`relative space-y-0 ${rowHeight === 52 ? 'md:space-y-0' : 'md:space-y-1.5'}`}>
         {tracks.map((t) => {
           const isCur = currentTrackId === t.id;
           const isCurPlaying = isCur && isPlaying;
@@ -84,6 +93,7 @@ export function StoreListView({
           const lp = priceFor(t, 'lease');
           const ep = priceFor(t, 'exclusive');
           const hasLicenseTiers = licenseCount > 0;
+          const mobilePrice = hasLicenseTiers ? lowestLicensePrice : lp ?? ep;
           const wishlisted = isWishlisted(t.id);
           return (
             <li
@@ -101,7 +111,7 @@ export function StoreListView({
                   onPreview(t);
                 }
               }}
-              className={`workspace-track group relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_32px] md:grid-cols-[3rem_minmax(0,1fr)_272px_32px_32px] lg:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
+              className={`workspace-track group relative grid min-h-[64px] grid-cols-[3rem_minmax(0,1fr)_auto_36px] md:grid-cols-[3rem_minmax(0,1fr)_272px_32px_32px] lg:grid-cols-[3rem_minmax(0,1.5fr)_minmax(0,1fr)_76px_272px_32px_32px] gap-x-3 gap-y-2 md:gap-4 items-center rounded-xl border px-2 md:px-3 py-2 cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
                 isCur || isPreview
                   ? 'border-white/30 bg-[#202020]'
                   : 'border-white/10 bg-black hover:border-white/20 hover:bg-[#171717] focus-within:border-white/25 focus-within:bg-[#171717]'
@@ -187,12 +197,23 @@ export function StoreListView({
                 {fmtDur(t.duration_seconds)}
               </div>
 
-              {/* Per-track price buttons. Below md they drop to a second
-                  row under the title: sharing row one with an `auto` column,
-                  the two buttons claimed every free pixel and the title's
-                  `minmax(0,1fr)` track collapsed to 0px at 390px — buyers saw
-                  a thumbnail and two prices with no beat name. */}
-              <div className="col-[2/4] row-start-2 flex items-center gap-1.5 justify-start md:col-auto md:row-auto md:justify-end shrink-0">
+              {/* Keep the phone row on one line. The menu retains direct cart actions. */}
+              <button
+                type="button"
+                data-row-action
+                className="flex h-11 min-w-11 max-w-[72px] items-center justify-center font-mono text-[11px] tabular-nums text-white/85 md:hidden"
+                aria-label={t.free_download_enabled ? `Download ${t.title}` : `View prices for ${t.title}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (t.free_download_enabled) onFreeDownload(t);
+                  else onPreview(t);
+                }}
+              >
+                {t.free_download_enabled ? 'Free' : mobilePrice == null
+                  ? <ShoppingBag size={14} aria-hidden />
+                  : <span className="truncate">${mobilePrice}{hasLicenseTiers ? '+' : ''}</span>}
+              </button>
+              <div className="hidden shrink-0 items-center justify-end gap-1.5 md:flex">
                 {t.free_download_enabled ? (
                   <button
                     data-row-action
@@ -260,7 +281,7 @@ export function StoreListView({
               {/* Menu. `data-row-action` keeps the row's own click handler
                   from treating a press on the trigger as "open this beat" —
                   see the closest() guard on the <li>. */}
-              <div className="relative col-start-3 row-start-1 md:col-auto md:row-auto" data-row-action>
+              <div className="relative col-start-4 row-start-1 md:col-auto md:row-auto" data-row-action>
                 <ActionMenu
                   align="right"
                   width={208}

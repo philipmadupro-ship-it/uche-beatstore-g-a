@@ -147,6 +147,14 @@ test.describe('storefront', () => {
     if ((await listToggle.getAttribute('aria-pressed')) !== 'true') await listToggle.click();
     await expect(listToggle).toHaveAttribute('aria-pressed', 'true');
 
+    const row = page.locator('li[id^="beat-"]').first();
+    await expect(row).toHaveCSS('height', '52px');
+    await expect(row.locator('.track-artwork')).toHaveCSS('height', '44px');
+    const density = page.getByRole('combobox', { name: 'List row height' });
+    await density.selectOption('68');
+    await expect(row).toHaveCSS('height', '68px');
+    await density.selectOption('52');
+    await expect(row).toHaveCSS('height', '52px');
     const titles = page.locator('li[id^="beat-"] p.truncate.font-semibold');
     await expect(titles.first()).toBeVisible();
     const widths = await titles.evaluateAll((els) =>
