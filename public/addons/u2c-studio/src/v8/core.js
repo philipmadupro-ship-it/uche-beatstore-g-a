@@ -74,7 +74,6 @@ export function liveFonts(doc = globalThis.document) {
 }
 export const MIN_PX = 22;
 /** The shared helper object for one clip (v8 window.L6). D: see v8/data.js. */
-export const roundedRect = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); return p; };
 export function createCore(D) {
   const FPS = D.fps, NF = D.frames, BEAT = D.beat, BAR = 4 * BEAT;
   const fidx = (t) => clamp(Math.floor(t * FPS + 1e-6), 0, NF - 1);
@@ -162,7 +161,7 @@ const RUN = new RegExp(`@[A-Za-z]+\\d[A-Za-z\\d]*|${NUMR}${UNIT}|[@%]|[^@%]+?(?=
   /** Highlight colour of glass edges: the ink on dark grounds, white light on paper (Albedo). */
   const hiOf = (S) => (isLight(S) ? '#ffffff' : S.ink);
   const pxScale = (ctx) => { const m = ctx.getTransform(); return Math.hypot(m.a, m.b) || 1; };
-  L.rr = roundedRect;
+  L.rr = (x, y, w, h, r) => { const p = new Path2D(); p.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); return p; };
   /**
    * Liquid-glass window. o: {r (radius, 22), backdrop (slot name or canvas, 'ground'), tint (0..1 card fill, 0.38),
    * active (accent rim), shadow (0..1, 1), edge (0..1, 1)}. Returns the Path2D (clip to it for content).

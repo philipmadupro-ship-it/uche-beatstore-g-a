@@ -89,7 +89,7 @@ export function createImagerView(L, M8, H) {
     if (Dm) L.portholeRect = [mkCx, mkCy, mkR];
     // ---- density
     const CELL = R >= 150 ? 2 : 1.5, gw = Math.ceil(2 * R / CELL) + 2, gh = Math.ceil((FULL ? 2 : 1) * R / CELL) + 2, gk = gw + 'x' + gh;
-    let G = GRID[gk]; if (!G) { G = GRID[gk] = { acc: new Float32Array(gw * gh), cv: typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas') }; G.cv.width = gw; G.cv.height = gh; G.im = G.cv.getContext('2d').createImageData(gw, gh); }
+    let G = GRID[gk]; if (!G) { G = GRID[gk] = { acc: new Float32Array(gw * gh), cv: document.createElement('canvas') }; G.cv.width = gw; G.cv.height = gh; G.im = G.cv.getContext('2d').createImageData(gw, gh); }
     const acc = G.acc; acc.fill(0);
     const Tp = Math.max(1 / FPS, L.meter('stereo', 'persist', 0.42)), keep = Math.min(Math.round(Tp * FPS * 1.6), f), sc = SC.scale * gain, ox = R / CELL + 1, oy = R / CELL + 0.5, unf = (p, i) => (FULL && p && SC.L[i] + SC.R[i] < 0 ? [-p[0], -p[1]] : p);
     for (let back = keep; back >= 0; back--) {
